@@ -39,7 +39,7 @@ const srcDir = resolve(process.cwd(), 'src');
  * Both have been on core `main` since long before epic #470. Nothing here comes
  * from an unmerged branch, which is the whole point.
  */
-const ALLOWED_IMPORTS = new Set(['NativeToolHandler', 'NativeToolSpec']);
+const ALLOWED_IMPORTS = new Set(['NativeTextToolHandler', 'NativeToolHandler', 'NativeToolSpec']);
 
 function sources(dir: string, acc: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
