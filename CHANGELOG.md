@@ -62,6 +62,12 @@ name; `compat.core` is `>=1.114.0 <2.0`.
 
 - Chat tool handlers are typed `NativeTextToolHandler`, so the plugin
   type-checks against plugin-api 1.86.0 and later.
+- **A new repository gets the trigger label `idaria-dev` written explicitly.**
+  `createRepo` used to leave `trigger_label` to the column default, which the
+  frozen migration `0027` still sets to the old brand; only core's own
+  migration `0126` moves it. On a database this plugin migrated itself every
+  new repo got the old label and every labelled webhook was dropped. Existing
+  rows keep the label they store.
 
 ## 0.4.0 — unreleased
 

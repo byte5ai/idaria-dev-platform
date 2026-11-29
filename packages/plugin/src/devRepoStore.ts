@@ -45,7 +45,7 @@ function toRepo(r: Row): DevRepo {
     bootstrapCommand: strN(r['bootstrap_command']),
     testCommand: strN(r['test_command']),
     policyOverrides: asObj<DiffPolicyOverrides>(r['policy_overrides'], {}),
-    triggerLabel: r['trigger_label'] == null ? 'idaria-dev' : str(r['trigger_label']),
+    triggerLabel: r['trigger_label'] == null ? DEFAULT_TRIGGER_LABEL : str(r['trigger_label']),
     webhookEnabled: r['webhook_enabled'] == null ? true : Boolean(r['webhook_enabled']),
     webhookSenders: asArr(r['webhook_senders']),
     budgetCostUsd: r['budget_cost_usd'] == null ? null : Number(r['budget_cost_usd']),
@@ -56,6 +56,17 @@ function toRepo(r: Row): DevRepo {
   };
 }
 
+/**
+ * Trigger label of a newly registered repo, written EXPLICITLY on insert.
+ *
+ * The column default cannot be trusted for it: `0027` (frozen, byte-identical
+ * to core's applied file) still sets the default to the previous brand's label, and only the
+ * kernel's own series moves that default (core `0126`). A database the plugin
+ * migrated itself would otherwise hand every new repo the old brand. Rows that
+ * already exist keep the label they store, which is also their GitHub label.
+ */
+export const DEFAULT_TRIGGER_LABEL = 'idaria-dev';
+
 export class DevRepoStore {
   constructor(private readonly pool: Pool) {}
 
@@ -64,8 +75,8 @@ export class DevRepoStore {
       `INSERT INTO dev_repos
          (forge_kind, owner, name, clone_url, default_branch, credential_kind, credential_ref,
           tracker_kind, tracker_config, allowed_triggers, allowed_launchers, egress_allowlist,
-          runs_tests, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14)
+          runs_tests, created_by, trigger_label)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15)
        RETURNING ${REPO_COLS}`,
       [
         input.forgeKind ?? 'github',
@@ -82,6 +93,7 @@ export class DevRepoStore {
         input.egressAllowlist ?? [],
         input.runsTests ?? true,
         input.createdBy,
+        input.triggerLabel ?? DEFAULT_TRIGGER_LABEL,
       ],
     );
     return toRepo(r.rows[0]!);

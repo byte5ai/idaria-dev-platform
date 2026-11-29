@@ -454,8 +454,10 @@ export interface NewDevRepo {
   runsTests?: boolean;
   /** W3 diff-policy overrides; omitted = DB default `'{}'`. */
   policyOverrides?: DiffPolicyOverrides;
-  /** W4 webhook trigger config (`0027`); omitted = DB defaults. */
+  /** W4 webhook trigger label; omitted = `DEFAULT_TRIGGER_LABEL` (written
+   *  explicitly, never the column default). */
   triggerLabel?: string;
+  /** W4 webhook config (`0027`); omitted = DB defaults. */
   webhookEnabled?: boolean;
   webhookSenders?: string[];
   /** W4 per-repo cost budget (`0027`); omitted = leave unchanged, null = clear. */
