@@ -72,11 +72,7 @@ jobs:
       - name: Checkout idaria core (sibling — provides @idaria/plugin-api)
         uses: actions/checkout@v4
         with:
-          # rebrand-keep:start — core is still byte5ai/omadia on GitHub; GitHub
-          # redirects the old name once it is renamed to byte5ai/idaria, the new
-          # name does not resolve before that.
-          repository: byte5ai/omadia
-          # rebrand-keep:end
+          repository: byte5ai/idaria
           ref: ${{ env.IDARIA_CORE_REF }}
           path: odoo-bot
 
