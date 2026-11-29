@@ -38,8 +38,8 @@ until iptables -L DOCKER-USER >/dev/null 2>&1; do
 done
 
 # Idempotent: a restart of this container must not stack duplicate rules.
-iptables -N OMADIA-EGRESS-GUARD 2>/dev/null || true
-iptables -F OMADIA-EGRESS-GUARD
+iptables -N IDARIA-EGRESS-GUARD 2>/dev/null || true
+iptables -F IDARIA-EGRESS-GUARD
 # RETURN-leg traffic for an ALREADY-established connection (proxy -> job
 # container: TCP ACKs, the CONNECT response, tunnel data) is forwarded with
 # its destination being the JOB CONTAINER's own per-job-network IP, never
@@ -48,10 +48,10 @@ iptables -F OMADIA-EGRESS-GUARD
 # Confirmed live (2026-07-29): with only the destination rule, the shim's
 # own phone-home fetch failed instantly on every attempt; flushing the chain
 # entirely fixed it immediately. This conntrack rule must come first.
-iptables -A OMADIA-EGRESS-GUARD -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
-iptables -A OMADIA-EGRESS-GUARD -d 172.28.5.0/24 -j RETURN
-iptables -A OMADIA-EGRESS-GUARD -j REJECT --reject-with icmp-net-unreachable
-iptables -C DOCKER-USER -j OMADIA-EGRESS-GUARD 2>/dev/null \
-  || iptables -I DOCKER-USER 1 -j OMADIA-EGRESS-GUARD
+iptables -A IDARIA-EGRESS-GUARD -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+iptables -A IDARIA-EGRESS-GUARD -d 172.28.5.0/24 -j RETURN
+iptables -A IDARIA-EGRESS-GUARD -j REJECT --reject-with icmp-net-unreachable
+iptables -C DOCKER-USER -j IDARIA-EGRESS-GUARD 2>/dev/null \
+  || iptables -I DOCKER-USER 1 -j IDARIA-EGRESS-GUARD
 
 wait "$DOCKERD_PID"

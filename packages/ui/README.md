@@ -1,9 +1,9 @@
-# `@omadia/dev-platform-ui` — the operator SPA
+# `@idaria/dev-platform-ui` — the operator SPA
 
 The Dev Platform's four operator screens, as a standalone Vite/React bundle.
 Built into `../plugin/ui/`, shipped inside the plugin ZIP, served by core at
 `/p/<pluginId>/ui/` and embedded by web-ui's `/plugin-ui/<pluginId>` page
-(epic byte5ai/omadia#470, P2 against contract C8).
+(epic byte5ai/idaria#470, P2 against contract C8).
 
 ```sh
 npm run build       # vite build -> ../plugin/ui, then the vocabulary gate

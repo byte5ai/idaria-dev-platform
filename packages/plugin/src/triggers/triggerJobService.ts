@@ -13,7 +13,7 @@
  *      contradiction. A violation returns `refused_policy` and NO job is created.
  *
  *   2. FIRST-SOURCE HUMAN GATE. "GitHub lets triage+ apply labels" is not an
- *      authorization decision omadia inherits: the FIRST job from a not-yet-seen
+ *      authorization decision idaria inherits: the FIRST job from a not-yet-seen
  *      (repo, sender) pair is parked at a human gate BEFORE any agent runs. The
  *      route detects the new pair (from the delivery ledger) and passes
  *      `requireGate`; the hold itself is expressed here.

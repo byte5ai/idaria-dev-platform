@@ -1,7 +1,7 @@
 /**
  * Dev-platform view types shared by the core dev-job surfaces.
  *
- * These used to live on the published `@omadia/plugin-api` surface because they
+ * These used to live on the published `@idaria/plugin-api` surface because they
  * were the wire shape of `ctx.devJobs`. That accessor is gone (epic #470 —
  * `specs/470-dev-platform-plugin/dormant-capabilities.md` §2: zero providers,
  * zero consumers, threw on every call), so the types are no longer part of any

@@ -59,7 +59,7 @@ function NotFound({ path }: { path: string }): ReactElement {
 
 /**
  * `locale` is the value the query string carried at load; the host may change
- * it later without reloading this document (byte5ai/omadia#1480), and the
+ * it later without reloading this document (byte5ai/idaria#1480), and the
  * catalogue follows. The router keeps its hash route across the change.
  */
 export function App({ locale: initialLocale }: { locale: Locale }): ReactElement {

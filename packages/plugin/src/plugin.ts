@@ -1,5 +1,5 @@
 /**
- * `@omadia/dev-platform` — plugin entry point (epic byte5ai/omadia#470, P3).
+ * `@idaria/dev-platform` — plugin entry point (epic byte5ai/idaria#470, P3).
  *
  * ## What `activate()` is
  *
@@ -71,7 +71,7 @@ import type { Pool } from 'pg';
 
 /**
  * Re-exported so consumers depend on the DEV PLATFORM's contract rather than on
- * omadia core (#470, G8 — the `DevJob*` types left `@omadia/plugin-api`).
+ * idaria core (#470, G8 — the `DevJob*` types left `@idaria/plugin-api`).
  * `export type`, so nothing is emitted into `dist/plugin.js`.
  */
 export type {
@@ -79,11 +79,11 @@ export type {
   DevJobEventRecord,
   DevJobKind,
   DevJobStatus,
-} from '@omadia/dev-platform-plugin-api';
+} from '@idaria/dev-platform-plugin-api';
 
 /** The manifest's `identity.id`. Drift between the manifest, the package name
  *  and the code is a test failure rather than an install-time surprise. */
-export const DEV_PLATFORM_PLUGIN_ID = '@omadia/dev-platform';
+export const DEV_PLATFORM_PLUGIN_ID = '@idaria/dev-platform';
 
 /**
  * The four wire paths. Exported so `test/wirePaths.test.ts` can pin them and so
@@ -139,7 +139,7 @@ export interface DevPlatformPluginContext {
      * OPTIONAL, and the optionality is the version guard — same pattern as
      * {@link DevPlatformPluginContext.sql}'s `seedLedger`.
      *
-     * Added in `@omadia/plugin-api` 1.4.0 (epic #470 C9, core issue #795) as the
+     * Added in `@idaria/plugin-api` 1.4.0 (epic #470 C9, core issue #795) as the
      * accessor an `optional_requires:` entry is consumed through. On a core that
      * has it, an absent provider answers `undefined`; on one that does not, the
      * fallback is `get()` inside a `try` — see {@link optionalCapability}.
@@ -157,7 +157,7 @@ export interface DevPlatformPluginContext {
     /**
      * OPTIONAL, and the optionality is the version guard.
      *
-     * Added in `@omadia/plugin-api` 1.3.0 (epic #470 C11). A core that predates
+     * Added in `@idaria/plugin-api` 1.3.0 (epic #470 C11). A core that predates
      * it simply does not have the method, and the correct behaviour there is to
      * let `runMigrations()` apply the nine idempotent files — slower on an
      * upgrade, never wrong. Declaring it required would make this plugin
@@ -189,7 +189,7 @@ export interface DevPlatformPluginContext {
   readonly tools: {
     /**
      * Full registration: spec + handler + options, mirroring core's
-     * `ToolsAccessor.register` (@omadia/plugin-api pluginContext.d.ts). The
+     * `ToolsAccessor.register` (@idaria/plugin-api pluginContext.d.ts). The
      * `handler` slot was MISSING from this hand-narrowed type, and that
      * omission is what caused the P5 activation failure: with nowhere to pass
      * a handler, activate() reached for `registerHandler` as well, and the two
@@ -273,21 +273,21 @@ async function activateInner(
   const pool = ctx.services.get<Pool>('graphPool');
   if (!pool) {
     throw new Error(
-      '@omadia/dev-platform requires the `graphPool@1` capability (a Postgres-backed knowledge graph). ' +
+      '@idaria/dev-platform requires the `graphPool@1` capability (a Postgres-backed knowledge graph). ' +
         'Set DATABASE_URL and install the Neon KG plugin, or uninstall this one — the job spine, repo, ' +
         'gate and artifact tables have nowhere to persist without it.',
     );
   }
   if (!ctx.sql) {
     throw new Error(
-      '@omadia/dev-platform declares `permissions.sql` but `ctx.sql` is undefined — either this core ' +
+      '@idaria/dev-platform declares `permissions.sql` but `ctx.sql` is undefined — either this core ' +
         'predates epic #470 C7, or the operator has not granted the SQL permission. The plugin owns nine ' +
         'tables and will not run against a schema it cannot migrate.',
     );
   }
   if (!ctx.secrets.set) {
     throw new Error(
-      '@omadia/dev-platform requires `permissions.secrets.runtime_write`: it persists GitHub App private ' +
+      '@idaria/dev-platform requires `permissions.secrets.runtime_write`: it persists GitHub App private ' +
         'keys and per-repo clone tokens at runtime. Without write access every repo would be unconnectable.',
     );
   }
@@ -353,7 +353,7 @@ async function activateInner(
     // plugin-api 1.3.0 falls through to the (idempotent) apply loop instead of
     // failing to activate.
     //
-    // C15 (core issue byte5ai/omadia#814) — THIS CALL IS NOW THE FALLBACK, not
+    // C15 (core issue byte5ai/idaria#814) — THIS CALL IS NOW THE FALLBACK, not
     // the primary path, and it is deliberately kept.
     //
     // On a core that runs `permissions.sql.migrations` itself before
@@ -549,9 +549,9 @@ async function activateInner(
     // `ui/` directory in this package's ZIP is served from.
     //
     // NO `href` — AND THAT IS THE FIX, not a simplification. This plugin's id
-    // is SCOPED (`@omadia/dev-platform`), so the only URL that resolves is the
+    // is SCOPED (`@idaria/dev-platform`), so the only URL that resolves is the
     // percent-encoded one: Express's `:pluginId` and the Next dynamic segment
-    // both split on a raw `/`, making `@omadia/dev-platform` two segments that
+    // both split on a raw `/`, making `@idaria/dev-platform` two segments that
     // match nothing (measured in the P5 run: encoded 200, raw 404). But core's
     // `HREF_SEGMENT` is the RFC 3986 unreserved set and refuses `%`, and #798
     // deliberately KEPT it strict — the shell decides "core destinations win"

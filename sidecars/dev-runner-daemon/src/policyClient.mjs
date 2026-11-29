@@ -29,11 +29,11 @@
  *     set the runner legitimately needs (`ALLOWED_ENV_KEYS`); anything else is
  *     refused by key name;
  *   - the runner's identity/location/CLI keys are DAEMON-OWNED
- *     (`DAEMON_OWNED_ENV_KEYS`: `OMADIA_CLI_BIN`, `OMADIA_JOB_BASE_URL`,
- *     `OMADIA_JOB_ID`, `OMADIA_WORKSPACE`) — each is an execution or phone-home
+ *     (`DAEMON_OWNED_ENV_KEYS`: `IDARIA_CLI_BIN`, `IDARIA_JOB_BASE_URL`,
+ *     `IDARIA_JOB_ID`, `IDARIA_WORKSPACE`) — each is an execution or phone-home
  *     redirection sink, so a policy that carries one is refused loudly and the
  *     daemon INJECTS its own value instead (`injectDaemonOwnedEnv`). Only
- *     `OMADIA_JOB_TOKEN` stays policy-supplied, and with the base URL now pinned
+ *     `IDARIA_JOB_TOKEN` stays policy-supplied, and with the base URL now pinned
  *     by the daemon it can no longer be aimed at an attacker host.
  *
  * Any violation throws `PolicyLookupError` BEFORE the policy reaches
@@ -60,7 +60,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * The internal job-policy response. Mirrors `devRunnerJobPolicyRoute.ts`, which
  * returns `deriveJobPolicy`'s output plus the echoed `jobId`. Validated so a
  * broken policy can never reach `createJobContainer`. The `jobId` is constrained
- * to a UUID (review low finding): the daemon pinned `OMADIA_JOB_ID` to its own
+ * to a UUID (review low finding): the daemon pinned `IDARIA_JOB_ID` to its own
  * request id regardless, but a response echoing a differently-shaped id is a
  * confused or hostile middleware and is refused at the schema, then cross-checked
  * for equality against the requested id in `fetchJobPolicy`.
@@ -140,19 +140,19 @@ const ALLOWED_ENV_KEYS = new Set([
   // policy-supplied shim input (readShimEnv): the job TOKEN only. The middleware
   // mints it and it authenticates the runner TO the middleware — with the base
   // URL daemon-pinned (below), a hostile token can no longer be aimed anywhere.
-  // OMADIA_JOB_BASE_URL / OMADIA_JOB_ID / OMADIA_WORKSPACE / OMADIA_CLI_BIN are
+  // IDARIA_JOB_BASE_URL / IDARIA_JOB_ID / IDARIA_WORKSPACE / IDARIA_CLI_BIN are
   // deliberately ABSENT — they are daemon-owned (DAEMON_OWNED_ENV_KEYS), injected.
-  'OMADIA_JOB_TOKEN',
+  'IDARIA_JOB_TOKEN',
   // W2 pipeline dispatch (deriveJobPolicy → shim readShimEnv). An inert,
   // non-secret 'gated'|'collapsed' flag that selects the shim's phase loop vs the
   // W0 single-shot path. Without it on the allowlist the daemon drops it and a
   // gated DOCKER job silently collapses — the value's absence is the whole
   // Forge W2 blocker, so it must survive the clamp.
-  'OMADIA_PIPELINE_MODE',
+  'IDARIA_PIPELINE_MODE',
   // gated LLM passthrough (index.ts)
-  'OMADIA_LLM_ENV_ALLOWED',
-  'OMADIA_ANTHROPIC_BASE_URL',
-  'OMADIA_ANTHROPIC_AUTH_TOKEN',
+  'IDARIA_LLM_ENV_ALLOWED',
+  'IDARIA_ANTHROPIC_BASE_URL',
+  'IDARIA_ANTHROPIC_AUTH_TOKEN',
   // LLM + CLI behaviour (deriveJobPolicy + Claude CLI)
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_AUTH_TOKEN',
@@ -185,17 +185,17 @@ const ALLOWED_ENV_KEYS = new Set([
  * value the daemon already knows from its own configuration, and each is an
  * execution/redirection lever if it comes from the untrusted middleware:
  *
- *   - `OMADIA_CLI_BIN` — the shim reads it as `cliBin` and `agentRunner` spawns
+ *   - `IDARIA_CLI_BIN` — the shim reads it as `cliBin` and `agentRunner` spawns
  *     it; a policy value like `./pwn` would run an attacker binary from the
  *     cloned repo. The daemon injects its configured CLI (`DEV_RUNNER_CLI_BIN`,
  *     default `claude`).
- *   - `OMADIA_JOB_BASE_URL` — the shim's `homeClient` builds every phone-home URL
+ *   - `IDARIA_JOB_BASE_URL` — the shim's `homeClient` builds every phone-home URL
  *     (and the bearer header) from it; a policy value like `https://attacker`
  *     would send the runner's spec fetch, SCM-token fetch, events, diff and
  *     result to the attacker. The daemon injects its own middleware base URL.
- *   - `OMADIA_JOB_ID` — identifies the job to the middleware; must be the daemon's
+ *   - `IDARIA_JOB_ID` — identifies the job to the middleware; must be the daemon's
  *     UUID-validated job id, not a value the middleware can skew.
- *   - `OMADIA_WORKSPACE` — where the repo is cloned; must be the container's fixed
+ *   - `IDARIA_WORKSPACE` — where the repo is cloned; must be the container's fixed
  *     workspace path, not a policy-chosen directory.
  *   - `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` (and their lowercase spellings, plus
  *     npm's own `npm_config_proxy` / `npm_config_https_proxy` / `npm_config_noproxy`) —
@@ -212,15 +212,15 @@ const ALLOWED_ENV_KEYS = new Set([
  * A policy that CARRIES any of these is not a legitimate policy — it is a
  * compromised or spoofed middleware. So we REJECT it loudly (`assertPolicyEnv`)
  * rather than silently overwrite, then inject the daemon-owned values
- * (`injectDaemonOwnedEnv`). `OMADIA_JOB_TOKEN` is intentionally NOT here: the
+ * (`injectDaemonOwnedEnv`). `IDARIA_JOB_TOKEN` is intentionally NOT here: the
  * middleware legitimately mints it and it only authenticates the runner TO the
  * middleware, whose base URL the daemon now pins.
  */
 const DAEMON_OWNED_ENV_KEYS = new Set([
-  'OMADIA_JOB_BASE_URL',
-  'OMADIA_JOB_ID',
-  'OMADIA_WORKSPACE',
-  'OMADIA_CLI_BIN',
+  'IDARIA_JOB_BASE_URL',
+  'IDARIA_JOB_ID',
+  'IDARIA_WORKSPACE',
+  'IDARIA_CLI_BIN',
   // egress-routing lever — daemon-owned, injected from its own config (below).
   'HTTP_PROXY',
   'HTTPS_PROXY',
@@ -297,7 +297,7 @@ export class PolicyLookupError extends Error {
 
 /**
  * Parse `DEV_RUNNER_ALLOWED_IMAGES` — a comma-separated list of BARE image
- * repositories (e.g. `ghcr.io/byte5ai/omadia-dev-platform-runner`). Trims, drops empties,
+ * repositories (e.g. `ghcr.io/byte5ai/idaria-dev-platform-runner`). Trims, drops empties,
  * and rejects any entry that carries a tag or digest (an allowlist entry names a
  * repository, not a specific version). Throws `PolicyConfigError` when the result
  * is empty — the daemon must not run without an image allowlist.
@@ -487,10 +487,10 @@ function injectDaemonOwnedEnv(policyEnv, jobId, owned) {
   /** @type {Record<string, string>} */
   const env = {
     ...policyEnv,
-    OMADIA_JOB_BASE_URL: owned.jobBaseUrl,
-    OMADIA_JOB_ID: jobId,
-    OMADIA_WORKSPACE: owned.workspace,
-    OMADIA_CLI_BIN: owned.cliBin,
+    IDARIA_JOB_BASE_URL: owned.jobBaseUrl,
+    IDARIA_JOB_ID: jobId,
+    IDARIA_WORKSPACE: owned.workspace,
+    IDARIA_CLI_BIN: owned.cliBin,
   };
   if (owned.egressProxyUrl) {
     // The proxy is default-deny and authenticates every request as
@@ -684,10 +684,10 @@ async function readCappedBody(res, maxBytes, controller) {
  * @property {readonly string[]} allowedImages Repositories the daemon will run (non-empty).
  * @property {boolean} [requireDigest] Require a digest-pinned image; defaults to true.
  * @property {string} [jobBaseUrl] DAEMON-OWNED phone-home base URL injected as
- *   `OMADIA_JOB_BASE_URL`; defaults to the normalized `middlewareUrl`.
+ *   `IDARIA_JOB_BASE_URL`; defaults to the normalized `middlewareUrl`.
  * @property {string} [workspacePath] DAEMON-OWNED clone dir injected as
- *   `OMADIA_WORKSPACE`; defaults to `/workspace`.
- * @property {string} [cliBin] DAEMON-OWNED CLI injected as `OMADIA_CLI_BIN`
+ *   `IDARIA_WORKSPACE`; defaults to `/workspace`.
+ * @property {string} [cliBin] DAEMON-OWNED CLI injected as `IDARIA_CLI_BIN`
  *   (`DEV_RUNNER_CLI_BIN`); defaults to `claude`.
  * @property {string} [egressProxyUrl] DAEMON-OWNED egress proxy injected as
  *   `HTTP(S)_PROXY` (`DEV_RUNNER_EGRESS_PROXY_URL`); when unset, no proxy is
@@ -807,7 +807,7 @@ export function createPolicyClient(deps) {
         }
 
         // The response's echoed jobId must equal the one we requested (review low
-        // finding). The daemon pins OMADIA_JOB_ID to its own request id regardless,
+        // finding). The daemon pins IDARIA_JOB_ID to its own request id regardless,
         // but a policy for a DIFFERENT job is a confused or hostile middleware —
         // refuse it outright rather than trust it anywhere.
         if (parsed.data.jobId !== jobId) {

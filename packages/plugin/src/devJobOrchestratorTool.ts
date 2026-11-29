@@ -33,7 +33,7 @@
 
 import { z } from 'zod';
 
-import type { NativeTextToolHandler, NativeToolSpec } from '@omadia/plugin-api';
+import type { NativeTextToolHandler, NativeToolSpec } from '@idaria/plugin-api';
 
 import type { DevJobDescriptor, DevJobEventRecord } from './devJobTypes.js';
 import { DEV_JOB_STATUSES, isDevJobStatus } from './types.js';

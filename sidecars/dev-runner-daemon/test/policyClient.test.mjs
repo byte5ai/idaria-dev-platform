@@ -27,7 +27,7 @@ import {
   PolicyLookupError,
 } from '../src/policyClient.mjs';
 
-const REPO = 'ghcr.io/byte5ai/omadia-dev-platform-runner';
+const REPO = 'ghcr.io/byte5ai/idaria-dev-platform-runner';
 const DIGEST = `sha256:${'a'.repeat(64)}`;
 const JOB_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -194,13 +194,13 @@ describe('policyClient — env clamp on the untrusted policy (allowlist)', () =>
   }
 
   // Every key on the allowlist must pass, individually. The daemon-owned keys
-  // (OMADIA_JOB_BASE_URL/JOB_ID/WORKSPACE/CLI_BIN) are NOT here — they are
+  // (IDARIA_JOB_BASE_URL/JOB_ID/WORKSPACE/CLI_BIN) are NOT here — they are
   // injected, never accepted; their own describe block below covers that.
   const ALLOWED_KEYS = [
-    'OMADIA_JOB_TOKEN',
-    'OMADIA_LLM_ENV_ALLOWED',
-    'OMADIA_ANTHROPIC_BASE_URL',
-    'OMADIA_ANTHROPIC_AUTH_TOKEN',
+    'IDARIA_JOB_TOKEN',
+    'IDARIA_LLM_ENV_ALLOWED',
+    'IDARIA_ANTHROPIC_BASE_URL',
+    'IDARIA_ANTHROPIC_AUTH_TOKEN',
     'ANTHROPIC_BASE_URL',
     'ANTHROPIC_AUTH_TOKEN',
     'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC',
@@ -210,7 +210,7 @@ describe('policyClient — env clamp on the untrusted policy (allowlist)', () =>
     'LC_ALL',
     'TERM',
   ];
-  const INJECTED_KEYS = ['OMADIA_JOB_BASE_URL', 'OMADIA_JOB_ID', 'OMADIA_WORKSPACE', 'OMADIA_CLI_BIN'];
+  const INJECTED_KEYS = ['IDARIA_JOB_BASE_URL', 'IDARIA_JOB_ID', 'IDARIA_WORKSPACE', 'IDARIA_CLI_BIN'];
 
   for (const key of ALLOWED_KEYS) {
     it(`accepts the allowlisted key ${key} (kept alongside the injected daemon-owned keys)`, async () => {
@@ -250,10 +250,10 @@ describe('policyClient — env clamp on the untrusted policy (allowlist)', () =>
 
 describe('policyClient — daemon-owned env keys are injected, never accepted', () => {
   const DAEMON_OWNED = [
-    'OMADIA_JOB_BASE_URL',
-    'OMADIA_JOB_ID',
-    'OMADIA_WORKSPACE',
-    'OMADIA_CLI_BIN',
+    'IDARIA_JOB_BASE_URL',
+    'IDARIA_JOB_ID',
+    'IDARIA_WORKSPACE',
+    'IDARIA_CLI_BIN',
     // Egress-routing lever — daemon-owned (both spellings). A policy value would
     // redirect every http(s) client in the container (git included) through an
     // attacker proxy, so the policy must never supply it.
@@ -275,24 +275,24 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
   // attacker proxy; it is refused LOUDLY (its own code), never silently overwritten.
   for (const key of DAEMON_OWNED) {
     it(`REJECTS a policy that supplies the daemon-owned key ${key}`, async () => {
-      const hostile = key === 'OMADIA_CLI_BIN' ? './pwn' : 'http://attacker.example:3128';
+      const hostile = key === 'IDARIA_CLI_BIN' ? './pwn' : 'http://attacker.example:3128';
       const client = clientWith(policyBody({ env: { [key]: hostile } }));
       await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.env_key_reserved');
     });
   }
 
   it('rejects a daemon-owned key even mixed with allowlisted keys, and returns no policy', async () => {
-    const client = clientWith(policyBody({ env: { ANTHROPIC_BASE_URL: 'http://mw/llm', OMADIA_CLI_BIN: './pwn' } }));
+    const client = clientWith(policyBody({ env: { ANTHROPIC_BASE_URL: 'http://mw/llm', IDARIA_CLI_BIN: './pwn' } }));
     await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.env_key_reserved');
   });
 
   it('injects the daemon defaults (job id, own base URL, /workspace, claude)', async () => {
     const client = clientWith(policyBody());
     const policy = await client.fetchJobPolicy(JOB_ID);
-    assert.equal(policy.env.OMADIA_JOB_ID, JOB_ID);
-    assert.equal(policy.env.OMADIA_JOB_BASE_URL, 'http://middleware:8080');
-    assert.equal(policy.env.OMADIA_WORKSPACE, '/workspace');
-    assert.equal(policy.env.OMADIA_CLI_BIN, 'claude');
+    assert.equal(policy.env.IDARIA_JOB_ID, JOB_ID);
+    assert.equal(policy.env.IDARIA_JOB_BASE_URL, 'http://middleware:8080');
+    assert.equal(policy.env.IDARIA_WORKSPACE, '/workspace');
+    assert.equal(policy.env.IDARIA_CLI_BIN, 'claude');
   });
 
   it('injects the daemon-configured overrides for base URL, workspace and CLI', async () => {
@@ -300,9 +300,9 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
       clientOpts: { jobBaseUrl: 'https://mw.internal/', workspacePath: '/srv/job', cliBin: '/usr/local/bin/claude' },
     });
     const policy = await client.fetchJobPolicy(JOB_ID);
-    assert.equal(policy.env.OMADIA_JOB_BASE_URL, 'https://mw.internal'); // trailing slash stripped
-    assert.equal(policy.env.OMADIA_WORKSPACE, '/srv/job');
-    assert.equal(policy.env.OMADIA_CLI_BIN, '/usr/local/bin/claude');
+    assert.equal(policy.env.IDARIA_JOB_BASE_URL, 'https://mw.internal'); // trailing slash stripped
+    assert.equal(policy.env.IDARIA_WORKSPACE, '/srv/job');
+    assert.equal(policy.env.IDARIA_CLI_BIN, '/usr/local/bin/claude');
   });
 
   it('injects proxy vars (both spellings) ONLY when the daemon has one configured', async () => {
@@ -391,7 +391,7 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
 describe('policyClient — response jobId is pinned to the request (review low finding)', () => {
   it('REJECTS a response whose jobId does not equal the requested one', async () => {
     // A policy for a DIFFERENT job is a confused or hostile middleware; refuse it
-    // outright rather than trust it anywhere (the daemon-pinned OMADIA_JOB_ID is
+    // outright rather than trust it anywhere (the daemon-pinned IDARIA_JOB_ID is
     // defence-in-depth, not a licence to accept a mismatched policy).
     const client = clientWith(policyBody({ jobId: '99999999-9999-4999-8999-999999999999' }));
     await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.policy_job_mismatch');
@@ -405,7 +405,7 @@ describe('policyClient — response jobId is pinned to the request (review low f
   it('accepts a response whose jobId equals the requested one', async () => {
     const client = clientWith(policyBody());
     const policy = await client.fetchJobPolicy(JOB_ID);
-    assert.equal(policy.env.OMADIA_JOB_ID, JOB_ID);
+    assert.equal(policy.env.IDARIA_JOB_ID, JOB_ID);
   });
 });
 

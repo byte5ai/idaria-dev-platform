@@ -570,9 +570,9 @@ export function buildEgressProxyClient(env, tokens) {
  */
 export async function main(env = process.env) {
   const tokens = parseDaemonTokens(env.DEV_RUNNER_DAEMON_TOKEN);
-  const middlewareUrl = env.OMADIA_INTERNAL_API_URL ?? env.DEV_RUNNER_MIDDLEWARE_URL;
+  const middlewareUrl = env.IDARIA_INTERNAL_API_URL ?? env.DEV_RUNNER_MIDDLEWARE_URL;
   if (!middlewareUrl) {
-    throw new Error('OMADIA_INTERNAL_API_URL is not set — the daemon cannot fetch job policy');
+    throw new Error('IDARIA_INTERNAL_API_URL is not set — the daemon cannot fetch job policy');
   }
   // Refuse a wildcard bind; default to loopback (never 0.0.0.0). In compose the
   // operator sets DEV_DAEMON_BIND to the dev-control interface address.
@@ -636,7 +636,7 @@ export async function main(env = process.env) {
   // CI-verified signature on that digest, not a pull-time verify).
   // DEV_IMAGE_COSIGN_IDENTITY_REGEXP is how an operator states the accepted
   // signer as a pattern (epic #470 P4, D5). The publisher moved from
-  // byte5ai/omadia to byte5ai/omadia-dev-platform; 0.3.2-0.3.3 widened a pin on
+  // byte5ai/idaria to byte5ai/idaria-dev-platform; 0.3.2-0.3.3 widened a pin on
   // either signer automatically, and 0.3.4 NARROWED that away again on schedule
   // (docs/SUPPLY_CHAIN.md). Nothing is widened now: a stale DEV_IMAGE_COSIGN_IDENTITY
   // pinned to core is passed through exactly and will refuse a newly published

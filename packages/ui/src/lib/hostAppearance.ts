@@ -9,21 +9,21 @@ import {
 } from './appearance';
 
 /**
- * Live appearance updates from the host page (byte5ai/omadia#1480).
+ * Live appearance updates from the host page (byte5ai/idaria#1480).
  *
  * The query string is read once, at load. Core's host page used to re-key the
  * iframe on every theme, palette or language switch, so this document started
  * over on the hub screen and the operator lost the open job, a half-filled
  * wizard and the scroll position. Core now keeps the frame mounted for a
- * bundle that announces `{ type: 'omadia:plugin-ui:ready' }` and sends each
- * change as `{ type: 'omadia:plugin-ui:appearance', theme, palette, locale }`
+ * bundle that announces `{ type: 'idaria:plugin-ui:ready' }` and sends each
+ * change as `{ type: 'idaria:plugin-ui:appearance', theme, palette, locale }`
  * (contract: `specs/470-dev-platform-plugin/plugin-ui-vocabulary.md` in core).
  * A core without the channel ignores `ready` and keeps reloading, so this is
  * safe against an older host.
  */
 
-export const READY_MESSAGE = 'omadia:plugin-ui:ready';
-export const APPEARANCE_MESSAGE = 'omadia:plugin-ui:appearance';
+export const READY_MESSAGE = 'idaria:plugin-ui:ready';
+export const APPEARANCE_MESSAGE = 'idaria:plugin-ui:appearance';
 
 /**
  * Validated exactly like `readAppearance` validates the query string: the

@@ -13,7 +13,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-// SEAM: was `@omadia/orchestrator`, a private core workspace package. See
+// SEAM: was `@idaria/orchestrator`, a private core workspace package. See
 // `_helpers/coreSchema.ts` — it applies core's base migrations 0001-0021 from a
 // checkout, because this plugin's tables reference them.
 import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
@@ -27,7 +27,7 @@ import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/co
 // test bundle for its own entrypoint and runs itself. See `scripts/test.mjs`.
 // This also means the suite exercises the BUILT shim — the same `dist/src` the
 // dev-runner image copies in — rather than a re-transpilation of its sources.
-import { runShim } from '@omadia/dev-runner-shim';
+import { runShim } from '@idaria/dev-runner-shim';
 // SEAM: was core's frozen `auth/publicPaths.ts`. The plugin now DECLARES its
 // unauthenticated prefixes; this helper reads that declaration.
 import { publicPaths } from './_helpers/publicPaths.js';
@@ -350,7 +350,7 @@ describe('dev-platform golden fixture (pg + git)', { skip: !pgAvailable || !gitA
     // --- the real middleware --------------------------------------------------
     pool = new Pool({ connectionString: PG_URL });
     // Third argument: core's migrations no longer sit two directories up — they
-    // live in whatever checkout `OMADIA_CORE_DIR` names (P3). The helper then
+    // live in whatever checkout `IDARIA_CORE_DIR` names (P3). The helper then
     // applies this plugin's own nine from the SHIPPED `.js` artifacts.
     await runMultiOrchestratorMigrations(pool, undefined, coreMigrationsDir());
     jobStore = new DevJobStore(pool);
@@ -571,7 +571,7 @@ describe('dev-platform golden fixture (pg + git)', { skip: !pgAvailable || !gitA
       const value = line.slice(eq + 1);
       assert.ok(!value.includes(KNOWN_TOKEN), `the SCM token reached the agent via ${key}`);
       assert.ok(
-        !/^(ANTHROPIC_|OMADIA_ANTHROPIC_|DEV_RUNNER_DAEMON_TOKEN$|AWS_SECRET)/.test(key),
+        !/^(ANTHROPIC_|IDARIA_ANTHROPIC_|DEV_RUNNER_DAEMON_TOKEN$|AWS_SECRET)/.test(key),
         `a long-lived secret reached the agent: ${key}`,
       );
     }

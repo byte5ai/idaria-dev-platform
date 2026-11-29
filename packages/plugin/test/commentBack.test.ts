@@ -12,19 +12,19 @@ import {
   type CommentTarget,
 } from '../src/tracker/commentBack.js';
 
-const target: CommentTarget = { owner: 'byte5ai', repo: 'omadia', number: 123 };
+const target: CommentTarget = { owner: 'byte5ai', repo: 'idaria', number: 123 };
 
 describe('devplatform/commentBack — body composition', () => {
   it('clarify body carries the marker, the plan, and numbered questions', () => {
     const body = buildClarifyBody('job-1', {
       planSummary: 'Refactor the widget',
       questions: [{ id: 'q1', text: 'Keep the old API?' }, { id: 'q2', text: 'Add a migration?' }],
-      gateUrl: 'https://omadia.example.com/admin/dev-platform',
+      gateUrl: 'https://idaria.example.com/admin/dev-platform',
     });
     assert.ok(body.includes(commentMarker('job-1', 'clarify')));
     assert.ok(body.includes('1. Keep the old API?'));
     assert.ok(body.includes('2. Add a migration?'));
-    assert.ok(body.includes('https://omadia.example.com/admin/dev-platform'));
+    assert.ok(body.includes('https://idaria.example.com/admin/dev-platform'));
   });
 
   it('clarify with no questions says so explicitly', () => {

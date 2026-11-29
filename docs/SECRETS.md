@@ -29,7 +29,7 @@ repositories.
 
 ## Why re-entry, and not a migration (epic #470, decision D4)
 
-When the dev platform lived inside omadia core, these values sat in core's
+When the dev platform lived inside idaria core, these values sat in core's
 vault under core's namespace. As a plugin it owns its own namespace, so the same
 value has a different address.
 

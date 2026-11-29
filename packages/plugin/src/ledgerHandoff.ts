@@ -5,7 +5,7 @@
  * --------------------
  * Slots `0022`–`0030` are already applied on every installation that ran the
  * Dev Platform inside core, recorded in CORE's ledger. This plugin's ledger
- * (`plg_omadia_dev_platform_migrations`) starts empty, so `runMigrations()`
+ * (`plg_idaria_dev_platform_migrations`) starts empty, so `runMigrations()`
  * would re-apply all nine. They are idempotent, so on a healthy database that
  * is merely slow — but idempotence is a property of the files, and betting an
  * upgrade on it nine times over is not a plan.

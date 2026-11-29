@@ -6,7 +6,7 @@ import {
   type IssuesFetch,
 } from '../src/githubIssuesTracker.js';
 
-const REPO = { owner: 'byte5ai', name: 'omadia' };
+const REPO = { owner: 'byte5ai', name: 'idaria' };
 const TOKEN = 'gho_issuesToken';
 
 interface Capture {
@@ -46,7 +46,7 @@ describe('GithubIssuesTracker.getTicket', () => {
           title: 'Login button is dead',
           body: 'It does nothing on click.',
           labels: [{ name: 'bug' }, { name: 'frontend' }],
-          html_url: 'https://github.com/byte5ai/omadia/issues/123',
+          html_url: 'https://github.com/byte5ai/idaria/issues/123',
           user: { login: 'reporter7' },
         },
         cap,
@@ -58,12 +58,12 @@ describe('GithubIssuesTracker.getTicket', () => {
       title: 'Login button is dead',
       body: 'It does nothing on click.',
       labels: ['bug', 'frontend'],
-      htmlUrl: 'https://github.com/byte5ai/omadia/issues/123',
+      htmlUrl: 'https://github.com/byte5ai/idaria/issues/123',
       authorLogin: 'reporter7',
     });
     assert.equal(
       cap.url,
-      'https://api.example.test/repos/byte5ai/omadia/issues/123',
+      'https://api.example.test/repos/byte5ai/idaria/issues/123',
     );
     assert.equal(cap.headers.Authorization, `Bearer ${TOKEN}`);
   });

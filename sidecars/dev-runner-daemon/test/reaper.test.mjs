@@ -72,15 +72,15 @@ function fakePolicyClient() {
  * on dind. `seed` is `{ [jobId]: { hasContainer, hasNetwork, hasVolume, lease } }`.
  * `destroyJobContainer` REMOVES from the store, so a re-list after a reap does not
  * return the resource — exactly what real docker does (a static fake would double
- * report and hide idempotency bugs). Names are the deterministic `omadia-job-<id>`.
+ * report and hide idempotency bugs). Names are the deterministic `idaria-job-<id>`.
  */
 function fakeEngine(seed = {}, opts = {}) {
   const jobs = new Map(Object.entries(seed).map(([id, j]) => [id, { ...j }]));
   const calls = { list: 0, destroyed: [] };
   /** @param {{ containerId?: string, networkId?: string, volumeName?: string }} h */
   const jobIdOf = (h) => {
-    if (h.volumeName?.startsWith('omadia-job-')) return h.volumeName.slice('omadia-job-'.length);
-    if (h.networkId?.startsWith('omadia-job-')) return h.networkId.slice('omadia-job-'.length);
+    if (h.volumeName?.startsWith('idaria-job-')) return h.volumeName.slice('idaria-job-'.length);
+    if (h.networkId?.startsWith('idaria-job-')) return h.networkId.slice('idaria-job-'.length);
     if (h.containerId?.startsWith('c-')) return h.containerId.slice(2);
     return '';
   };
@@ -97,7 +97,7 @@ function fakeEngine(seed = {}, opts = {}) {
     },
     async createJobContainer({ jobId }) {
       if (opts.createGate) await opts.createGate.promise;
-      return { containerId: `c-${jobId}`, networkId: `omadia-job-${jobId}`, volumeName: `omadia-job-${jobId}`, imageDigest: 'sha256:x' };
+      return { containerId: `c-${jobId}`, networkId: `idaria-job-${jobId}`, volumeName: `idaria-job-${jobId}`, imageDigest: 'sha256:x' };
     },
     async destroyJobContainer(container) {
       if (opts.destroyGate) await opts.destroyGate.promise;
@@ -131,8 +131,8 @@ function fakeEngine(seed = {}, opts = {}) {
             createdAtMs: j.createdAtMs ?? 0,
           });
         }
-        if (j.hasNetwork) inv.networks.push({ jobId, id: `omadia-job-${jobId}` });
-        if (j.hasVolume) inv.volumes.push({ jobId, id: `omadia-job-${jobId}` });
+        if (j.hasNetwork) inv.networks.push({ jobId, id: `idaria-job-${jobId}` });
+        if (j.hasVolume) inv.volumes.push({ jobId, id: `idaria-job-${jobId}` });
       }
       return inv;
     },
@@ -240,7 +240,7 @@ describe('reaper — boot-time state rebuild', () => {
     const adopted = jm.get(JOB_A);
     assert.ok(adopted, 'the job is in the registry');
     assert.equal(adopted.container.containerId, `c-${JOB_A}`, 'the real container id is adopted');
-    assert.equal(adopted.container.volumeName, `omadia-job-${JOB_A}`, 'the deterministic volume name is reconstructed');
+    assert.equal(adopted.container.volumeName, `idaria-job-${JOB_A}`, 'the deterministic volume name is reconstructed');
     assert.equal(engine.calls.destroyed.length, 0, 'a live re-adopted job is not reaped');
   });
 
@@ -329,8 +329,8 @@ describe('reaper — orphan sweep', () => {
     assert.equal(engine.calls.destroyed.length, 1, 'the dangling pair was reaped in one teardown');
     const handle = engine.calls.destroyed[0];
     assert.equal(handle.containerId, '', 'there was no container to remove');
-    assert.equal(handle.networkId, `omadia-job-${JOB_A}`, 'the orphan network is named');
-    assert.equal(handle.volumeName, `omadia-job-${JOB_A}`, 'the orphan volume is named');
+    assert.equal(handle.networkId, `idaria-job-${JOB_A}`, 'the orphan network is named');
+    assert.equal(handle.volumeName, `idaria-job-${JOB_A}`, 'the orphan volume is named');
     assert.equal(logger.reaped('orphan').length, 1);
   });
 
@@ -352,8 +352,8 @@ describe('reaper — orphan sweep', () => {
     assert.equal(engine.calls.destroyed.length, 1);
     const handle = engine.calls.destroyed[0];
     assert.equal(handle.containerId, `c-${JOB_A}`);
-    assert.equal(handle.networkId, `omadia-job-${JOB_A}`);
-    assert.equal(handle.volumeName, `omadia-job-${JOB_A}`);
+    assert.equal(handle.networkId, `idaria-job-${JOB_A}`);
+    assert.equal(handle.volumeName, `idaria-job-${JOB_A}`);
     assert.equal(logger.reaped('orphan').length, 1);
   });
 

@@ -1,6 +1,6 @@
-# @omadia/dev-platform
+# @idaria/dev-platform
 
-The Omadia Dev Platform as an installable plugin. `kind: system-module` — its
+The idaria Dev Platform as an installable plugin. `kind: system-module` — its
 model access goes through the kernel's model gateway (`operatorJobs@1` +
 `modelPassthrough@1`); it holds no model-provider key.
 
@@ -22,8 +22,8 @@ workers, and **nine database tables it migrates itself**.
 
 ## Before you install
 
-- **omadia core with `@omadia/plugin-api` 1.78.0 or newer** — the kernel that
-  loads the `system-module` kind and publishes the model gateway.
+- **idaria core with `@idaria/plugin-api` 1.114.0 or newer** — the first kernel
+  under the idaria name; it loads the `system-module` kind and publishes the model gateway.
 - **The instance's Anthropic model provider, configured.** The Claude CLI in a
   job's runner talks to this plugin's LLM proxy; the proxy forwards each call
   through the kernel, which adds the instance's Anthropic credentials. There is
@@ -44,8 +44,8 @@ The manifest asks; a human has to agree. Neither is implied by installing, and
 without them the plugin does not work.
 
 1. **`permissions.sql`** — the plugin owns nine tables and migrates them itself
-   into the ledger `plg_omadia_dev_platform_migrations`. It cannot reach
-   omadia's tables or another plugin's.
+   into the ledger `plg_idaria_dev_platform_migrations`. It cannot reach
+   idaria's tables or another plugin's.
 2. **`permissions.public_paths`** — three prefixes served without a kernel
    session (each still authenticated: a per-job bearer token, a webhook HMAC,
    and a signed state token).
@@ -62,12 +62,12 @@ database in `activate()`. That is recoverable from the panel at any time; it
 does not need a reinstall.
 
 For automation, one route carries both:
-`PUT /api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants` with
+`PUT /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants` with
 `{"sql":true,"public_paths":[…]}`. The older `…/public-paths` route still works
 unchanged.
 
 Exact steps, refusal codes, and the hand-INSERT procedure for cores older than
-[byte5ai/omadia#824](https://github.com/byte5ai/omadia/pull/824):
+[byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824):
 [Operator Guide §4](../../docs/OPERATOR-GUIDE.md#4-the-two-operator-grants).
 
 ## Optional capabilities
@@ -104,7 +104,7 @@ applied and recorded in **core's** ledger. `handoff-plan.json` ships in this ZIP
 so you can dry-run the adoption against your real database before installing:
 
 ```bash
-cd /path/to/omadia/middleware && npm run build
+cd /path/to/idaria/middleware && npm run build
 DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs --plan <this-zip>/handoff-plan.json
 ```
 

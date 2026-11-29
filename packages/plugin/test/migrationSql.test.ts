@@ -56,8 +56,10 @@ const EXPECTED_SQL_FILES = [
   '0030_dev_job_events_truncated_marker.sql',
 ];
 
+// rebrand-keep:start — sentinels are bytes of the applied migration files (see scripts/codegen-migrations.mjs).
 const BEGIN = '/*__OMADIA_SQL_BEGIN__*/';
 const END = '/*__OMADIA_SQL_END__*/';
+// rebrand-keep:end
 
 /** Run one migration against a recording client and return every statement it
  *  issued. The client is deliberately dumb: a migration that reached for

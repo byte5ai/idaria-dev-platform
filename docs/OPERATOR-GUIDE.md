@@ -1,4 +1,4 @@
-# Operator Guide — `@omadia/dev-platform`
+# Operator Guide — `@idaria/dev-platform`
 
 Everything needed to install, consent to, credential, run, upgrade and remove
 the Dev Platform. The [README](../README.md) is the project overview; this is
@@ -36,7 +36,7 @@ consent (§4).
 
 | Requirement | Why |
 |---|---|
-| **omadia core with `@omadia/plugin-api` 1.78.0 or newer** | The floor since 0.4.0: the kernel that loads the `system-module` kind and publishes the model gateway (`operatorJobs@1` + `modelPassthrough@1`). It contains everything older floors named — `ctx.sql.seedLedger` (1.5.0) and `permissions.sql.handoff` (1.6.0, G7, §12). |
+| **idaria core with `@idaria/plugin-api` 1.114.0 or newer** | The floor since 0.5.0, the first kernel under the idaria name (0.4.0 needed 1.78.0): the kernel that loads the `system-module` kind and publishes the model gateway (`operatorJobs@1` + `modelPassthrough@1`). It contains everything older floors named — `ctx.sql.seedLedger` (1.5.0) and `permissions.sql.handoff` (1.6.0, G7, §12). |
 | **Postgres-backed knowledge graph** | The job, repo, gate and artifact tables live in `graphPool`. With an in-memory graph the plugin **refuses to activate** rather than pretending to work — set `DATABASE_URL` and install the Neon knowledge-graph plugin first. |
 | **A runner backend** | Fly Machines or local Docker. See §6. |
 | **The instance's Anthropic model provider** | The plugin holds no provider key. Its LLM proxy forwards through the kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, plugin-api 1.78.0), which adds the instance's Anthropic credentials. Each dev job's model calls run inside one kernel operator job (model-call budget `llm_max_model_calls`, deadline = the job's remaining wall clock). |
@@ -46,8 +46,8 @@ provide it, install is refused with HTTP 409 `install.missing_capability`.
 
 ## 3. Install
 
-**From the hub.** In your omadia instance, open **Admin → Registries**, add
-`https://hub.omadia.ai`, then install **Dev Platform** from
+**From the hub.** In your idaria instance, open **Admin → Registries**, add
+`https://hub.idaria.ai`, then install **Dev Platform** from
 **Admin → Plugins → Store**.
 
 **From a ZIP.** Build it yourself and upload in the admin UI:
@@ -55,7 +55,7 @@ provide it, install is refused with HTTP 409 `install.missing_capability`.
 ```bash
 npm ci && npm run build
 npm run package -w packages/plugin
-# → packages/plugin/out/omadia-dev-platform-<version>.zip
+# → packages/plugin/out/idaria-dev-platform-<version>.zip
 ```
 
 The artifact is flat — `manifest.yaml`, `package.json`, `dist/`, `migrations/`,
@@ -74,12 +74,12 @@ installing — but both are now answered in the admin UI, in the install wizard
 or on the plugin page, and neither needs a middleware restart.
 
 > **Does your core have this?** The consent surface arrived with core PR
-> [byte5ai/omadia#824](https://github.com/byte5ai/omadia/pull/824) (epic #470
-> C16). No `@omadia/plugin-api` type changed with it, so the version number
+> [byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824) (epic #470
+> C16). No `@idaria/plugin-api` type changed with it, so the version number
 > cannot answer the question — ask the server:
 >
 > ```bash
-> curl -X GET "$BASE/api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants"
+> curl -X GET "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants"
 > ```
 >
 > `200` with a `declared` block means you have it. `404` means you do not — use
@@ -92,10 +92,10 @@ After the setup form is filled in and accepted, the wizard shows a
 **Permissions** step. It lists what this manifest asks for and nothing else:
 
 - **Own database tables** — the SQL permission, naming the migration ledger
-  `plg_omadia_dev_platform_migrations`. The plugin creates and migrates its own
-  nine tables and cannot reach omadia's or another plugin's.
+  `plg_idaria_dev_platform_migrations`. The plugin creates and migrates its own
+  nine tables and cannot reach idaria's or another plugin's.
 - **One row per public path** — the three prefixes in §4.3, each stating that it
-  answers without an omadia session and that declining leaves it behind the
+  answers without an idaria session and that declining leaves it behind the
   login.
 - **Optional prerequisites** — `turnContext@1`, `githubAppJwt@1`,
   `usageTelemetry@1`, `conductorRoles@1`, listed *without* checkboxes. They are
@@ -170,10 +170,10 @@ operator auth:
 ```bash
 # What the manifest asks for, what is granted, the resulting state, and what is
 # still missing
-curl -X GET "$BASE/api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants"
+curl -X GET "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants"
 
 # Grant both. Takes effect in-process — no middleware restart.
-curl -X PUT "$BASE/api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants" \
+curl -X PUT "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants" \
   -H 'Content-Type: application/json' \
   -d '{"sql":true,
        "public_paths":["/api/v1/dev-runner","/api/webhooks/github","/api/v1/dev-platform"]}'
@@ -193,7 +193,7 @@ The older route keeps its exact request and response shape as an alias over the
 same core, so existing automation does not need rewriting:
 
 ```bash
-curl -X PUT "$BASE/api/v1/admin/runtime/installed/@omadia%2Fdev-platform/public-paths" \
+curl -X PUT "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/public-paths" \
   -H 'Content-Type: application/json' \
   -d '{"paths":["/api/v1/dev-runner","/api/webhooks/github","/api/v1/dev-platform"]}'
 ```
@@ -267,8 +267,8 @@ selects otherwise). Registers when `DEV_RUNNER_DAEMON_URL` **and**
 
 ```bash
 docker compose \
-  -f /path/to/omadia/docker-compose.yaml \
-  -f /path/to/omadia-dev-platform/docker-compose.dev-platform.yaml up -d
+  -f /path/to/idaria/docker-compose.yaml \
+  -f /path/to/idaria-dev-platform/docker-compose.dev-platform.yaml up -d
 ```
 
 Four services, and the separation between them is the security model:
@@ -342,12 +342,12 @@ written. Core ships the CLI (`middleware/scripts/plugin-ledger-handoff.mjs`,
 epic #470 C11):
 
 ```bash
-cd /path/to/omadia/middleware
+cd /path/to/idaria/middleware
 npm run build                      # the CLI imports from dist/
 
-DATABASE_URL=postgres://…/omadia \
+DATABASE_URL=postgres://…/idaria \
 node scripts/plugin-ledger-handoff.mjs \
-  --plan /path/to/omadia-dev-platform/packages/plugin/handoff-plan.json
+  --plan /path/to/idaria-dev-platform/packages/plugin/handoff-plan.json
 ```
 
 | Flag | Effect |
@@ -385,7 +385,7 @@ itself. It exists so the most irreversible-looking step of the epic can be read
 before it is taken.
 
 Since 0.3.1 the manifest also declares `permissions.sql.handoff`, so a core with
-`@omadia/plugin-api` 1.6.0 or newer runs this plan **before** its own migration
+`@idaria/plugin-api` 1.6.0 or newer runs this plan **before** its own migration
 runner and the handoff reports real numbers. **On an older core the key is
 ignored** — the pre-activate migration run gets there first, `seedLedger` can
 only answer `alreadySeeded`, and `skippedNoWitness` never fires. That is exactly
@@ -409,7 +409,7 @@ without them; each absence is logged, none is silent.
 
 ## 9. Supply chain
 
-The runner image is `ghcr.io/byte5ai/omadia-dev-platform-runner`, published by
+The runner image is `ghcr.io/byte5ai/idaria-dev-platform-runner`, published by
 `.github/workflows/release-runner-image.yml` — automatically, with no manual
 step:
 
@@ -426,7 +426,7 @@ published digest and checks it with the identical regexp — so publisher/consum
 drift fails CI rather than a daemon launch.
 
 > A brand-new GHCR package is **private** until an org owner makes it public
-> (`gh api -X PATCH /orgs/byte5ai/packages/container/omadia-dev-platform-runner -f visibility=public`).
+> (`gh api -X PATCH /orgs/byte5ai/packages/container/idaria-dev-platform-runner -f visibility=public`).
 > Until then, pulling needs `docker login ghcr.io`.
 
 Verification accepts exactly one signer, from the two refs this workflow
@@ -434,7 +434,7 @@ publishes from. The transition pattern that also accepted core's
 `publish-images.yml` was **narrowed away in 0.3.4** (see docs/SUPPLY_CHAIN.md):
 
 ```
-^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
+^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
 ```
 
 Three deliberate properties. It is **anchored at both ends** — cosign compiles
@@ -465,14 +465,14 @@ Verify by hand:
 
 ```bash
 cosign verify \
-  --certificate-identity-regexp '^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$' \
+  --certificate-identity-regexp '^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:<digest>
+  ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:<digest>
 
 cosign verify-attestation --type spdxjson \
   --certificate-identity-regexp '<same>' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:<digest>
+  ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:<digest>
 ```
 
 **On Fly there is no pull hook for cosign** — the platform pulls the image
@@ -513,7 +513,7 @@ type-to-confirm:
 ```bash
 curl -X POST "$BASE/api/v1/admin/dev-platform/admin/purge" \
   -H 'Content-Type: application/json' \
-  -d '{"confirm":"@omadia/dev-platform"}'
+  -d '{"confirm":"@idaria/dev-platform"}'
 ```
 
 Without the confirm phrase you get `400 devplatform.purge_not_confirmed` and the
@@ -544,7 +544,7 @@ this plugin only `graphPool@1` can trigger it; the other four moved to
 `optional_requires` in 0.3.0.
 
 **Activation fails naming the ledger.** The ledger must sit inside
-`plg_omadia_dev_platform_` and match `permissions.sql.ledger` exactly. A grant
+`plg_idaria_dev_platform_` and match `permissions.sql.ledger` exactly. A grant
 row with a different ledger name is not a partial grant — it is no grant. Since
 core #824 the error names the admin route that fixes it, and the Grants panel
 (§4.2) shows the mismatch as its own line rather than as a plain "not granted".
@@ -588,7 +588,7 @@ Use a GitHub App or a PAT.
 |---|---|---|
 | **G4** | A failed activation still reports `status: "active"`. The install path writes the status before the `onInstalled` hook and never revises it. Makes every other verdict less trustworthy. | **Partly fixed.** Core #824 made the *re-activation* path truthful — a grant applied from §4's panel records `errored` with the reason instead of swallowing the hook's failure. The **install** path still writes `active` first, so the sharp edge remains on a fresh install. |
 | **G6** | Core's `publicPaths.ts` carried two static dev-platform exemptions that collided with this plugin's declarations. This single residue caused all 33 failures of the 2026-08-21 run against `main`. | **Fixed on core `main`** — C12, core PR #807 (`e1e31f62`, 2026-08-21). Use a core at or after that commit. |
-| **G7** | Core's pre-activate migration run happened **before** `activate()`, pre-empting the C11 handoff: `seedLedger` found all nine already applied and `skippedNoWitness` — the one alarm the feature exists to raise — never fired. The 2026-08-21 run measured `0 seeded, 9 already seeded` on the exact upgrade the feature was built for, and nothing went red. | **Fixed in 0.3.1** (C15, core issue byte5ai/omadia#814). `permissions.sql.handoff` declares the plan so the **kernel** runs it ahead of its own migration runner. Needs core with `@omadia/plugin-api` **1.6.0**; on anything older the key is ignored and the `activate()` fallback still runs — so on a core below 1.6.0 the gap remains, and the §7 dry run is the way to see it. |
+| **G7** | Core's pre-activate migration run happened **before** `activate()`, pre-empting the C11 handoff: `seedLedger` found all nine already applied and `skippedNoWitness` — the one alarm the feature exists to raise — never fired. The 2026-08-21 run measured `0 seeded, 9 already seeded` on the exact upgrade the feature was built for, and nothing went red. | **Fixed in 0.3.1** (C15, core issue byte5ai/idaria#814). `permissions.sql.handoff` declares the plan so the **kernel** runs it ahead of its own migration runner. Needs core with `@idaria/plugin-api` **1.6.0**; on anything older the key is ignored and the `activate()` fallback still runs — so on a core below 1.6.0 the gap remains, and the §7 dry run is the way to see it. |
 
 Acceptance runs:
 
@@ -603,22 +603,22 @@ FAIL count), driven by `BASE_URL` and `DATABASE_URL`.
 ## Appendix A — Older cores
 
 **Only for a core without the consent surface** — one where
-`GET /api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants` answers 404
+`GET /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants` answers 404
 (§4). This was the whole of §4 before core PR
-[byte5ai/omadia#824](https://github.com/byte5ai/omadia/pull/824), and it is kept
+[byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824), and it is kept
 because a plugin release outlives the core release it was written against.
 
 **The SQL permission had no surface at all.** Not a UI, not an API route —
 `middleware/src/platform/pluginSqlGrants.ts` says so twice in its own source:
 *"`plugin_sql_grants` still has no shipped grant surface — nothing in `src/`
 calls `grant()`."* The hardcoded ramp there covers four **bundled** core
-plugins; `@omadia/dev-platform` is installed, not bundled, so it never was on it
+plugins; `@idaria/dev-platform` is installed, not bundled, so it never was on it
 and could not be. The row goes in by hand, from a client with database access:
 
 ```sql
 INSERT INTO plugin_sql_grants (plugin_id, ledger, granted_by)
-VALUES ('@omadia/dev-platform',
-        'plg_omadia_dev_platform_migrations',
+VALUES ('@idaria/dev-platform',
+        'plg_idaria_dev_platform_migrations',
         'you@example.com');
 ```
 
@@ -636,9 +636,9 @@ The ledger name must match `permissions.sql.ledger` character for character
 every core, new and old:
 
 ```bash
-curl -X GET "$BASE/api/v1/admin/runtime/installed/@omadia%2Fdev-platform/public-paths"
+curl -X GET "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/public-paths"
 
-curl -X PUT "$BASE/api/v1/admin/runtime/installed/@omadia%2Fdev-platform/public-paths" \
+curl -X PUT "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/public-paths" \
   -H 'Content-Type: application/json' \
   -d '{"paths":["/api/v1/dev-runner","/api/webhooks/github","/api/v1/dev-platform"]}'
 ```

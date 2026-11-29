@@ -86,8 +86,8 @@ void describe('manifest', () => {
     assert.equal(scalar(2, 'kind'), 'system-module');
   });
 
-  void it('compat.core names the kernel with the model gateway (plugin-api 1.78.0)', () => {
-    assert.equal(scalar(2, 'core'), '>=1.78.0 <2.0');
+  void it('compat.core names the first idaria kernel, which has the model gateway (plugin-api 1.114.0)', () => {
+    assert.equal(scalar(2, 'core'), '>=1.114.0 <2.0');
   });
 
   void it('holds no model-provider host and no provider-key setting', () => {
@@ -112,11 +112,11 @@ void describe('manifest', () => {
     // and forge its migration history.
     assert.ok(ledger, 'permissions.sql.ledger is required');
     assert.ok(
-      ledger?.startsWith('plg_omadia_dev_platform_'),
+      ledger?.startsWith('plg_idaria_dev_platform_'),
       `ledger '${String(ledger)}' is outside this plugin's reserved prefix and is refused at activation`,
     );
     assert.ok(
-      (ledger ?? '').length > 'plg_omadia_dev_platform_'.length,
+      (ledger ?? '').length > 'plg_idaria_dev_platform_'.length,
       'a bare namespace with no suffix is not a valid ledger table name',
     );
     // Postgres' NAMEDATALEN, and the charset that cannot terminate an
@@ -126,7 +126,7 @@ void describe('manifest', () => {
   });
 
   void it('permissions.sql.handoff names a plan the ZIP ships', () => {
-    // Epic #470 C15 (core byte5ai/omadia#814). Declaring this is what makes the
+    // Epic #470 C15 (core byte5ai/idaria#814). Declaring this is what makes the
     // KERNEL run the handoff before its own migration runner; without it the
     // `activate()` call is structurally too late and `skippedNoWitness` never
     // fires. A declaration pointing at a file the ZIP does not ship is worse
@@ -285,7 +285,7 @@ void describe('manifest', () => {
     // dev-platform code paths, because they are this plugin's peers resolved
     // through the host node_modules symlink. A real `dependencies` entry here
     // would ship a second copy and break `instanceof` across the boundary.
-    for (const dep of ['express', 'pg', 'zod', '@omadia/plugin-api']) {
+    for (const dep of ['express', 'pg', 'zod', '@idaria/plugin-api']) {
       assert.ok(pkg.peerDependencies?.[dep], `${dep} must be a peerDependency`);
     }
   });

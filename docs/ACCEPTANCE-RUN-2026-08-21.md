@@ -1,7 +1,7 @@
 # Acceptance run — 2026-08-21
 
-Artifact under test: `@omadia/dev-platform` **0.3.0**
-(`omadia-dev-platform-0.3.0.zip`, 525,131 bytes, sha256 `832f659cff39…`).
+Artifact under test: `@idaria/dev-platform` **0.3.0**
+(`idaria-dev-platform-0.3.0.zip`, 525,131 bytes, sha256 `832f659cff39…`).
 No hub publish, no staging Fly.
 
 Successor to `ACCEPTANCE-RUN-2026-08-20.md`. That run needed a core built from
@@ -40,10 +40,10 @@ uninstall.
 
 | | |
 |---|---|
-| Plugin | `omadia-dev-platform` @ `chore/verify-against-core-1.5.0`, artifact `omadia-dev-platform-0.3.0.zip` |
-| Core (primary) | `byte5ai/omadia` `origin/main` @ `9feb3ad3` — **no patches, no cherry-picks** |
+| Plugin | `idaria-dev-platform` @ `chore/verify-against-core-1.5.0`, artifact `idaria-dev-platform-0.3.0.zip` |
+| Core (primary) | `byte5ai/idaria` `origin/main` @ `9feb3ad3` — **no patches, no cherry-picks** |
 | Core (C12 comparison) | `feat/470-c13-residue` @ `322afd19` (= main + C12 + C13) |
-| `@omadia/plugin-api` | **1.5.0** |
+| `@idaria/plugin-api` | **1.5.0** |
 | Node | v22.22.3 (nvm) |
 | Postgres | `pgvector/pgvector:pg16`, ports 55441 (main) / 55442 (C12) |
 | Core env | `PORT=4111` / `4112`, local password auth. **No `DEV_PLATFORM_ENABLED`** — the key no longer exists in core (C10) and core boots fine without it. |
@@ -60,8 +60,8 @@ built `dev-runner` image.
 ### P3 — the nav entry could not be registered at all (**the plugin did not activate**)
 
 ```
-UiRouteCatalog.registerNav(@omadia/dev-platform/devPlatform): href segment
-  '%40omadia%2Fdev-platform' has characters outside [A-Za-z0-9-._~]
+UiRouteCatalog.registerNav(@idaria/dev-platform/devPlatform): href segment
+  '%40idaria%2Fdev-platform' has characters outside [A-Za-z0-9-._~]
 ```
 
 This is gap **G5** of the 2026-08-20 run, and the fix did not go the way that
@@ -102,7 +102,7 @@ optional-method check so a core that predates it still activates through the
   `information_schema.columns` or a `pg_constraint` join — no casts that throw
   on a missing relation, no multi-statement strings, no writes. Nothing to fix:
   they ran clean under core's READ ONLY savepoint over the extended protocol.
-- **`permissions.sql.ledger`** is `plg_omadia_dev_platform_migrations`, inside
+- **`permissions.sql.ledger`** is `plg_idaria_dev_platform_migrations`, inside
   the `plg_<sanitized-id>_` namespace the kernel enforces.
 
 ---
@@ -124,9 +124,9 @@ optional-method check so a core that predates it still activates through the
 in which the plugin had already been torn down:
 
 ```
-[@omadia/dev-platform] [dev-platform] activated — worker running
-[@omadia/dev-platform] [dev-platform] deactivating
-[install] onInstalled hook failed for @omadia/dev-platform: … cannot activate —
+[@idaria/dev-platform] [dev-platform] activated — worker running
+[@idaria/dev-platform] [dev-platform] deactivating
+[install] onInstalled hook failed for @idaria/dev-platform: … cannot activate —
   public-path declaration '/api/v1/dev-runner' … is already a static core public path
 ```
 
@@ -144,9 +144,9 @@ nine `dev_*` tables — precisely the upgrade C11 exists for. Expected: 9 seeded
 runner applies 0. Observed, in this order:
 
 ```
-[tool-runtime] @omadia/dev-platform: applied 9 migration(s) to ledger
-  'plg_omadia_dev_platform_migrations' in 33ms (0022…0030)          ← core, BEFORE activate()
-[@omadia/dev-platform] [sql] ledger handoff — 0 seeded, 9 already seeded,
+[tool-runtime] @idaria/dev-platform: applied 9 migration(s) to ledger
+  'plg_idaria_dev_platform_migrations' in 33ms (0022…0030)          ← core, BEFORE activate()
+[@idaria/dev-platform] [sql] ledger handoff — 0 seeded, 9 already seeded,
   0 left for the migration runner                                    ← the plugin's seedLedger
 ```
 
@@ -218,7 +218,7 @@ plugin change is required and none is expected.**
 
 | Check | Result |
 |---|---|
-| SPA at `/p/%40omadia%2Fdev-platform/ui/` | PASS — 200 |
+| SPA at `/p/%40idaria%2Fdev-platform/ui/` | PASS — 200 |
 | unencoded id does NOT serve | PASS — 404, encoded is canonical |
 | hashed UI asset | PASS — 200 |
 | `plugin-ui.css` served by core | PASS — 200 |
@@ -243,7 +243,7 @@ plugin change is required and none is expected.**
 ```bash
 # 1. Postgres
 docker run -d --name acc-0821-pg \
-  -e POSTGRES_DB=omadia -e POSTGRES_USER=omadia -e POSTGRES_PASSWORD=omadia-ci \
+  -e POSTGRES_DB=idaria -e POSTGRES_USER=idaria -e POSTGRES_PASSWORD=idaria-ci \
   -p 55441:5432 pgvector/pgvector:pg16
 
 # 2. Core — plain origin/main, no patches and no cherry-picks
@@ -253,30 +253,30 @@ git -C ../odoo-bot worktree add /tmp/odoo-bot-final origin/main
 # 3. Boot. Core applies its OWN migrations now (G3 closed) — no psql loop.
 #    There is no DEV_PLATFORM_ENABLED any more.
 cd /tmp/odoo-bot-final/middleware
-DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55441/omadia' PORT=4111 \
+DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55441/idaria' PORT=4111 \
   HOST=127.0.0.1 PUBLIC_BASE_URL=http://127.0.0.1:4111 AUTH_PROVIDERS=local \
-  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=omadia-local-dev-1 \
+  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=idaria-local-dev-1 \
   PLATFORM_DATA_DIR=/tmp/acc-0821-data node dist/index.js
 
 # 4. Plugin, built against that core
-cd ~/sources/omadia-dev-platform
-npm ci && OMADIA_CORE_DIR=/tmp/odoo-bot-final npm run link:core
+cd ~/sources/idaria-dev-platform
+npm ci && IDARIA_CORE_DIR=/tmp/odoo-bot-final npm run link:core
 npm run typecheck && npm run build && npm run package -w packages/plugin
 
 # 5. The run — idempotent, re-runnable, exit code == FAIL count
 BASE_URL=http://127.0.0.1:4111 \
-  DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55441/omadia' \
+  DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55441/idaria' \
   node scripts/acceptance-local.mjs
 ```
 
 Full suite including the Postgres suites (without a DB they skip loudly, #572):
 
 ```bash
-docker run -d --name omadia-devplatform-pgtest -p 55438:5432 \
+docker run -d --name idaria-devplatform-pgtest -p 55438:5432 \
   -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test \
   pgvector/pgvector:pg16
 GRAPH_PG_TEST_URL=postgres://test:test@127.0.0.1:55438/test \
-OMADIA_CORE_DIR=/tmp/odoo-bot-final npm test
+IDARIA_CORE_DIR=/tmp/odoo-bot-final npm test
 ```
 
 ---

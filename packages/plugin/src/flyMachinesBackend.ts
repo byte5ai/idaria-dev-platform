@@ -61,9 +61,9 @@ const DEFAULT_MAX_BODY_BYTES = 256 * 1024;
 const MIN_CPUS = 1;
 const MIN_MEMORY_MB = 256;
 /** The metadata key reap() joins on. REQUIRED on every machine we create. */
-export const JOB_ID_METADATA_KEY = 'omadia_job_id';
+export const JOB_ID_METADATA_KEY = 'idaria_job_id';
 /** The metadata key carrying the reap deadline (ISO-8601). */
-export const LEASE_METADATA_KEY = 'omadia_lease_expires_at';
+export const LEASE_METADATA_KEY = 'idaria_lease_expires_at';
 
 /** A guest sizing request (from the job spec's `runner_guest`, resolved by wiring). */
 export interface FlyGuest {
@@ -258,7 +258,7 @@ export class FlyMachinesBackend implements RunnerBackend {
   /**
    * Launch an ephemeral Machine for a job: `POST /apps/{app}/machines` then
    * `GET …/{id}/wait?state=started`. The create config carries the digest-pinned
-   * image, the ceiling-CLAMPED guest, `metadata.omadia_job_id` (reap keys on it),
+   * image, the ceiling-CLAMPED guest, `metadata.idaria_job_id` (reap keys on it),
    * `auto_destroy: true`, `restart.policy: no`, and ONLY the env the shim needs
    * (phone-home URL + the one-time runner token — no long-lived secret).
    */
@@ -270,7 +270,7 @@ export class FlyMachinesBackend implements RunnerBackend {
     const createBody = this.buildCreateConfig(input, leaseExpiresAt);
 
     if (!jobId || jobId.trim() === '') {
-      // An empty jobId writes empty `omadia_job_id` metadata, which reap treats as
+      // An empty jobId writes empty `idaria_job_id` metadata, which reap treats as
       // "not ours" → an un-reapable orphan if the handle is later lost (Forge W4 F4).
       throw new FlyMachinesBackendError('devplatform.fly_job_id_required', 'provision requires a non-empty jobId');
     }
@@ -334,7 +334,7 @@ export class FlyMachinesBackend implements RunnerBackend {
   /**
    * A retryable create error arrived (429/503) — the machine may or may not have
    * committed. List the runner app's machines: if one already carries this job's
-   * `omadia_job_id`, the create DID commit → ADOPT it (never a second VM). If the
+   * `idaria_job_id`, the create DID commit → ADOPT it (never a second VM). If the
    * list proves it absent → rethrow the retryable error (safe requeue). If the list
    * FAILS, absence cannot be proven → fail CLOSED (strip `retryable`) so the worker
    * fails the job rather than risk requeuing onto a live second VM (Forge W4 F2).
@@ -395,7 +395,7 @@ export class FlyMachinesBackend implements RunnerBackend {
     // tear down by `machineId`, a field OUTSIDE that invariant — a tampered handle
     // (`id===jobId===A`, `machineId=B`) would otherwise stop+destroy job B's live
     // machine. Reject a foreign runner app, and confirm the target machine's
-    // `omadia_job_id` matches this handle's job before we touch it.
+    // `idaria_job_id` matches this handle's job before we touch it.
     if (fly.appName !== this.appName) {
       throw new FlyMachinesBackendError(
         'devplatform.wrong_backend',
@@ -417,7 +417,7 @@ export class FlyMachinesBackend implements RunnerBackend {
       if (ownerJobId && ownerJobId !== fly.jobId) {
         throw new FlyMachinesBackendError(
           'devplatform.malformed_handle',
-          `refusing to destroy machine ${fly.machineId}: its omadia_job_id '${ownerJobId}' != handle job '${fly.jobId}'`,
+          `refusing to destroy machine ${fly.machineId}: its idaria_job_id '${ownerJobId}' != handle job '${fly.jobId}'`,
           { keepHandle: true },
         );
       }
@@ -465,7 +465,7 @@ export class FlyMachinesBackend implements RunnerBackend {
    * leaving genuinely active jobs untouched — even past their lease (Forge W4 F1).
    * Returns the handles it destroyed so the worker can settle those rows.
    *
-   * A machine with no `omadia_job_id` metadata is NOT ours — we never touch it. A
+   * A machine with no `idaria_job_id` metadata is NOT ours — we never touch it. A
    * list read failure yields NO reaps (a transient blip must never mass-destroy
    * live machines — same discipline as `DockerBackend.reap`).
    */
@@ -516,7 +516,7 @@ export class FlyMachinesBackend implements RunnerBackend {
   // -------------------------------------------------------------------------
 
   /**
-   * The Machines create body (spec §2). `metadata.omadia_job_id` is REQUIRED (reap
+   * The Machines create body (spec §2). `metadata.idaria_job_id` is REQUIRED (reap
    * keys on it); the guest is ceiling-clamped; `auto_destroy` + `restart.policy: no`
    * make the shim watchdog the third kill layer. env carries ONLY what the shim
    * needs to phone home and authenticate as this one job — never a long-lived secret.
@@ -534,15 +534,15 @@ export class FlyMachinesBackend implements RunnerBackend {
           [LEASE_METADATA_KEY]: leaseExpiresAt,
         },
         env: {
-          OMADIA_JOB_ID: input.jobId,
+          IDARIA_JOB_ID: input.jobId,
           // The one-time runner token (NOT a long-lived secret). The shim uses it to
           // pull its own spec and report results.
-          OMADIA_JOB_TOKEN: input.jobToken,
-          OMADIA_BASE_URL: input.baseUrl,
+          IDARIA_JOB_TOKEN: input.jobToken,
+          IDARIA_BASE_URL: input.baseUrl,
           // Operator-configured (may be a `.internal` 6PN URL) — see the file header
           // on why this is NOT routed through assertPublicHttpsUrl.
-          OMADIA_PHONE_HOME_URL: this.phoneHomeUrl,
-          OMADIA_LEASE_EXPIRES_AT: leaseExpiresAt,
+          IDARIA_PHONE_HOME_URL: this.phoneHomeUrl,
+          IDARIA_LEASE_EXPIRES_AT: leaseExpiresAt,
         },
         // Kill layer 3: the shim's wall-clock watchdog exits and Fly auto-reaps.
         auto_destroy: true,

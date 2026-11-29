@@ -43,7 +43,7 @@ export function makeJob(o: Partial<DevJob> = {}): DevJob {
     phase: 'implement', pipelineMode: 'gated', reviewAttempt: 0, reviewFingerprint: null,
     retryOf: null, status: 'provisioning', claimedBy: null, claimedAt: null,
     lastHeartbeatAt: null, runnerHandle: null, runnerTokenHash: null,
-    branch: 'omadia/job-job-1-slug', prUrl: null, result: null, error: null,
+    branch: 'idaria/job-job-1-slug', prUrl: null, result: null, error: null,
     tokensIn: 0, tokensOut: 0, costUsd: 0, createdBy: 'op', createdAt: nowIso,
     startedAt: null, endedAt: null, updatedAt: nowIso,
   };

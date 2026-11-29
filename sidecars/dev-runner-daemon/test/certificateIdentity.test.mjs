@@ -3,8 +3,8 @@
  *
  * Keyless cosign binds a signature's certificate identity to repo + workflow +
  * ref. The dev-platform runner image used to be signed by
- * `byte5ai/omadia/.github/workflows/publish-images.yml`; from this repo it is
- * signed by `byte5ai/omadia-dev-platform/.github/workflows/release-runner-image.yml`.
+ * `byte5ai/idaria/.github/workflows/publish-images.yml`; from this repo it is
+ * signed by `byte5ai/idaria-dev-platform/.github/workflows/release-runner-image.yml`.
  * 0.3.2 shipped a TRANSITION pattern accepting both, so that the first image
  * published here would not be refused by every daemon pinned to the old signer.
  *
@@ -31,7 +31,7 @@ import {
   verifyRunnerImage,
 } from '../src/imageVerify.mjs';
 
-const IMAGE = 'ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:' + '1'.repeat(64);
+const IMAGE = 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:' + '1'.repeat(64);
 const ISSUER = 'https://token.actions.githubusercontent.com';
 
 /**
@@ -43,7 +43,7 @@ const ISSUER = 'https://token.actions.githubusercontent.com';
  * into the pattern. Here it is test data, which is what it is now.
  */
 const RETIRED_CORE_SIGNER =
-  'https://github.com/byte5ai/omadia/.github/workflows/publish-images.yml';
+  'https://github.com/byte5ai/idaria/.github/workflows/publish-images.yml';
 
 /** A cosign exec fake: records argv, returns `code`. */
 function fakeExec(code = 0) {
@@ -105,12 +105,12 @@ describe('DEFAULT_IDENTITY_REGEXP — what it accepts', () => {
     `${RETIRED_CORE_SIGNER}@refs/tags/v0.3.1`,
     `${RETIRED_CORE_SIGNER}@refs/heads/main`,
     // A different org entirely.
-    'https://github.com/evil/omadia/.github/workflows/publish-images.yml@refs/tags/v1.0.0',
+    'https://github.com/evil/idaria/.github/workflows/publish-images.yml@refs/tags/v1.0.0',
     // Same org, a repo nobody granted signing rights to. This is the one that
     // matters: anyone in the org can add a workflow to a NEW repo.
-    'https://github.com/byte5ai/omadia-homepage/.github/workflows/release-runner-image.yml@refs/tags/v1.0.0',
+    'https://github.com/byte5ai/idaria-homepage/.github/workflows/release-runner-image.yml@refs/tags/v1.0.0',
     // Right repo, WRONG workflow — a workflow a PR could add.
-    'https://github.com/byte5ai/omadia-dev-platform/.github/workflows/evil.yml@refs/tags/v1.0.0',
+    'https://github.com/byte5ai/idaria-dev-platform/.github/workflows/evil.yml@refs/tags/v1.0.0',
     // Right repo, right workflow, WRONG BRANCH. New in 0.3.4: the ref arm used
     // to be `heads/<anything>`, which meant a `workflow_dispatch` from any
     // branch — including one any contributor can push — minted an identity the
@@ -125,7 +125,7 @@ describe('DEFAULT_IDENTITY_REGEXP — what it accepts', () => {
     `https://evil.example/${PLUGIN_SIGNER_IDENTITY}@refs/tags/v1.0.0`,
     `${PLUGIN_SIGNER_IDENTITY}@refs/tags/v1.0.0#@evil.example`,
     // A repo whose NAME merely starts with the granted one.
-    'https://github.com/byte5ai/omadia-dev-platform-evil/.github/workflows/release-runner-image.yml@refs/tags/v1.0.0',
+    'https://github.com/byte5ai/idaria-dev-platform-evil/.github/workflows/release-runner-image.yml@refs/tags/v1.0.0',
     // No ref at all.
     PLUGIN_SIGNER_IDENTITY,
     // An email-shaped identity (the other thing Fulcio puts in a SAN).
@@ -140,7 +140,7 @@ describe('DEFAULT_IDENTITY_REGEXP — what it accepts', () => {
     // Mutation guard on the narrowing itself. A future edit that re-adds an
     // alternative signer (or reaches for "anything under byte5ai") would keep
     // every acceptance case above green.
-    assert.equal(DEFAULT_IDENTITY_REGEXP.includes('byte5ai/omadia/'), false);
+    assert.equal(DEFAULT_IDENTITY_REGEXP.includes('byte5ai/idaria/'), false);
     assert.equal(DEFAULT_IDENTITY_REGEXP.includes('publish-images'), false);
     const signerOccurrences = DEFAULT_IDENTITY_REGEXP.split('github\\.com').length - 1;
     assert.equal(signerOccurrences, 1, 'the pattern names more than one host+repo');
@@ -207,7 +207,7 @@ describe('resolveCertificateIdentity — flag selection', () => {
 
   it('passes an out-of-set pin through unchanged, as it always did', () => {
     // An operator who signs their own fork gets exactly what they asked for.
-    const own = 'https://github.com/acme/omadia-fork/.github/workflows/sign.yml@refs/tags/v9';
+    const own = 'https://github.com/acme/idaria-fork/.github/workflows/sign.yml@refs/tags/v9';
     const out = resolveCertificateIdentity({ identity: own });
     assert.equal(out.flag, '--certificate-identity');
     assert.equal(out.value, own);
@@ -239,7 +239,7 @@ describe('resolveCertificateIdentity — flag selection', () => {
     // The single most likely way to write a regexp that looks right and pins
     // nothing. Refuse it at boot with the reason, not at 3am with a bad image.
     assert.throws(
-      () => resolveCertificateIdentity({ identityRegexp: 'byte5ai/omadia' }),
+      () => resolveCertificateIdentity({ identityRegexp: 'byte5ai/idaria' }),
       /anchored/i,
     );
   });
@@ -315,7 +315,7 @@ describe('verifyRunnerImage — regexp argv', () => {
   });
 
   it('still passes exact --certificate-identity for an out-of-set pin', async () => {
-    const own = 'https://github.com/acme/omadia-fork/.github/workflows/sign.yml@refs/tags/v9';
+    const own = 'https://github.com/acme/idaria-fork/.github/workflows/sign.yml@refs/tags/v9';
     const { exec, calls } = fakeExec(0);
     await verifyRunnerImage({ image: IMAGE, identity: own, issuer: ISSUER, mode: 'on', exec });
     assert.deepEqual(calls[0], [
@@ -427,7 +427,7 @@ describe('the release workflow and the daemon agree', () => {
     // in the build to say so — the failure would first appear as a daemon
     // refusing to start, days later, on someone else's deployment.
     const expected =
-      'https://github.com/byte5ai/omadia-dev-platform/.github/workflows/release-runner-image.yml';
+      'https://github.com/byte5ai/idaria-dev-platform/.github/workflows/release-runner-image.yml';
     assert.equal(PLUGIN_SIGNER_IDENTITY, expected);
     assert.ok(existsSync(workflowPath), `${expected} names a workflow file that does not exist`);
     assert.match(workflow, /^name:\s*release-runner-image\s*$/m);
@@ -449,8 +449,8 @@ describe('the release workflow and the daemon agree', () => {
   });
 
   it('publishes a package THIS repository owns by construction', () => {
-    // The predecessor name, `ghcr.io/byte5ai/omadia-dev-runner`, was a package
-    // created by — and therefore owned by — `byte5ai/omadia`. GitHub scopes a
+    // The predecessor name, `ghcr.io/byte5ai/idaria-dev-runner`, was a package
+    // created by — and therefore owned by — `byte5ai/idaria`. GitHub scopes a
     // container package to its creating repository, so `packages: write` here
     // was necessary and not sufficient: the push also needed a grant on that
     // package that nobody ever made, and the image was never built once.
@@ -461,7 +461,7 @@ describe('the release workflow and the daemon agree', () => {
     // push step, on a workflow nobody watches, forever.
     const image = /^\s*IMAGE:\s*(\S+)\s*$/m.exec(workflow)?.[1];
     assert.ok(image, 'the workflow declares no IMAGE');
-    assert.equal(image, 'ghcr.io/byte5ai/omadia-dev-platform-runner');
+    assert.equal(image, 'ghcr.io/byte5ai/idaria-dev-platform-runner');
   });
 
   it('signs only from refs the default regexp accepts', () => {

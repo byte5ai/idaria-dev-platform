@@ -11,7 +11,7 @@ import {
 
 describe('devplatform/manifestFlow — buildManifest', () => {
   it('carries the exact permission set and an INACTIVE webhook', () => {
-    const m = buildManifest('https://omadia.example.com');
+    const m = buildManifest('https://idaria.example.com');
     assert.deepEqual(m['default_permissions'], {
       contents: 'write',
       pull_requests: 'write',
@@ -22,13 +22,13 @@ describe('devplatform/manifestFlow — buildManifest', () => {
     assert.equal(hook.active, false, 'the W4 webhook placeholder must not fire in W2');
     assert.match(hook.url, /\/bot-api\/v1\/dev-platform\/github-app\/webhook$/);
     assert.equal(m['public'], false, 'installable only on its owner');
-    assert.equal(m['redirect_url'], 'https://omadia.example.com/bot-api/v1/dev-platform/github-app/callback');
+    assert.equal(m['redirect_url'], 'https://idaria.example.com/bot-api/v1/dev-platform/github-app/callback');
   });
 
   it('truncates the org suffix to GitHub’s 34-char App-name cap', () => {
     const m = buildManifest('https://x.example.com', 'a-very-long-organization-name-that-overflows');
     assert.ok((m['name'] as string).length <= 34, `name too long: ${m['name'] as string}`);
-    assert.ok((m['name'] as string).startsWith('omadia-dev '));
+    assert.ok((m['name'] as string).startsWith('idaria-dev '));
   });
 
   it('strips a trailing slash from the public base url', () => {
@@ -91,20 +91,20 @@ function recorder(reply: { ok: boolean; status: number; body?: unknown }) {
 describe('devplatform/manifestFlow — exchangeManifestCode', () => {
   const ok = {
     id: 12345,
-    slug: 'omadia-dev-byte5ai',
+    slug: 'idaria-dev-byte5ai',
     owner: { login: 'byte5ai' },
     client_id: 'Iv1.abc',
     client_secret: 'shh',
     webhook_secret: 'whsec',
     pem: 'FAKE-PEM-FIXTURE-not-a-key',
-    html_url: 'https://github.com/apps/omadia-dev-byte5ai',
+    html_url: 'https://github.com/apps/idaria-dev-byte5ai',
   };
 
   it('parses a 201 conversion into split-ready credentials', async () => {
     const { calls, fetchImpl } = recorder({ ok: true, status: 201, body: ok });
     const conv = await exchangeManifestCode('code-abc', 'https://api.github.com', fetchImpl);
     assert.equal(conv.id, 12345);
-    assert.equal(conv.slug, 'omadia-dev-byte5ai');
+    assert.equal(conv.slug, 'idaria-dev-byte5ai');
     assert.equal(conv.ownerLogin, 'byte5ai');
     assert.equal(conv.pem, ok.pem);
     assert.equal(conv.clientSecret, 'shh');

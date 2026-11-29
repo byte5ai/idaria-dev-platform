@@ -15,7 +15,7 @@ import type { DevJobAuthMode, DevJobSource, DevJobStatus, RunnerBackendKind } fr
 // marker MUST equal the shim's `NUMSTAT_MARKER`
 // (`packages/dev-runner-shim/src/diffUpload.ts`) — a cross-package wire constant,
 // bare/unprefixed so it cannot occur inside a unified diff. See the spec-delta note.
-export const NUMSTAT_MARKER = '\n===OMADIA-DEV-RUNNER-NUMSTAT-V1===\n';
+export const NUMSTAT_MARKER = '\n===IDARIA-DEV-RUNNER-NUMSTAT-V1===\n';
 
 /** Inverse of the shim's `bundleDiff`. Marker absent ⇒ the whole body is the
  *  diff and the numstat is empty (a numstat-less diff fails the apply's

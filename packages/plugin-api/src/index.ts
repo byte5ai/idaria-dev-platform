@@ -1,9 +1,9 @@
 /**
- * `@omadia/dev-platform-plugin-api` — the public `DevJob*` type contract.
+ * `@idaria/dev-platform-plugin-api` — the public `DevJob*` type contract.
  *
  * ## Where these came from
  *
- * These types used to sit on the published `@omadia/plugin-api` surface,
+ * These types used to sit on the published `@idaria/plugin-api` surface,
  * because they were the wire shape of `ctx.devJobs`. They are NOT there any
  * more. Epic #470 (`specs/470-dev-platform-plugin/dormant-capabilities.md` §2)
  * found that nothing ever provided the backing `'devJobs'` host service — the
@@ -30,7 +30,7 @@
  * `devJobTypes.ts`'s own header states these types should stay CORE-LOCAL and
  * travel with the dev-platform tree — "deliberately NOT a new published
  * package". The #470 phase table (`implementation.md`, row P0–P1) says the
- * opposite: publish `@omadia/dev-platform-plugin-api`. This package exists
+ * opposite: publish `@idaria/dev-platform-plugin-api`. This package exists
  * because P0 asked for it; if the core-local reading wins, delete this package
  * and fold the types into `packages/plugin/src/` before anything publishes.
  * See README.md → "Open questions".

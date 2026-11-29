@@ -86,8 +86,8 @@ function makeRepo(overrides: Partial<DevRepo> = {}): DevRepo {
     id: 'repo-1',
     forgeKind: 'github',
     owner: 'byte5ai',
-    name: 'omadia',
-    cloneUrl: 'https://github.com/byte5ai/omadia.git',
+    name: 'idaria',
+    cloneUrl: 'https://github.com/byte5ai/idaria.git',
     defaultBranch: 'main',
     credentialKind: 'device_flow',
     credentialRef: 'repo/repo-1',
@@ -298,10 +298,10 @@ class FakeBackend implements RunnerBackend {
 class FakeApplyService implements DevJobApplyService {
   readonly calls: ApplyInput[] = [];
   result: ApplyResult = {
-    prUrl: 'https://github.com/byte5ai/omadia/pull/7',
+    prUrl: 'https://github.com/byte5ai/idaria/pull/7',
     prNumber: 7,
     commitSha: 'commit-sha',
-    branch: 'omadia/job-abc',
+    branch: 'idaria/job-abc',
   };
   error: Error | null = null;
 
@@ -473,7 +473,7 @@ describe('devplatform/devJobWorker — apply', () => {
       makeJob({
         id: 'j',
         status: 'applying',
-        branch: 'omadia/job-abc',
+        branch: 'idaria/job-abc',
         result: { outcome: 'diff_ready', diffArtifactId: 'art-1' },
       }),
     );
@@ -489,12 +489,12 @@ describe('devplatform/devJobWorker — apply', () => {
     const call = h.apply.calls[0]!;
     assert.equal(call.diff, 'diff --git a/x b/x');
     assert.equal(call.numstat, '1\t0\tx');
-    assert.equal(call.job.branch, 'omadia/job-abc');
+    assert.equal(call.job.branch, 'idaria/job-abc');
     assert.equal(call.job.baseSha, 'base-sha-abc');
 
     const job = await store.getJob('j');
     assert.equal(job?.status, 'done');
-    assert.equal(job?.prUrl, 'https://github.com/byte5ai/omadia/pull/7');
+    assert.equal(job?.prUrl, 'https://github.com/byte5ai/idaria/pull/7');
     assert.equal(store.finishCalls.get('j'), 1);
   });
 
@@ -720,7 +720,7 @@ describe('devplatform/devJobWorker — terminate + reap', () => {
         status: 'applying',
         claimedBy: 'lease',
         runnerHandle: handle,
-        branch: 'omadia/job-abc',
+        branch: 'idaria/job-abc',
         result: { outcome: 'diff_ready', diffArtifactId: 'art-1' },
       }),
     );
@@ -732,7 +732,7 @@ describe('devplatform/devJobWorker — terminate + reap', () => {
     assert.equal(h.apply.calls.length, 1, 'the host-side apply ran');
     const job = await store.getJob('j');
     assert.equal(job?.status, 'done', 'the apply drove the job to done, not stalled');
-    assert.equal(job?.prUrl, 'https://github.com/byte5ai/omadia/pull/7', 'the PR url was stored');
+    assert.equal(job?.prUrl, 'https://github.com/byte5ai/idaria/pull/7', 'the PR url was stored');
     assert.equal(store.finishCalls.get('j'), 1, 'exactly one terminal write (done)');
     assert.ok(
       !store.hostEvents.some((e) => e.jobId === 'j' && e.payload['status'] === 'stalled'),

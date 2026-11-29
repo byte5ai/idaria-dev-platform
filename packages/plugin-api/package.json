@@ -1,5 +1,5 @@
 {
-  "name": "@omadia/dev-platform-plugin-api",
+  "name": "@idaria/dev-platform-plugin-api",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -19,15 +19,15 @@
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
-  "description": "Types-only public DevJob* contract for the Omadia Dev Platform plugin. Consumers of dev-platform depend on this instead of on omadia core (epic byte5ai/omadia#470, G8).",
+  "description": "Types-only public DevJob* contract for the idaria Dev Platform plugin. Consumers of dev-platform depend on this instead of on idaria core (epic byte5ai/idaria#470, G8).",
   "license": "MIT",
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://github.com/byte5ai/omadia-dev-platform",
+  "homepage": "https://github.com/byte5ai/idaria-dev-platform",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-dev-platform.git",
+    "url": "https://github.com/byte5ai/idaria-dev-platform.git",
     "directory": "packages/plugin-api"
   }
 }

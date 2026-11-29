@@ -87,7 +87,7 @@ export const DEFAULT_DIND_IMAGE = 'docker:dind-rootless';
 
 /** The label distinguishing a job container from its DinD sidecar so the reaper
  *  never mistakes the sidecar for a second job container (would corrupt adopt). */
-export const DEV_ROLE_LABEL = 'ai.omadia.dev.role';
+export const DEV_ROLE_LABEL = 'ai.idaria.dev.role';
 /** Role value on the primary job container. */
 export const ROLE_JOB = 'job';
 /** Role value on the DinD sidecar container + its per-job volumes. */
@@ -95,7 +95,7 @@ export const ROLE_DIND = 'dind';
 /** Stamped `true` on a job container that opted into DinD, so the reaper can
  *  reconstruct whether a torn-down job also needs its sidecar swept (label-only
  *  boot rebuild / orphan sweep never sees `policy.dockerInJob`). */
-export const DEV_DOCKER_IN_JOB_LABEL = 'ai.omadia.dev.dockerInJob';
+export const DEV_DOCKER_IN_JOB_LABEL = 'ai.idaria.dev.dockerInJob';
 
 /** Where dind mints its TLS material (CA + server + client). Shared with the job
  *  container through the certs volume; `/certs/client` is the job's
@@ -185,14 +185,14 @@ export function imageDigestOf(ref) {
 }
 
 /**
- * The per-job docker network name (spec §2: `omadia-job-<jobId>`). One job per
+ * The per-job docker network name (spec §2: `idaria-job-<jobId>`). One job per
  * network → no job-to-job lateral traffic. Deterministic from the UUID job id so
  * the reaper can reconcile it from labels alone.
  * @param {string} jobId
  * @returns {string}
  */
 export function jobNetworkName(jobId) {
-  return `omadia-job-${jobId}`;
+  return `idaria-job-${jobId}`;
 }
 
 /**
@@ -202,7 +202,7 @@ export function jobNetworkName(jobId) {
  * @returns {string}
  */
 export function jobVolumeName(jobId) {
-  return `omadia-job-${jobId}`;
+  return `idaria-job-${jobId}`;
 }
 
 /**
@@ -279,9 +279,9 @@ export function buildContainerCreateOptions(args) {
 
   /** @type {Record<string, string>} */
   const Labels = {
-    'ai.omadia.dev.jobId': jobId,
-    'ai.omadia.dev.createdBy': createdBy,
-    'ai.omadia.dev.leaseExpiresAt': leaseExpiresAt,
+    'ai.idaria.dev.jobId': jobId,
+    'ai.idaria.dev.createdBy': createdBy,
+    'ai.idaria.dev.leaseExpiresAt': leaseExpiresAt,
     [DEV_ROLE_LABEL]: ROLE_JOB,
   };
   if (dockerInJob) Labels[DEV_DOCKER_IN_JOB_LABEL] = 'true';
@@ -359,21 +359,21 @@ export function buildContainerCreateOptions(args) {
  *  teardown can address it by the deterministic name the reaper reconstructs.
  *  @param {string} jobId @returns {string} */
 export function dindContainerName(jobId) {
-  return `omadia-job-${jobId}-dind`;
+  return `idaria-job-${jobId}-dind`;
 }
 
 /** The dedicated, SIZE-CAPPED nested-image-store volume for the sidecar.
  *  @param {string} jobId @returns {string} */
 export function dindVolumeName(jobId) {
-  return `omadia-job-${jobId}-dind`;
+  return `idaria-job-${jobId}-dind`;
 }
 
 /** The shared TLS certs volume: the sidecar mints certs into it, the job mounts
  *  it read-only. A separate docker namespace from the network, so the shared
- *  `omadia-job-<id>-certs` string is safe.
+ *  `idaria-job-<id>-certs` string is safe.
  *  @param {string} jobId @returns {string} */
 export function dindCertsVolumeName(jobId) {
-  return `omadia-job-${jobId}-certs`;
+  return `idaria-job-${jobId}-certs`;
 }
 
 /**
@@ -404,8 +404,8 @@ export function resolveDindImage(env = {}) {
  *  @param {string} jobId @param {string} createdBy @returns {Record<string, string>} */
 function dindLabels(jobId, createdBy) {
   return {
-    'ai.omadia.dev.jobId': jobId,
-    'ai.omadia.dev.createdBy': createdBy,
+    'ai.idaria.dev.jobId': jobId,
+    'ai.idaria.dev.createdBy': createdBy,
     [DEV_ROLE_LABEL]: ROLE_DIND,
   };
 }
@@ -476,9 +476,9 @@ export function buildDindCreateOptions(args) {
     // dind mints CA + server + client certs under this dir on boot.
     Env: [`DOCKER_TLS_CERTDIR=${DIND_TLS_CERTDIR}`],
     Labels: {
-      'ai.omadia.dev.jobId': jobId,
-      'ai.omadia.dev.createdBy': createdBy,
-      'ai.omadia.dev.leaseExpiresAt': leaseExpiresAt,
+      'ai.idaria.dev.jobId': jobId,
+      'ai.idaria.dev.createdBy': createdBy,
+      'ai.idaria.dev.leaseExpiresAt': leaseExpiresAt,
       [DEV_ROLE_LABEL]: ROLE_DIND,
     },
     // The `dind` alias on the job network is what makes `tcp://dind:2376` resolve.

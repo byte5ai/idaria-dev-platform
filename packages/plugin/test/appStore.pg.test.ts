@@ -23,13 +23,13 @@ const MARK = 'appstore-test';
 function conversion(id: number, over: Partial<AppConversion> = {}): AppConversion {
   return {
     id,
-    slug: `omadia-dev-${id}`,
+    slug: `idaria-dev-${id}`,
     ownerLogin: 'byte5ai',
     clientId: 'Iv1.abc',
     clientSecret: 'client-secret',
     webhookSecret: 'webhook-secret',
     pem: 'FAKE-PEM-FIXTURE-not-a-key',
-    htmlUrl: `https://github.com/apps/omadia-dev-${id}`,
+    htmlUrl: `https://github.com/apps/idaria-dev-${id}`,
     ...over,
   };
 }

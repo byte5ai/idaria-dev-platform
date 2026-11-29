@@ -132,11 +132,11 @@ const E2E_DAEMON_TOKEN = 'e2e-daemon-secret-token-0123456789abcdef';
 /** The retiring half of a rotation: DEV_RUNNER_DAEMON_TOKEN is a comma list so a
  *  token can be replaced with zero downtime, and BOTH ends must accept both. */
 const E2E_DAEMON_TOKEN_OLD = 'e2e-daemon-secret-token-fedcba9876543210';
-const E2E_RUNNER_IMAGE = 'ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:e2e';
+const E2E_RUNNER_IMAGE = 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:e2e';
 const E2E_PROVIDER_KEY = 'sk-ant-e2e-REAL-PROVIDER-KEY';
 const E2E_MODEL = 'claude-opus-4-8';
 // #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `OMADIA_CORE_DIR` names. The helper owns that lookup.
+// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const probePool = new Pool({ connectionString: PG_URL });
@@ -472,8 +472,8 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
 
     const applying = await jobStore.getJob(drivenId);
     assert.equal(applying?.status, 'applying', 'diff_ready moved the job to applying');
-    // prepareProvision pinned a fresh omadia/job branch.
-    assert.match(applying?.branch ?? '', /^omadia\/job-/);
+    // prepareProvision pinned a fresh idaria/job branch.
+    assert.match(applying?.branch ?? '', /^idaria\/job-/);
 
     // The worker applies the diff host-side and opens the PR (targeted apply).
     await wired.worker.applyJob(drivenId);
@@ -538,7 +538,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
     });
     assert.equal(res.status, 200);
     const policy = (await res.json()) as { env: Record<string, string> };
-    const reissued = policy.env['OMADIA_JOB_TOKEN'];
+    const reissued = policy.env['IDARIA_JOB_TOKEN'];
     assert.ok(reissued, 'the policy env carries a fresh runner token');
     assert.notEqual(reissued, original, 'reissued, not the unused original');
 
@@ -645,7 +645,7 @@ describe('devplatform — docker rehydration after a middleware restart (pg)', {
     const repo = await repoStore.createRepo({
       owner: 'byte5ai',
       name: `rehydrate-${randomUUID().slice(0, 8)}`,
-      cloneUrl: 'https://github.com/byte5ai/omadia.git',
+      cloneUrl: 'https://github.com/byte5ai/idaria.git',
       credentialKind: 'pat',
       credentialRef: 'repo/x',
       runsTests: true,
@@ -682,7 +682,7 @@ describe('devplatform — docker rehydration after a middleware restart (pg)', {
       jobId: job.id,
       containerId: 'deadbeefcafe',
       networkId: 'net-deadbeef',
-      volumeName: `omadia-job-${job.id}`,
+      volumeName: `idaria-job-${job.id}`,
       imageDigest: `sha256:${'b'.repeat(64)}`,
       leaseExpiresAt: new Date(Date.now() + 600_000).toISOString(),
       startedAt: new Date().toISOString(),
@@ -702,7 +702,7 @@ describe('devplatform — docker rehydration after a middleware restart (pg)', {
         // the persisted handle, and we stop the backend before its renew loop ticks.
         daemonUrl: 'http://127.0.0.1:1',
         daemonToken: 'tok',
-        runnerImage: 'ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:' + 'a'.repeat(64),
+        runnerImage: 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:' + 'a'.repeat(64),
       }),
       shimEntry: '/dev/null',
       log: (m) => logs.push(m),

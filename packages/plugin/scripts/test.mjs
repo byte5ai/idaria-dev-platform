@@ -10,8 +10,8 @@
  *
  * ## What is EXTERNAL, and why it matters
  *
- * Everything the Omadia host provides at runtime — `@omadia/plugin-api`,
- * `@omadia/dev-platform-plugin-api`, `express`, `pg`, `zod` — is marked
+ * Everything the idaria host provides at runtime — `@idaria/plugin-api`,
+ * `@idaria/dev-platform-plugin-api`, `express`, `pg`, `zod` — is marked
  * external. Bundling `pg` would give the suite a SECOND copy of the driver, and
  * `instanceof Pool` checks across two copies fail in ways that read as logic
  * bugs. The plugin's OWN sources are bundled, so a test exercises the tree as
@@ -23,10 +23,10 @@
  * skipped suite must never read as a passing one). Start the CI recipe container
  * and point the suites at it:
  *
- *     docker run -d --name omadia-pg-test -p 55438:5432 \
+ *     docker run -d --name idaria-pg-test -p 55438:5432 \
  *       -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test pgvector/pgvector:pg16
  *     export DEV_PLATFORM_PG_TEST_URL=postgres://test:test@127.0.0.1:55438/test
- *     export OMADIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
+ *     export IDARIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
  */
 
 import { spawnSync } from 'node:child_process';
@@ -111,7 +111,7 @@ await build({
   // Resolved from node_modules at runtime instead (the runner sets cwd to the
   // package root). Only `composeTopology.test.ts` uses it.
   //
-  // `@omadia/dev-runner-shim` MUST stay external too, and for a third reason
+  // `@idaria/dev-runner-shim` MUST stay external too, and for a third reason
   // again: `src/index.ts` ends in
   //   `if (process.argv[1] && import.meta.url === \`file://${process.argv[1]}\`)`
   // — the guard that lets the same file be both the image entrypoint and an
@@ -119,13 +119,13 @@ await build({
   // BUNDLE's path, which is also `process.argv[1]` under `node --test`. The
   // guard then fires at import time and the shim runs itself, reading a real
   // runner's environment out of the test process ("missing required env
-  // OMADIA_JOB_BASE_URL", before a single assertion). External keeps it a
+  // IDARIA_JOB_BASE_URL", before a single assertion). External keeps it a
   // separate module with its own identity, so the guard stays quiet.
   // `goldenFixture.e2e.test.ts` therefore imports it BY PACKAGE NAME.
   external: [
-    '@omadia/plugin-api',
-    '@omadia/dev-platform-plugin-api',
-    '@omadia/dev-runner-shim',
+    '@idaria/plugin-api',
+    '@idaria/dev-platform-plugin-api',
+    '@idaria/dev-runner-shim',
     'express',
     'pg',
     'zod',

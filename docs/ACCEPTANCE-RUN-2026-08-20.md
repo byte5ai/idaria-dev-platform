@@ -1,7 +1,7 @@
 # Acceptance run — 2026-08-20
 
-Epic [byte5ai/omadia#470](https://github.com/byte5ai/omadia/issues/470) **P5**, local proof gate.
-No hub publish, no staging Fly. Artifact under test: `@omadia/dev-platform` **0.2.0**.
+Epic [byte5ai/idaria#470](https://github.com/byte5ai/idaria/issues/470) **P5**, local proof gate.
+No hub publish, no staging Fly. Artifact under test: `@idaria/dev-platform` **0.2.0**.
 
 **Result: 71 PASS / 0 FAIL / 2 BLOCKED (73 rows).**
 
@@ -32,8 +32,8 @@ what still blocks a staging install.
 
 | | |
 |---|---|
-| Plugin | `omadia-dev-platform` @ `feat/p5-acceptance-run`, artifact `omadia-dev-platform-0.2.0.zip` |
-| Core | `byte5ai/omadia` `origin/main` @ `42e91c8d` + `feat/470-c6-session-auth-raw-body` + C7 (4 commits cherry-picked) |
+| Plugin | `idaria-dev-platform` @ `feat/p5-acceptance-run`, artifact `idaria-dev-platform-0.2.0.zip` |
+| Core | `byte5ai/idaria` `origin/main` @ `42e91c8d` + `feat/470-c6-session-auth-raw-body` + C7 (4 commits cherry-picked) |
 | Node | v22.22.3 (nvm) |
 | Postgres | `pgvector/pgvector:pg16`, container `p5-acceptance-pg`, port 55439 |
 | Core env | `DEV_PLATFORM_ENABLED=false`, `PORT=4100`, local password auth |
@@ -53,16 +53,16 @@ unblocked it — all in a throwaway worktree, none pushed.
 
 ### G1 — C7's SQL gate stops core booting (**P0**)
 
-`@omadia/memory-postgres` declares `requires: ["graphPool@^1"]` correctly, so
+`@idaria/memory-postgres` declares `requires: ["graphPool@^1"]` correctly, so
 C2b's services gate passes it. It declares no `permissions.sql`, so **C7's new
 gate refuses it** — and its absence is a fatal startup error:
 
 ```
-[tool-runtime] activate FAILED for @omadia/memory-postgres: plugin
-  '@omadia/memory-postgres' reached for the database capability 'graphPool' but
+[tool-runtime] activate FAILED for @idaria/memory-postgres: plugin
+  '@idaria/memory-postgres' reached for the database capability 'graphPool' but
   its manifest does not declare `permissions.sql`
 [middleware] fatal startup error: Error: [middleware] MemoryStore service missing
-  after tool-plugin activation — @omadia/memory must be built-in and active
+  after tool-plugin activation — @idaria/memory must be built-in and active
 ```
 
 The root cause is that **C7 reuses an allowlist built for a different question.**
@@ -74,10 +74,10 @@ those sets are **disjoint** — doing the C2b work correctly is precisely what
 keeps you out of the ramp that C7 needs you in.
 
 Scanned all 21 built-in manifests: exactly one plugin resolves `graphPool` with
-neither `permissions.sql` nor allowlist cover — `@omadia/memory-postgres` — and
+neither `permissions.sql` nor allowlist cover — `@idaria/memory-postgres` — and
 it is the one whose absence is fatal.
 
-*Local patch:* add `'@omadia/memory-postgres': ['graphPool']` to the allowlist.
+*Local patch:* add `'@idaria/memory-postgres': ['graphPool']` to the allowlist.
 
 ### G2 — `requires:` has no optionality, and two gates enforce it (**blocks install**)
 
@@ -105,7 +105,7 @@ them blocks install, omitting them makes resolution throw. There is no
 `optional` field anywhere in `requires:` parsing (`manifestLoader.ts:360`,
 `extractCapabilityList` at `:489-499`).
 
-Sharpest detail: `turnContext` **exists at runtime** — `@omadia/knowledge-graph-neon`
+Sharpest detail: `turnContext` **exists at runtime** — `@idaria/knowledge-graph-neon`
 resolves it during this very boot. It is invisible to the installer only because
 the resolver reads manifest `provides:` lists while `services.get` reads the live
 service registry. `available_providers: []` is not "nobody provides this"; it is
@@ -147,12 +147,12 @@ running the `onInstalled` hook, then catches and logs the hook's error without
 touching the status:
 
 ```
-[install] onInstalled hook failed for @omadia/dev-platform:
+[install] onInstalled hook failed for @idaria/dev-platform:
   NativeToolRegistry: duplicate native-tool name 'dev_job_start'
 ```
 
-Observable end state: `GET /api/v1/admin/runtime/installed/@omadia%2Fdev-platform`
-answers `{"id":"@omadia/dev-platform","status":"active"}` while **every route
+Observable end state: `GET /api/v1/admin/runtime/installed/@idaria%2Fdev-platform`
+answers `{"id":"@idaria/dev-platform","status":"active"}` while **every route
 404s and the nav entry is absent** — the plugin's own `undo()` rolled everything
 back. A green status over a dead plugin.
 
@@ -165,16 +165,16 @@ The boot path gets this right — `toolPluginRuntime.ts:230` calls
 ### G5 — no scoped plugin can express a nav href (**blocks nav**)
 
 ```
-UiRouteCatalog.registerNav(@omadia/dev-platform/devPlatform): href segment
-  '%40omadia%2Fdev-platform' has characters outside [A-Za-z0-9-._~] —
+UiRouteCatalog.registerNav(@idaria/dev-platform/devPlatform): href segment
+  '%40idaria%2Fdev-platform' has characters outside [A-Za-z0-9-._~] —
   query strings, fragments, percent-encoding and backslashes are not accepted
 ```
 
 Two core rules that cannot both be satisfied:
 
 - The SPA route is `/p/:pluginId/ui/` (`middleware/src/routes/pluginUiStatic.ts:119`).
-  Express yields `@omadia/dev-platform` only from the **encoded**
-  `%40omadia%2Fdev-platform`. Measured: encoded → **200**, raw → **404** (the raw
+  Express yields `@idaria/dev-platform` only from the **encoded**
+  `%40idaria%2Fdev-platform`. Measured: encoded → **200**, raw → **404** (the raw
   form splits into two path segments).
 - `HREF_SEGMENT = /^[A-Za-z0-9\-._~]+$/` (`middleware/src/platform/uiRouteCatalog.ts:34`)
   rejects `%`, `@` and `/` alike.
@@ -187,8 +187,8 @@ Encoded is the only URL that works and the only one the validator forbids. Every
 ### G6 — the C12 blocker, exactly as the epic predicted
 
 ```
-tool-runtime: @omadia/dev-platform cannot activate — public-path declaration
-  '/api/v1/dev-runner' from plugin '@omadia/dev-platform' is already a static
+tool-runtime: @idaria/dev-platform cannot activate — public-path declaration
+  '/api/v1/dev-runner' from plugin '@idaria/dev-platform' is already a static
   core public path (/^\/api\/v1\/dev-runner(?:\/|$|\?)/) — remove the core
   exemption first, or drop the declaration
 ```
@@ -324,7 +324,7 @@ Cookie/CORS itself is fine: a same-origin `fetch` with the session cookie and an
 # 1. Postgres
 export DOCKER_HOST=unix:///Users/marcelwege/.orbstack/run/docker.sock
 docker run -d --name p5-acceptance-pg \
-  -e POSTGRES_DB=omadia -e POSTGRES_USER=omadia -e POSTGRES_PASSWORD=omadia-ci \
+  -e POSTGRES_DB=idaria -e POSTGRES_USER=idaria -e POSTGRES_PASSWORD=idaria-ci \
   -p 55439:5432 pgvector/pgvector:pg16
 
 # 2. Core = main + C6 + C7 (C7 is CHERRY-PICKED; it will not merge)
@@ -336,22 +336,22 @@ cd middleware && npm install && npm run build
 
 # 3. Core's own migrations — G3 means nothing else applies them
 for f in middleware/migrations/*.sql; do
-  docker exec -i p5-acceptance-pg psql -v ON_ERROR_STOP=1 -U omadia -d omadia -1 -f - < "$f"
+  docker exec -i p5-acceptance-pg psql -v ON_ERROR_STOP=1 -U idaria -d idaria -1 -f - < "$f"
 done
 
 # 4. Boot with the plugin disabled
-DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55439/omadia' PORT=4100 \
+DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55439/idaria' PORT=4100 \
   HOST=127.0.0.1 PUBLIC_BASE_URL=http://127.0.0.1:4100 AUTH_PROVIDERS=local \
-  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=omadia-local-dev-1 \
+  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=idaria-local-dev-1 \
   DEV_PLATFORM_ENABLED=false PLATFORM_DATA_DIR=/tmp/p5-data \
   node dist/index.js
 
 # 5. Plugin
-cd ~/sources/omadia-dev-platform
+cd ~/sources/idaria-dev-platform
 npm ci && npm run build && npm test && npm run package -w packages/plugin
 
 # 6. The run itself — idempotent, re-runnable
-DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55439/omadia' \
+DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55439/idaria' \
   node scripts/acceptance-local.mjs
 ```
 
@@ -359,8 +359,8 @@ Plugin suite with the pg suites actually running (16 of them skip without a DB �
 **670 tests / 16 suites skipped → 769 tests / 0 skipped**):
 
 ```bash
-GRAPH_PG_TEST_URL='postgres://omadia:omadia-ci@127.0.0.1:55439/plugintests' \
-OMADIA_CORE_DIR=/tmp/odoo-bot-p5 npm run test -w packages/plugin
+GRAPH_PG_TEST_URL='postgres://idaria:idaria-ci@127.0.0.1:55439/plugintests' \
+IDARIA_CORE_DIR=/tmp/odoo-bot-p5 npm run test -w packages/plugin
 ```
 
 ---
@@ -444,7 +444,7 @@ polling ships dormant by design and was not probed.
   choice therefore mutates egress policy. Not fixed here — changing the field
   type is a config-migration decision, not a P5 call — but it is a type error
   with a security edge.
-- **`peers_missing: ["@omadia/dev-platform-plugin-api"]`** on upload. Harmless in
+- **`peers_missing: ["@idaria/dev-platform-plugin-api"]`** on upload. Harmless in
   this run (the entry bundles what it needs), but the installer noticed a peer it
   could not resolve and said so only in the upload response.
 - **A same-version re-upload serves the OLD code.** After replacing the ZIP at

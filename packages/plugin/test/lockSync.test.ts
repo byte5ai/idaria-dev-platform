@@ -1,5 +1,5 @@
 /**
- * The lockfile drift gate (issue byte5ai/omadia-dev-platform#16).
+ * The lockfile drift gate (issue byte5ai/idaria-dev-platform#16).
  *
  * `package-lock.json` recorded `packages/plugin` at 0.3.1 for three releases
  * while `package.json` moved on to 0.3.4. Nothing noticed: `npm ci` installs the
@@ -267,7 +267,7 @@ describe('lockfile drift detection', () => {
       {
         extraLockPackages: {
           '../odoo-bot/middleware/packages/plugin-api': {
-            name: '@omadia/plugin-api',
+            name: '@idaria/plugin-api',
             version: '0.1.0',
           },
         },

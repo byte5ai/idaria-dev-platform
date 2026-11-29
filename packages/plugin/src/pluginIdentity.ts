@@ -9,4 +9,4 @@
 
 /** Must equal `manifest.yaml`'s `identity.id` and package.json's `name`.
  *  `test/manifest.test.ts` pins all three together. */
-export const DEV_PLATFORM_PLUGIN_ID = '@omadia/dev-platform';
+export const DEV_PLATFORM_PLUGIN_ID = '@idaria/dev-platform';

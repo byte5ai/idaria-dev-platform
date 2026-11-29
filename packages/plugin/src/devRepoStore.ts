@@ -45,7 +45,7 @@ function toRepo(r: Row): DevRepo {
     bootstrapCommand: strN(r['bootstrap_command']),
     testCommand: strN(r['test_command']),
     policyOverrides: asObj<DiffPolicyOverrides>(r['policy_overrides'], {}),
-    triggerLabel: r['trigger_label'] == null ? 'omadia-dev' : str(r['trigger_label']),
+    triggerLabel: r['trigger_label'] == null ? 'idaria-dev' : str(r['trigger_label']),
     webhookEnabled: r['webhook_enabled'] == null ? true : Boolean(r['webhook_enabled']),
     webhookSenders: asArr(r['webhook_senders']),
     budgetCostUsd: r['budget_cost_usd'] == null ? null : Number(r['budget_cost_usd']),

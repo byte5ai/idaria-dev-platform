@@ -122,7 +122,7 @@ describe('FlyMachinesBackend — construction', () => {
 describe('FlyMachinesBackend — provision', () => {
   it('issues create→wait against the runner app with the right metadata/image/auto_destroy and returns a handle carrying the machine id', async () => {
     // FAIL-IF-REVERTED: if create stops targeting /apps/<app>/machines, or drops
-    // metadata.omadia_job_id / the digest image / auto_destroy, or the handle stops
+    // metadata.idaria_job_id / the digest image / auto_destroy, or the handle stops
     // carrying the machine id, these assertions fail.
     const jobId = randomUUID();
     const machineId = 'machine-abc123';
@@ -140,10 +140,10 @@ describe('FlyMachinesBackend — provision', () => {
     assert.equal(cfg['auto_destroy'], true, 'auto_destroy is set (kill layer 3)');
     assert.deepEqual(cfg['restart'], { policy: 'no' }, 'the ephemeral VM is never restarted');
     const metadata = cfg['metadata'] as Record<string, string>;
-    assert.equal(metadata[JOB_ID_METADATA_KEY], jobId, 'metadata.omadia_job_id is set — reap keys on it');
+    assert.equal(metadata[JOB_ID_METADATA_KEY], jobId, 'metadata.idaria_job_id is set — reap keys on it');
     const env = cfg['env'] as Record<string, string>;
-    assert.equal(env['OMADIA_PHONE_HOME_URL'], PHONE_HOME);
-    assert.equal(env['OMADIA_JOB_TOKEN'], 'djr_one_time_runner_token', 'the one-time runner token is planted');
+    assert.equal(env['IDARIA_PHONE_HOME_URL'], PHONE_HOME);
+    assert.equal(env['IDARIA_JOB_TOKEN'], 'djr_one_time_runner_token', 'the one-time runner token is planted');
 
     const wait = calls.find((c) => c.method === 'GET' && c.path.includes('/wait'))!;
     assert.ok(wait, 'a wait GET was issued');
@@ -157,7 +157,7 @@ describe('FlyMachinesBackend — provision', () => {
     assert.equal(handle.appName, APP);
   });
 
-  it('ALWAYS sets metadata.omadia_job_id (reap depends on it)', async () => {
+  it('ALWAYS sets metadata.idaria_job_id (reap depends on it)', async () => {
     // FAIL-IF-REVERTED: reap() joins terminal jobs to machines on this key; a create
     // that omits it would leak un-reapable machines. Assert it is present and correct.
     const jobId = randomUUID();
@@ -258,7 +258,7 @@ describe('FlyMachinesBackend — provision', () => {
     });
   });
 
-  it('F4: provision refuses an empty jobId (an empty omadia_job_id is an un-reapable orphan)', async () => {
+  it('F4: provision refuses an empty jobId (an empty idaria_job_id is an un-reapable orphan)', async () => {
     const { fetchImpl } = makeFetch(() => ({ status: 200, body: {} }));
     const backend = new FlyMachinesBackend(options({ fetchImpl }));
     await assert.rejects(backend.provision(input('  ')), (e: unknown) => {
@@ -301,7 +301,7 @@ describe('FlyMachinesBackend — terminate', () => {
     assert.match(destroy.path, /\/machines\/m-term\?/, 'destroy targets the created machine');
   });
 
-  it('F3: refuses to destroy a machine whose omadia_job_id != the handle job (tampered handle)', async () => {
+  it('F3: refuses to destroy a machine whose idaria_job_id != the handle job (tampered handle)', async () => {
     const { backend, handle, calls, setRoute } = await provisioned('m-term');
     // The machine at handle.machineId actually belongs to a DIFFERENT job (a tampered
     // runner_handle: id===jobId but machineId points at another job's live machine).
@@ -425,7 +425,7 @@ describe('FlyMachinesBackend — reap', () => {
     assert.equal(reaped.length, 0);
   });
 
-  it('never touches a machine that lacks the omadia_job_id metadata (not ours)', async () => {
+  it('never touches a machine that lacks the idaria_job_id metadata (not ours)', async () => {
     const destroyed: string[] = [];
     const { fetchImpl } = makeFetch((call) => {
       if (call.method === 'GET' && call.path.endsWith('/machines')) {

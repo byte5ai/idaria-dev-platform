@@ -105,9 +105,9 @@ async function harness(opts: HarnessOpts = {}) {
     state.apps.set('row-1', {
       id: 'row-1',
       appId: '4242',
-      slug: 'omadia-dev',
+      slug: 'idaria-dev',
       ownerLogin: 'acme',
-      htmlUrl: 'https://github.com/apps/omadia-dev',
+      htmlUrl: 'https://github.com/apps/idaria-dev',
       apiBaseUrl: 'https://api.github.com',
       createdBy: 'user-1',
       installations: 1,
@@ -124,7 +124,7 @@ async function harness(opts: HarnessOpts = {}) {
       (async (repoId, binding) => {
         bindCalls.push({ repoId, ...binding });
       }),
-    getRepo: opts.getRepo ?? (async () => ({ owner: 'acme', name: 'omadia' })),
+    getRepo: opts.getRepo ?? (async () => ({ owner: 'acme', name: 'idaria' })),
     publicBaseUrl: 'https://ops.example.com',
     githubBaseUrl: 'https://github.com',
     githubApiBaseUrl: 'https://api.github.com',
@@ -265,13 +265,13 @@ describe('devPlatformGithubApp — GET /github-apps (admin)', () => {
 describe('devPlatformGithubApp — callback (public /bot-api)', () => {
   const conversion = {
     id: 4242,
-    slug: 'omadia-dev',
+    slug: 'idaria-dev',
     owner: { login: 'acme' },
     client_id: 'cid',
     client_secret: 'csecret',
     webhook_secret: 'wsecret',
     pem: FAKE_PEM,
-    html_url: 'https://github.com/apps/omadia-dev',
+    html_url: 'https://github.com/apps/idaria-dev',
   };
 
   it('a good state consumes the flow, exchanges, saves, and 302s to the install page', async () => {
@@ -289,7 +289,7 @@ describe('devPlatformGithubApp — callback (public /bot-api)', () => {
 
     const res = await fetch(`${h.bot}/github-app/callback?code=abc&state=${flow.state}`, { redirect: 'manual' });
     assert.equal(res.status, 302);
-    assert.equal(res.headers.get('location'), 'https://github.com/apps/omadia-dev/installations/new');
+    assert.equal(res.headers.get('location'), 'https://github.com/apps/idaria-dev/installations/new');
     assert.equal(exchanged, 1, 'exchange called once');
     assert.equal(h.state.saved.length, 1, 'app saved');
     assert.equal(h.state.saved[0]!.createdBy, 'user-1', 'createdBy carried from the flow');
@@ -342,7 +342,7 @@ describe('devPlatformGithubApp — callback (public /bot-api)', () => {
     assert.equal(res.status, 500);
     const text = await res.text();
     assert.match(text, /delete the orphan/i);
-    assert.match(text, /omadia-dev/, 'the orphan html_url is surfaced');
+    assert.match(text, /idaria-dev/, 'the orphan html_url is surfaced');
     assert.equal(h.state.saved.length, 0);
   });
 });
@@ -360,7 +360,7 @@ describe('devPlatformGithubApp — index.ts mount topology', () => {
       flowStore: new ManifestFlowStore(),
       appStore: makeStore(state),
       bindRepoCredential: async () => undefined,
-      getRepo: async () => ({ owner: 'acme', name: 'omadia' }),
+      getRepo: async () => ({ owner: 'acme', name: 'idaria' }),
       publicBaseUrl: 'https://ops.example.com',
       fetchImpl: (async () => jsonResponse(404, {})) as unknown as typeof fetch,
     });
@@ -408,7 +408,7 @@ describe('devPlatformGithubApp — setup (public /bot-api)', () => {
 describe('devPlatformGithubApp — repo credential binding (admin)', () => {
   it('binds when the installation covers the repo', async () => {
     const fetchImpl: FetchStub = async (url) => {
-      if (url.endsWith('/repos/acme/omadia/installation')) {
+      if (url.endsWith('/repos/acme/idaria/installation')) {
         return jsonResponse(200, { id: 777 });
       }
       return jsonResponse(404, {});
@@ -434,7 +434,7 @@ describe('devPlatformGithubApp — repo credential binding (admin)', () => {
   it('400s when the installation does NOT cover the repo', async () => {
     const fetchImpl: FetchStub = async (url) => {
       // Repo is covered by a DIFFERENT installation than the one being bound.
-      if (url.endsWith('/repos/acme/omadia/installation')) return jsonResponse(200, { id: 555 });
+      if (url.endsWith('/repos/acme/idaria/installation')) return jsonResponse(200, { id: 555 });
       return jsonResponse(404, {});
     };
     const h = await harness({ seedApp: true, fetchImpl });

@@ -3,7 +3,7 @@
 The port is done and the bundle is green: it typechecks, builds, ships no CSS,
 uses only vocabulary classes, and 50 tests pass. None of that proves it
 **renders correctly in a browser**, and this file is the honest list of why —
-three defects that live in omadia core, on the C8 branch, each of which fails
+three defects that live in idaria core, on the C8 branch, each of which fails
 silently rather than loudly.
 
 They are ordered by how much they hurt.
@@ -74,8 +74,8 @@ It does not mirror it. `manifestLoader.ts:182` is:
 const PLUGIN_ID_PATTERN = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 ```
 
-The scope group is **optional but blessed**, and every `@omadia/*` plugin uses
-one. This plugin's `identity.id` is `@omadia/dev-platform`. The host page's
+The scope group is **optional but blessed**, and every `@idaria/*` plugin uses
+one. This plugin's `identity.id` is `@idaria/dev-platform`. The host page's
 regex has no scope alternative and no `@` or `/` in its character class, so it
 calls `notFound()` on the only id this package can have.
 

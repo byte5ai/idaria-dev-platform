@@ -32,12 +32,12 @@ import { createDockerEngine } from '../src/jobs.mjs';
 
 const JOB_ID = '22222222-2222-4222-8222-222222222222';
 const DIGEST = `sha256:${'3'.repeat(64)}`;
-const IMAGE = `ghcr.io/byte5ai/omadia-dev-platform-runner@${DIGEST}`;
+const IMAGE = `ghcr.io/byte5ai/idaria-dev-platform-runner@${DIGEST}`;
 const LEASE = '2026-07-11T12:00:00.000Z';
 
 /** @returns {import('../src/policyClient.mjs').DerivedJobPolicy} */
 function policy(extra = {}) {
-  return { jobId: JOB_ID, image: IMAGE, env: { OMADIA_JOB_ID: JOB_ID }, egressAllowlist: [], ...extra };
+  return { jobId: JOB_ID, image: IMAGE, env: { IDARIA_JOB_ID: JOB_ID }, egressAllowlist: [], ...extra };
 }
 
 function notFound(what) {
@@ -211,8 +211,8 @@ describe('createDockerEngine — DinD sidecar provisioning (spec §8)', () => {
       job.options.HostConfig.Binds.includes(`${dindCertsVolumeName(JOB_ID)}:/certs:ro`),
       'job mounts the certs volume READ-ONLY',
     );
-    assert.equal(job.options.Labels['ai.omadia.dev.role'], 'job');
-    assert.equal(job.options.Labels['ai.omadia.dev.dockerInJob'], 'true');
+    assert.equal(job.options.Labels['ai.idaria.dev.role'], 'job');
+    assert.equal(job.options.Labels['ai.idaria.dev.dockerInJob'], 'true');
 
     assert.equal(handle.dockerInJob, true);
     assert.equal(handle.jobId, JOB_ID);
@@ -300,8 +300,8 @@ describe('createDockerEngine — no DinD when the repo did not opt in (byte-iden
     // The job container carries the role label but NOT the dockerInJob marker, and
     // no DOCKER_* env / certs bind.
     const job = jobRecord(docker);
-    assert.equal(job.options.Labels['ai.omadia.dev.role'], 'job');
-    assert.equal(job.options.Labels['ai.omadia.dev.dockerInJob'], undefined);
+    assert.equal(job.options.Labels['ai.idaria.dev.role'], 'job');
+    assert.equal(job.options.Labels['ai.idaria.dev.dockerInJob'], undefined);
     assert.deepEqual(job.options.HostConfig.Binds, [`${jobVolumeName(JOB_ID)}:/workspace`]);
     assert.ok(!job.options.Env.some((e) => e.startsWith('DOCKER_HOST=')), 'no DOCKER_HOST injected');
 
@@ -328,16 +328,16 @@ describe('createDockerEngine — listManagedResources excludes the sidecar conta
   }
 
   it('reports the job container (with dockerInJob) but NOT the dind sidecar; surfaces sidecar volumes', async () => {
-    const createdBy = 'omadia-middleware';
+    const createdBy = 'idaria-middleware';
     const label = (role, extra = {}) => ({
-      'ai.omadia.dev.jobId': JOB_ID,
-      'ai.omadia.dev.createdBy': createdBy,
-      'ai.omadia.dev.role': role,
+      'ai.idaria.dev.jobId': JOB_ID,
+      'ai.idaria.dev.createdBy': createdBy,
+      'ai.idaria.dev.role': role,
       ...extra,
     });
     const docker = makeListDocker({
       containers: [
-        { Id: 'ctr-job', State: 'running', Image: IMAGE, Created: 1, Labels: label('job', { 'ai.omadia.dev.dockerInJob': 'true' }) },
+        { Id: 'ctr-job', State: 'running', Image: IMAGE, Created: 1, Labels: label('job', { 'ai.idaria.dev.dockerInJob': 'true' }) },
         { Id: 'ctr-dind', State: 'running', Image: 'docker:dind-rootless', Created: 1, Labels: label('dind') },
       ],
       networks: [{ Id: 'net-1', Name: jobNetworkName(JOB_ID), Labels: label('job') }],

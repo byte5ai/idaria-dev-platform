@@ -1,9 +1,9 @@
 {
-  "name": "@omadia/dev-platform-ui",
+  "name": "@idaria/dev-platform-ui",
   "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "The Dev Platform operator SPA. Built with Vite into `packages/plugin/ui/`, shipped inside the plugin ZIP and served by core at `/p/<pluginId>/ui/` (epic byte5ai/omadia#470, P2 / C8).",
+  "description": "The Dev Platform operator SPA. Built with Vite into `packages/plugin/ui/`, shipped inside the plugin ZIP and served by core at `/p/<pluginId>/ui/` (epic byte5ai/idaria#470, P2 / C8).",
   "license": "MIT",
   "scripts": {
     "build": "vite build && node scripts/check-ui-vocabulary.mjs",
@@ -32,10 +32,10 @@
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://github.com/byte5ai/omadia-dev-platform",
+  "homepage": "https://github.com/byte5ai/idaria-dev-platform",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-dev-platform.git",
+    "url": "https://github.com/byte5ai/idaria-dev-platform.git",
     "directory": "packages/ui"
   }
 }

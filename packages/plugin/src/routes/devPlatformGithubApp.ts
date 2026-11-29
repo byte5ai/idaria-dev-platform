@@ -93,7 +93,7 @@ function apiHeaders(auth?: string): Record<string, string> {
   return {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'omadia-dev-platform',
+    'User-Agent': 'idaria-dev-platform',
     ...(auth ? { Authorization: auth } : {}),
   };
 }

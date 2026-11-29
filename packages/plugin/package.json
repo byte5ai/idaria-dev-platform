@@ -1,6 +1,6 @@
 {
-  "name": "@omadia/dev-platform",
-  "version": "0.4.0",
+  "name": "@idaria/dev-platform",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "main": "dist/plugin.js",
@@ -27,15 +27,15 @@
     "build:cli": "node scripts/build-cli.mjs"
   },
   "peerDependencies": {
-    "@omadia/dev-platform-plugin-api": "*",
-    "@omadia/plugin-api": "*",
+    "@idaria/dev-platform-plugin-api": "*",
+    "@idaria/plugin-api": "*",
     "express": "^5.0.0",
     "pg": "^8.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@omadia/dev-platform-plugin-api": "*",
-    "@omadia/dev-runner-shim": "*",
+    "@idaria/dev-platform-plugin-api": "*",
+    "@idaria/dev-runner-shim": "*",
     "@types/express": "^5.0.0",
     "@types/pg": "^8.15.0",
     "express": "^5.1.0",
@@ -43,15 +43,15 @@
     "yaml": "^2.9.0",
     "zod": "^4.1.0"
   },
-  "description": "The Omadia Dev Platform as an installable plugin — dev jobs, runner orchestration, the job pipeline, its own HTTP routes, chat tools and database migrations. Extracted from omadia core per epic byte5ai/omadia#470 (P3: the middleware tree).",
+  "description": "The idaria Dev Platform as an installable plugin — dev jobs, runner orchestration, the job pipeline, its own HTTP routes, chat tools and database migrations. Extracted from idaria core per epic byte5ai/idaria#470 (P3: the middleware tree).",
   "license": "MIT",
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://github.com/byte5ai/omadia-dev-platform",
+  "homepage": "https://github.com/byte5ai/idaria-dev-platform",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-dev-platform.git",
+    "url": "https://github.com/byte5ai/idaria-dev-platform.git",
     "directory": "packages/plugin"
   }
 }

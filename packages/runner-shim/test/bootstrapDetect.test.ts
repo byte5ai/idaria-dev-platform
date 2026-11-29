@@ -53,7 +53,7 @@ describe('detectBootstrapCommand', () => {
   });
 
   it('does not run npm ci from a lockfile with no matching package.json', () => {
-    // Regression: found live against byte5ai/omadia's actual repo root — a
+    // Regression: found live against byte5ai/idaria's actual repo root — a
     // stray, empty-packages package-lock.json survives from before the repo
     // moved to per-workspace-directory manifests (middleware/package.json,
     // web-ui/package.json), with no root package.json at all. `npm ci`

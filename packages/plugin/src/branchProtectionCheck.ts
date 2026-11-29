@@ -40,7 +40,7 @@ export interface BranchProtectionCheckInput {
 }
 
 const DEFAULT_API_BASE = 'https://api.github.com';
-const DEFAULT_USER_AGENT = 'omadia-dev-platform';
+const DEFAULT_USER_AGENT = 'idaria-dev-platform';
 
 const defaultFetch: BranchProtectionFetch = async (url, init) => {
   const res = await fetch(url, init);

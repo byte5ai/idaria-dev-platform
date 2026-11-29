@@ -36,7 +36,7 @@ describe('devplatform/installationTokens — mintScopedInstallationToken', () =>
         appId: '42',
         privateKey: PEM,
         installationId: '999',
-        repositories: ['omadia'],
+        repositories: ['idaria'],
         permissions: { contents: 'read' },
       },
       () => 0,
@@ -47,7 +47,7 @@ describe('devplatform/installationTokens — mintScopedInstallationToken', () =>
     assert.equal(calls.length, 1);
     assert.match(calls[0]!.url, /\/app\/installations\/999\/access_tokens$/);
     const body = JSON.parse(calls[0]!.body!) as { repositories: string[]; permissions: Record<string, string> };
-    assert.deepEqual(body.repositories, ['omadia'], 'the mint is scoped to one repo');
+    assert.deepEqual(body.repositories, ['idaria'], 'the mint is scoped to one repo');
     assert.deepEqual(body.permissions, { contents: 'read' }, 'and to the least privilege');
     assert.match(calls[0]!.headers['Authorization']!, /^Bearer /, 'authenticated as the App JWT');
   });

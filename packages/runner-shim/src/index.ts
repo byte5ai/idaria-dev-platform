@@ -114,9 +114,9 @@ export async function runShim(env: ShimEnv = readShimEnv(), deps: ShimDeps = {})
     // 4. Drive the agent.
     //
     // LLM auth passthrough is GATED (see ShimEnv.llmEnvAllowed): in W0 the
-    // `OMADIA_ANTHROPIC_*` pair is the middleware's own long-lived proxy
+    // `IDARIA_ANTHROPIC_*` pair is the middleware's own long-lived proxy
     // secret, so it crosses into the child ONLY when the backend was launched
-    // with the jail acknowledgment and plumbed `OMADIA_LLM_ENV_ALLOWED=true`.
+    // with the jail acknowledgment and plumbed `IDARIA_LLM_ENV_ALLOWED=true`.
     // W1's per-job, short-lived LLM-proxy tokens replace this passthrough:
     // `ANTHROPIC_BASE_URL` (policy-supplied, deriveJobPolicy.ts) plus the
     // per-job bearer already on ShimEnv (`jobToken`) ARE that replacement — a
@@ -124,12 +124,12 @@ export async function runShim(env: ShimEnv = readShimEnv(), deps: ShimDeps = {})
     // long-lived secret, so its presence stands in for the jail
     // acknowledgment rather than requiring it.
     const w1BaseUrl = process.env['ANTHROPIC_BASE_URL']?.trim();
-    const proxyBaseUrl = w1BaseUrl || process.env['OMADIA_ANTHROPIC_BASE_URL']?.trim();
-    const proxyToken = w1BaseUrl ? env.jobToken : process.env['OMADIA_ANTHROPIC_AUTH_TOKEN']?.trim();
+    const proxyBaseUrl = w1BaseUrl || process.env['IDARIA_ANTHROPIC_BASE_URL']?.trim();
+    const proxyToken = w1BaseUrl ? env.jobToken : process.env['IDARIA_ANTHROPIC_AUTH_TOKEN']?.trim();
     const llmEnvAllowed = env.llmEnvAllowed || Boolean(w1BaseUrl);
-    if (!w1BaseUrl && process.env['OMADIA_ANTHROPIC_AUTH_TOKEN']?.trim() && !env.llmEnvAllowed) {
+    if (!w1BaseUrl && process.env['IDARIA_ANTHROPIC_AUTH_TOKEN']?.trim() && !env.llmEnvAllowed) {
       log(
-        'OMADIA_ANTHROPIC_AUTH_TOKEN is set but OMADIA_LLM_ENV_ALLOWED!=true — ' +
+        'IDARIA_ANTHROPIC_AUTH_TOKEN is set but IDARIA_LLM_ENV_ALLOWED!=true — ' +
           'withholding LLM auth from the child (W0 jail acknowledgment missing)',
       );
     }
@@ -228,7 +228,7 @@ function errText(err: unknown): string {
 }
 
 // Entrypoint: run when invoked directly (the backend spawns this file). The
-// backend sets OMADIA_PIPELINE_MODE=gated for a gated job → the W2 phase loop;
+// backend sets IDARIA_PIPELINE_MODE=gated for a gated job → the W2 phase loop;
 // otherwise the W0 collapsed path runs unchanged.
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
   const env = readShimEnv();

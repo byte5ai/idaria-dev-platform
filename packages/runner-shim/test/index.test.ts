@@ -29,7 +29,7 @@ function makeSpec(over: Partial<DevJobSpec> = {}): DevJobSpec {
     kind: 'implement',
     brief: 'do the thing',
     repo: { cloneUrl: 'https://github.com/o/r.git', defaultBranch: 'main', baseSha: 'deadbeef' },
-    branch: 'omadia/job-1',
+    branch: 'idaria/job-1',
     agent: { kind: 'claude-cli' },
     limits: { wallClockMs: 60_000 },
     capabilities: { installDeps: false, runTests: false },
@@ -181,7 +181,7 @@ describe('runShim — end to end', () => {
     const code = await runShim(env, { home, gitBin, log: () => {} });
     assert.equal(code, 0);
     assert.equal(home.diffs.length, 1, 'diff uploaded');
-    assert.match(home.diffs[0] ?? '', /===OMADIA-DEV-RUNNER-NUMSTAT-V1===/, 'bundle carries the numstat marker');
+    assert.match(home.diffs[0] ?? '', /===IDARIA-DEV-RUNNER-NUMSTAT-V1===/, 'bundle carries the numstat marker');
     const last = home.results.at(-1);
     assert.equal(last?.outcome, 'diff_ready');
     assert.equal(last?.diffArtifactId, 'artifact-1');
@@ -193,13 +193,13 @@ describe('runShim — end to end', () => {
 
 describe('runShim — LLM auth gate + job-scoped HOME', () => {
   afterEach(() => {
-    delete process.env['OMADIA_ANTHROPIC_AUTH_TOKEN'];
-    delete process.env['OMADIA_ANTHROPIC_BASE_URL'];
+    delete process.env['IDARIA_ANTHROPIC_AUTH_TOKEN'];
+    delete process.env['IDARIA_ANTHROPIC_BASE_URL'];
   });
 
-  it('withholds OMADIA_ANTHROPIC_* from the child without the jail acknowledgment', async () => {
-    process.env['OMADIA_ANTHROPIC_AUTH_TOKEN'] = 'middleware-proxy-secret';
-    process.env['OMADIA_ANTHROPIC_BASE_URL'] = 'http://proxy.internal';
+  it('withholds IDARIA_ANTHROPIC_* from the child without the jail acknowledgment', async () => {
+    process.env['IDARIA_ANTHROPIC_AUTH_TOKEN'] = 'middleware-proxy-secret';
+    process.env['IDARIA_ANTHROPIC_BASE_URL'] = 'http://proxy.internal';
     await writeFakeGit(false);
     const home = new FakeHome(makeSpec());
     const code = await runShim({ ...env, llmEnvAllowed: false }, { home, gitBin, log: () => {} });
@@ -211,8 +211,8 @@ describe('runShim — LLM auth gate + job-scoped HOME', () => {
   });
 
   it('forwards LLM auth only under the acknowledgment, and HOME is inside the workspace', async () => {
-    process.env['OMADIA_ANTHROPIC_AUTH_TOKEN'] = 'middleware-proxy-secret';
-    process.env['OMADIA_ANTHROPIC_BASE_URL'] = 'http://proxy.internal';
+    process.env['IDARIA_ANTHROPIC_AUTH_TOKEN'] = 'middleware-proxy-secret';
+    process.env['IDARIA_ANTHROPIC_BASE_URL'] = 'http://proxy.internal';
     await writeFakeGit(false);
     const home = new FakeHome(makeSpec());
     const code = await runShim({ ...env, llmEnvAllowed: true }, { home, gitBin, log: () => {} });
@@ -225,8 +225,8 @@ describe('runShim — LLM auth gate + job-scoped HOME', () => {
 
   it('W1: forwards LLM auth from the policy-supplied ANTHROPIC_BASE_URL + ShimEnv.jobToken, with NO jail acknowledgment', async () => {
     // The docker backend's real path: deriveJobPolicy.ts sets plain
-    // ANTHROPIC_BASE_URL (no OMADIA_ prefix), and there is no
-    // OMADIA_ANTHROPIC_AUTH_TOKEN at all -- the per-job jobToken already on
+    // ANTHROPIC_BASE_URL (no IDARIA_ prefix), and there is no
+    // IDARIA_ANTHROPIC_AUTH_TOKEN at all -- the per-job jobToken already on
     // ShimEnv IS the bearer the LLM proxy (llmProxy.ts) resolves the calling
     // job from. llmEnvAllowed stays false: the short-lived per-job token
     // stands in for the W0 jail acknowledgment rather than requiring it.

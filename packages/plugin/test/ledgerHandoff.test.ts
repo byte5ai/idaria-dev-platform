@@ -149,8 +149,8 @@ describe('#470 C11 ledger handoff entries', () => {
       migrationsDir: string;
       entries: { filename: string; witnessSql: string }[];
     };
-    assert.equal(plan.pluginId, '@omadia/dev-platform');
-    assert.equal(plan.ledger, 'plg_omadia_dev_platform_migrations');
+    assert.equal(plan.pluginId, '@idaria/dev-platform');
+    assert.equal(plan.ledger, 'plg_idaria_dev_platform_migrations');
     assert.equal(plan.migrationsDir, 'migrations');
     assert.deepEqual(plan.entries, [...SEED_LEDGER_ENTRIES]);
   });

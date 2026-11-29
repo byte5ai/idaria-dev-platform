@@ -26,7 +26,7 @@ import { FakeStore, makeJob, auth, hasCredentialKey } from './devRunnerApi.harne
 const CONFIG: DeriveJobPolicyConfig = {
   middlewareHost: 'middleware',
   baseAllowlist: ['registry.npmjs.org'],
-  image: 'ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:deadbeef',
+  image: 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:deadbeef',
   llmProxyBaseUrl: 'http://middleware:8080/api/v1/dev-runner/llm',
 };
 
@@ -44,7 +44,7 @@ describe('deriveJobPolicy — pure derivation', () => {
   it('api_key job: LLM-proxy base url, no subscription flags, no Anthropic hosts', () => {
     const p = deriveJobPolicy(repoInput(), { authMode: 'api_key' }, CONFIG);
     assert.equal(p.image, CONFIG.image);
-    assert.deepEqual(p.env, { ANTHROPIC_BASE_URL: CONFIG.llmProxyBaseUrl, OMADIA_PIPELINE_MODE: 'collapsed' });
+    assert.deepEqual(p.env, { ANTHROPIC_BASE_URL: CONFIG.llmProxyBaseUrl, IDARIA_PIPELINE_MODE: 'collapsed' });
     // middleware host + github forge hosts + base allowlist; no repo entries.
     assert.deepEqual(p.egressAllowlist, [
       'middleware',
@@ -61,7 +61,7 @@ describe('deriveJobPolicy — pure derivation', () => {
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
       DISABLE_AUTOUPDATER: '1',
       DISABLE_TELEMETRY: '1',
-      OMADIA_PIPELINE_MODE: 'collapsed',
+      IDARIA_PIPELINE_MODE: 'collapsed',
     });
     assert.ok(!('ANTHROPIC_BASE_URL' in p.env), 'subscription jobs get no LLM-proxy base url');
     for (const h of ['api.anthropic.com', 'claude.ai', 'platform.claude.com']) {
@@ -102,7 +102,7 @@ describe('deriveJobPolicy — pure derivation', () => {
       for (const forbidden of ['API_KEY', 'X-API-KEY', 'ANTHROPIC_API_KEY', 'DATABASE_URL', 'DAEMON_TOKEN', 'VAULT']) {
         assert.ok(!keys.includes(forbidden), `env has no ${forbidden} key`);
       }
-      // No Vault path (`@omadia/...` / `core:...`) and no daemon token leaked.
+      // No Vault path (`@idaria/...` / `core:...`) and no daemon token leaked.
       assert.ok(!joined.includes('VAULT'), 'env value mentions no vault');
       assert.ok(!joined.includes(DAEMON_TOKEN.toUpperCase()), 'env value never contains the daemon token');
     }
@@ -282,19 +282,19 @@ describe('devRunnerApi — internal job-policy endpoint', () => {
     };
     assert.equal(body.jobId, 'job-1');
     assert.equal(body.image, CONFIG.image);
-    // OMADIA_JOB_TOKEN is the ONE deliberate exception to "no secret in the
+    // IDARIA_JOB_TOKEN is the ONE deliberate exception to "no secret in the
     // derived env" (deriveJobPolicy.ts's own invariant, untouched): this route
     // IS the docker backend's actual provision moment (DockerBackend.provision()
     // itself never carries a token, spec S3), so it mints one here and the
     // daemon's own ALLOWED_ENV_KEYS already treats it as policy-supplied.
     assert.deepEqual(body.env, {
       ANTHROPIC_BASE_URL: CONFIG.llmProxyBaseUrl,
-      OMADIA_PIPELINE_MODE: 'gated',
-      OMADIA_JOB_TOKEN: 'djr_reissued-1',
+      IDARIA_PIPELINE_MODE: 'gated',
+      IDARIA_JOB_TOKEN: 'djr_reissued-1',
     });
     assert.ok(body.egressAllowlist.includes('artifactory.internal'), 'repo allowlist entry is present');
     assert.ok(body.egressAllowlist.includes('middleware'));
-    const { OMADIA_JOB_TOKEN: _theOneIntentionalToken, ...rest } = body.env;
+    const { IDARIA_JOB_TOKEN: _theOneIntentionalToken, ...rest } = body.env;
     assert.equal(hasCredentialKey(rest), false, 'no OTHER credential-like key beyond the one deliberate token');
   });
 

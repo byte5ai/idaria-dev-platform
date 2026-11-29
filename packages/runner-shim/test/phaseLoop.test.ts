@@ -2,7 +2,7 @@
  * Epic #470 W2 — the gated phase loop (spec §4). Fakes a scripted HomeApi
  * (each phase-result returns the next directive), a RECORDING fake git (every
  * subcommand logged; a `push` fails the test), and a fake CLI that writes each
- * phase's JSON artifact to OMADIA_PHASE_ARTIFACT and records its per-phase HOME.
+ * phase's JSON artifact to IDARIA_PHASE_ARTIFACT and records its per-phase HOME.
  * No network, no real git, no real Claude.
  */
 
@@ -31,7 +31,7 @@ function makeSpec(over: Partial<DevJobSpec> = {}): DevJobSpec {
     kind: 'fix_issue',
     brief: 'BEGIN UNTRUSTED\nfix the bug\nEND UNTRUSTED',
     repo: { cloneUrl: 'https://github.com/o/r.git', defaultBranch: 'main', baseSha: 'deadbeef' },
-    branch: 'omadia/job-1',
+    branch: 'idaria/job-1',
     agent: { kind: 'claude-cli' },
     limits: { wallClockMs: 60_000 },
     capabilities: { installDeps: false, runTests: false },
@@ -104,7 +104,7 @@ process.exit(0);
   await chmod(gitBin, 0o755);
 }
 
-/** Fake CLI: derives its phase from OMADIA_PHASE_ARTIFACT's basename, writes the
+/** Fake CLI: derives its phase from IDARIA_PHASE_ARTIFACT's basename, writes the
  *  matching JSON artifact, and records its HOME so the test can prove a fresh
  *  session per phase. Implement (no artifact env) just edits the tree. */
 async function writeFakeCli(): Promise<void> {
@@ -114,7 +114,7 @@ async function writeFakeCli(): Promise<void> {
     `#!${process.execPath}
 const fs = require('fs'); const path = require('path');
 process.stdin.resume(); process.stdin.on('end', () => {
-  const artifact = process.env.OMADIA_PHASE_ARTIFACT;
+  const artifact = process.env.IDARIA_PHASE_ARTIFACT;
   try { fs.writeFileSync(path.join(process.env.HOME, 'ran.json'), JSON.stringify({ home: process.env.HOME, artifact: artifact || null, anthropicAuthToken: process.env.ANTHROPIC_AUTH_TOKEN || null, anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL || null })); } catch {}
   if (artifact) {
     const m = /artifact-(.+?)-\\d+\\.json$/.exec(path.basename(artifact));
@@ -416,8 +416,8 @@ describe('runPhasedShim — W1 LLM auth passthrough (the docker backend\'s real 
   });
 
   it('forwards the policy-supplied ANTHROPIC_BASE_URL + ShimEnv.jobToken into each phase session, with NO jail acknowledgment', async () => {
-    // deriveJobPolicy.ts sets plain ANTHROPIC_BASE_URL (no OMADIA_ prefix) on
-    // the container; there is no OMADIA_ANTHROPIC_AUTH_TOKEN at all for a real
+    // deriveJobPolicy.ts sets plain ANTHROPIC_BASE_URL (no IDARIA_ prefix) on
+    // the container; there is no IDARIA_ANTHROPIC_AUTH_TOKEN at all for a real
     // docker job — the per-job jobToken already on ShimEnv is the bearer the
     // LLM proxy resolves the calling job from (llmProxy.ts). llmEnvAllowed
     // stays false in the fixture: the short-lived per-job token stands in for

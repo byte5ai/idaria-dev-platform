@@ -25,7 +25,7 @@ function fakeFetch(status: number, capture?: Capture): BranchProtectionFetch {
 
 const base = {
   owner: 'byte5ai',
-  repo: 'omadia',
+  repo: 'idaria',
   branch: 'main',
   token: TOKEN,
   apiBaseUrl: 'https://api.example.test',
@@ -64,7 +64,7 @@ describe('checkBranchProtection', () => {
     await checkBranchProtection({ ...base, fetchImpl: fakeFetch(200, cap) });
     assert.equal(
       cap.url,
-      'https://api.example.test/repos/byte5ai/omadia/branches/main/protection',
+      'https://api.example.test/repos/byte5ai/idaria/branches/main/protection',
     );
     assert.equal(cap.headers.Authorization, `Bearer ${TOKEN}`);
   });

@@ -1,16 +1,16 @@
-# omadia-dev-platform
+# idaria-dev-platform
 
-The **Omadia Dev Platform**, packaged as an installable plugin.
+The **idaria Dev Platform**, packaged as an installable plugin.
 
 An agent clones one of your GitHub repositories into an isolated runner, works a
 job through an analyze → plan → implement → review pipeline, and opens a pull
 request. Human approval gates, a diff policy, a per-job cost budget and a
 default-deny egress proxy bound what it can do at every step.
 
-Extracted from omadia core under [epic byte5ai/omadia#470][epic]. Current
+Extracted from idaria core under [epic byte5ai/idaria#470][epic]. Current
 release **0.3.1**.
 
-[epic]: https://github.com/byte5ai/omadia/issues/470
+[epic]: https://github.com/byte5ai/idaria/issues/470
 
 > **Operators start here:** [`docs/OPERATOR-GUIDE.md`](./docs/OPERATOR-GUIDE.md)
 > — install, the two required grants, credentials, runner backends, migration
@@ -29,13 +29,13 @@ weight. Core keeps the extension points; the payload lives here.
 
 ```mermaid
 flowchart TB
-    subgraph host["omadia core (host process)"]
+    subgraph host["idaria core (host process)"]
         kernel["Plugin kernel<br/>capability resolver · route registry · vault"]
         pool[("graphPool<br/>Postgres")]
         ui_host["web-ui<br/>/plugin-ui/&lt;id&gt;"]
     end
 
-    subgraph plugin["@omadia/dev-platform (this repo)"]
+    subgraph plugin["@idaria/dev-platform (this repo)"]
         activate["activate()<br/>seed ledger → migrate → register"]
         routes["HTTP routes<br/>admin · runner · webhooks"]
         tools["chat tools · background workers"]
@@ -85,10 +85,10 @@ Three properties are load-bearing:
 
 ```
 packages/
-  plugin-api/    @omadia/dev-platform-plugin-api   types-only DevJob* contract
-  plugin/        @omadia/dev-platform      0.3.1   the plugin itself
+  plugin-api/    @idaria/dev-platform-plugin-api   types-only DevJob* contract
+  plugin/        @idaria/dev-platform      0.3.1   the plugin itself
   ui/                                              Vite/React 19 operator SPA
-  runner-shim/   @omadia/dev-runner-shim           the in-runner protocol shim
+  runner-shim/   @idaria/dev-runner-shim           the in-runner protocol shim
 sidecars/
   dev-runner/          image that runs exactly one job
   dev-runner-daemon/   control plane + egress proxy
@@ -96,8 +96,8 @@ sidecars/
 docs/                  operator guide, secrets, supply chain, acceptance runs
 ```
 
-`packages/plugin` is what installs into an Omadia host. Its `manifest.yaml` is
-the file the hub reads, and `identity.kind` is **`system-module`**: omadia
+`packages/plugin` is what installs into an idaria host. Its `manifest.yaml` is
+the file the hub reads, and `identity.kind` is **`system-module`**: idaria
 infrastructure, not a capability an agent calls. Its model access goes through
 the kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, plugin-api
 1.78.0), so it holds no model-provider key — the instance's Anthropic model
@@ -112,7 +112,7 @@ npm install
 npm run typecheck
 npm run build
 npm test
-npm run package -w packages/plugin   # → packages/plugin/out/omadia-dev-platform-<version>.zip
+npm run package -w packages/plugin   # → packages/plugin/out/idaria-dev-platform-<version>.zip
 ```
 
 `npm run package` refuses to build if `identity.version` in `manifest.yaml` and
@@ -130,14 +130,14 @@ produced an artifact that installed cleanly and then failed at activation.
 
 ## The sibling-checkout dependency
 
-The plugin types itself against `@omadia/plugin-api`, a **private workspace
-package inside omadia core**. It is on no registry, so this repo links it from a
+The plugin types itself against `@idaria/plugin-api`, a **private workspace
+package inside idaria core**. It is on no registry, so this repo links it from a
 sibling checkout, exactly as the other byte5 plugin repos do:
 
 ```
 ~/sources/
-  odoo-bot/               ← a checkout of byte5ai/omadia
-  omadia-dev-platform/    ← this repo
+  odoo-bot/               ← a checkout of byte5ai/idaria
+  idaria-dev-platform/    ← this repo
 ```
 
 Two consequences worth knowing before the first confusing error:
@@ -164,7 +164,7 @@ Two consequences worth knowing before the first confusing error:
    reason: those `file:` paths describe one machine's directory layout and must
    never reach a published artifact.
 
-To build against an unmerged core branch, use `OMADIA_CORE_DIR` with
+To build against an unmerged core branch, use `IDARIA_CORE_DIR` with
 `npm run link:core` rather than editing the committed `file:` path — see
 [CONTRIBUTING.md](./CONTRIBUTING.md). CI reproduces the layout by checking out
 both repositories side by side.
@@ -179,12 +179,12 @@ About a third of the suite needs a real Postgres and **skips loudly** without on
 — a skipped suite must never read as a passing one:
 
 ```bash
-docker run -d --name omadia-devplatform-pgtest -p 55438:5432 \
+docker run -d --name idaria-devplatform-pgtest -p 55438:5432 \
   -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test \
   pgvector/pgvector:pg16
 
 export GRAPH_PG_TEST_URL=postgres://test:test@127.0.0.1:55438/test
-export OMADIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
+export IDARIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
 npm test
 ```
 
@@ -206,15 +206,15 @@ It is idempotent and its exit code equals the FAIL count. Recorded runs:
 | [2026-08-20](./docs/ACCEPTANCE-RUN-2026-08-20.md) | 0.2.0, patched core | 71 PASS / 0 FAIL / 2 BLOCKED |
 | [2026-08-21](./docs/ACCEPTANCE-RUN-2026-08-21.md) | 0.3.0, plain `origin/main` | 38/33/2 on `main`; **71/0/2** with C12 — all 33 traced to one core residue, since merged as [#807][c12] |
 
-[c12]: https://github.com/byte5ai/omadia/pull/807
+[c12]: https://github.com/byte5ai/idaria/pull/807
 
 ## Installing it
 
-- **Via the hub:** `hub.omadia.ai` serves the registry Omadia hosts install
+- **Via the hub:** `hub.idaria.ai` serves the registry idaria hosts install
   from. Publishing is a `POST` of the ZIP to `/api/publish`. Before publishing,
   read the live `registry/index.json` — the hub has been ahead of a repo's
   `main` before, and a higher version number is not proof of newer content.
-- **Via direct upload:** upload the ZIP in the Omadia admin UI.
+- **Via direct upload:** upload the ZIP in the idaria admin UI.
 
 **Two grants are required after install** and neither is implied by installing
 — the SQL permission and the public-path consents. Both are answered in the
@@ -222,7 +222,7 @@ admin UI: a **Permissions** step in the install wizard, and a **Permissions**
 panel on the plugin page for changing your mind later. They take effect in
 process, so no restart is involved. Details, the automation route, and the
 hand-INSERT procedure for cores older than
-[byte5ai/omadia#824](https://github.com/byte5ai/omadia/pull/824) are in
+[byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824) are in
 [Operator Guide §4](./docs/OPERATOR-GUIDE.md#4-the-two-operator-grants).
 
 **Never re-upload a changed ZIP under the same version.** The already-`import()`ed
@@ -231,7 +231,7 @@ middleware restarts. Bump the version instead.
 
 ## Supply chain
 
-The runner image is `ghcr.io/byte5ai/omadia-dev-platform-runner`, published
+The runner image is `ghcr.io/byte5ai/idaria-dev-platform-runner`, published
 **automatically** — on every runner-relevant push to `main` (`:main`,
 `:sha-<short>`) and on every `v*` tag (`:<version>`, `:latest`) — signed keyless
 over the immutable digest, and verified at daemon boot. The package is named
@@ -255,7 +255,7 @@ the narrowing step: [`docs/SUPPLY_CHAIN.md`](./docs/SUPPLY_CHAIN.md).
 
 ## Open questions
 
-**Should `@omadia/dev-platform-plugin-api` exist at all?** Two documents in the
+**Should `@idaria/dev-platform-plugin-api` exist at all?** Two documents in the
 epic disagree, and it is worth settling before anything publishes.
 `middleware/src/devplatform/devJobTypes.ts` in core states these types should
 stay **core-local**; `specs/470-dev-platform-plugin/implementation.md` phase row
@@ -270,7 +270,7 @@ Still undecided upstream:
   declarative card schema or an accepted degradation to a plain tool row.
 - **G7 on older cores.** Fixed in 0.3.1 by declaring
   `permissions.sql.handoff`, which makes the kernel run the ledger handoff
-  ahead of its own migration runner — but that key needs `@omadia/plugin-api`
+  ahead of its own migration runner — but that key needs `@idaria/plugin-api`
   1.6.0. Below it the key is ignored, the pre-activate migration run still
   pre-empts the handoff, and the `skippedNoWitness` alarm never fires. On such a
   core, run the dry-run CLI by hand

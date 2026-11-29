@@ -12,7 +12,7 @@
  * contracts). The one shim-owned addition is the OUTPUT MECHANISM: the middleware
  * prompts say "output the JSON and nothing else" (stdout); parsing a model's
  * final stdout message is brittle, so the shim instead tells each artifact phase
- * to WRITE its JSON to the file named by `OMADIA_PHASE_ARTIFACT` and reads that
+ * to WRITE its JSON to the file named by `IDARIA_PHASE_ARTIFACT` and reads that
  * file back deterministically. If the middleware later carries the built
  * `PhaseSpec` on the directive, this file can be deleted and the systemPrompt
  * read from the wire instead.
@@ -24,7 +24,7 @@
 import type { AgentSessionPhase, OperatorAnswer, ReviewFinding } from './protocol.js';
 
 /** The env var naming the file a phase writes its one JSON artifact to. */
-export const PHASE_ARTIFACT_ENV = 'OMADIA_PHASE_ARTIFACT';
+export const PHASE_ARTIFACT_ENV = 'IDARIA_PHASE_ARTIFACT';
 
 /** Mirror of `phasePrompts.UNTRUSTED_BRIEF_NOTE` — the framing must travel into
  *  every fresh session, since none share the prior session's context. */

@@ -22,7 +22,7 @@ function spec(over: Partial<DevJobSpec> = {}): DevJobSpec {
     kind: 'implement',
     brief: 'PROMPT-ON-STDIN',
     repo: { cloneUrl: 'https://github.com/o/r.git', defaultBranch: 'main', baseSha: 'abc' },
-    branch: 'omadia/job-1',
+    branch: 'idaria/job-1',
     agent: { kind: 'claude-cli' },
     limits: { wallClockMs: 1000 },
     capabilities: { installDeps: false, runTests: false },

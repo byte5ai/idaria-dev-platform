@@ -82,7 +82,7 @@ export class PhaseRunner {
   }
 
   /** analyze / plan / clarify / review — a fresh session that writes one JSON
-   *  artifact to the OMADIA_PHASE_ARTIFACT file, which we read back. */
+   *  artifact to the IDARIA_PHASE_ARTIFACT file, which we read back. */
   private async runArtifactPhase(phase: AgentSessionPhase): Promise<PhaseResultBody> {
     const artifactFile = path.join(this.c.env.workspace, `artifact-${phase}-${this.c.acc.attempt}.json`);
     const prompt = buildPhasePrompt(phase, {
@@ -217,16 +217,16 @@ export class PhaseRunner {
 
     // W1: `ANTHROPIC_BASE_URL` (policy-supplied, deriveJobPolicy.ts) plus the
     // per-job bearer already on ShimEnv (`jobToken`, required, sourced from
-    // `OMADIA_JOB_TOKEN`) ARE the "W1's per-job, short-lived LLM-proxy tokens"
+    // `IDARIA_JOB_TOKEN`) ARE the "W1's per-job, short-lived LLM-proxy tokens"
     // ShimEnv.llmEnvAllowed's own doc comment says replace the W0 passthrough
     // entirely -- a short-lived, per-job token is a different threat model
     // from W0's long-lived middleware secret, so its presence stands in for
     // the W0 jail acknowledgment rather than requiring it. Falls back to the
-    // legacy OMADIA_ANTHROPIC_* pair (still gated behind llmEnvAllowed) only
+    // legacy IDARIA_ANTHROPIC_* pair (still gated behind llmEnvAllowed) only
     // when there is no W1 base URL, i.e. genuinely running under W0.
     const w1BaseUrl = process.env['ANTHROPIC_BASE_URL']?.trim();
-    const proxyBaseUrl = w1BaseUrl || process.env['OMADIA_ANTHROPIC_BASE_URL']?.trim();
-    const proxyToken = w1BaseUrl ? this.c.env.jobToken : process.env['OMADIA_ANTHROPIC_AUTH_TOKEN']?.trim();
+    const proxyBaseUrl = w1BaseUrl || process.env['IDARIA_ANTHROPIC_BASE_URL']?.trim();
+    const proxyToken = w1BaseUrl ? this.c.env.jobToken : process.env['IDARIA_ANTHROPIC_AUTH_TOKEN']?.trim();
     const llmEnvAllowed = this.c.env.llmEnvAllowed || Boolean(w1BaseUrl);
     const agent = runAgent({
       cliBin: this.c.env.cliBin,
@@ -350,7 +350,7 @@ function runCommand(
 
 /**
  * Minimal hermetic env for the bootstrap command — no LLM auth, job-scoped
- * HOME. "Minimal" deliberately excludes ANTHROPIC_* and OMADIA_JOB_TOKEN and
+ * HOME. "Minimal" deliberately excludes ANTHROPIC_* and IDARIA_JOB_TOKEN and
  * any other LLM-session secret (bootstrap is a plain shell command, not a CLI
  * session — it has no business seeing them). It must NOT exclude proxy
  * config, though: bootstrap is a spawned child of THIS shim process, which

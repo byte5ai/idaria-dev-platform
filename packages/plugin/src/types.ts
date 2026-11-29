@@ -195,7 +195,7 @@ export interface DevJobSpec {
   brief: string;
   /** Pinned tree — no credential rides here. */
   repo: { cloneUrl: string; defaultBranch: string; baseSha: string };
-  /** `omadia/job-<id8>-<slug>`, precomputed host-side. */
+  /** `idaria/job-<id8>-<slug>`, precomputed host-side. */
   branch: string;
   agent: { kind: 'claude-cli'; model?: string; maxTurns?: number };
   limits: { wallClockMs: number };
@@ -330,7 +330,7 @@ export interface DevRepo {
    *  Empty object = code defaults; can never remove a `deny` rule. */
   policyOverrides: DiffPolicyOverrides;
   /** W4 webhook trigger config (`0027`). The label whose application fires a job
-   *  (default `'omadia-dev'`). */
+   *  (default `'idaria-dev'`). */
   triggerLabel: string;
   /** W4 per-repo webhook kill switch (`0027`, default true). Global switch is
    *  `DEV_WEBHOOKS_ENABLED`; this is the repo-granular off. */

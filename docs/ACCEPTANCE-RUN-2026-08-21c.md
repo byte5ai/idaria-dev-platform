@@ -1,6 +1,6 @@
 # Acceptance run — 2026-08-21c (core `main` with C16, the unified grant route)
 
-This is the first run against a core that ships **C16** (`byte5ai/omadia#824`,
+This is the first run against a core that ships **C16** (`byte5ai/idaria#824`,
 epic #470). C16 replaced the two-mechanism grant procedure with one route —
 `GET|PUT /api/v1/admin/runtime/installed/:id/grants` — plus the install wizard's
 Permissions step, the plugin page's Grants panel, in-process re-activation, and
@@ -41,12 +41,12 @@ in the direction C16 promised:
 
 | | |
 |---|---|
-| Core | `byte5ai/omadia` `main` @ `3df6dde8` (#824, C16) — no patches |
+| Core | `byte5ai/idaria` `main` @ `3df6dde8` (#824, C16) — no patches |
 | Core worktree | `/tmp/odoo-bot-c16` |
-| `@omadia/plugin-api` | **1.7.0** (was 1.6.0 on the C15 run) |
-| Plugin | `byte5ai/omadia-dev-platform` `main` @ `a84d3fc` — clean clone, not the dev checkout |
+| `@idaria/plugin-api` | **1.7.0** (was 1.6.0 on the C15 run) |
+| Plugin | `byte5ai/idaria-dev-platform` `main` @ `a84d3fc` — clean clone, not the dev checkout |
 | Plugin version | `0.3.3` (`package.json` and `manifest.yaml` agree) |
-| ZIP | `omadia-dev-platform-0.3.3.zip`, 538 458 bytes |
+| ZIP | `idaria-dev-platform-0.3.3.zip`, 538 458 bytes |
 | ZIP sha256 | `d22022bca7d922abe84894d87b64c2af1fb4be3a1c3631226be25838fc002d13` |
 | Core env | `PORT=4131`, local password auth, no `DEV_*` keys |
 | Database | `pgvector/pgvector:pg16` on `:55461`, fresh volume |
@@ -55,14 +55,14 @@ in the direction C16 promised:
 ### Postgres needs pgvector — `postgres:16-alpine` does not boot this core
 
 Worth writing down because it costs an hour if you meet it cold. With
-`DATABASE_URL` set, core bootstrap auto-installs `@omadia/knowledge-graph-neon`,
+`DATABASE_URL` set, core bootstrap auto-installs `@idaria/knowledge-graph-neon`,
 whose `activate()` runs `CREATE EXTENSION vector`. On a stock `postgres:16`
 image that fails with `extension "vector" is not available`, the
 `knowledgeGraph` service is never published, and core aborts at
 
 ```
 [middleware] fatal startup error: Error: [middleware] knowledgeGraph service
-missing after tool-plugin activation — @omadia/knowledge-graph must be built-in
+missing after tool-plugin activation — @idaria/knowledge-graph must be built-in
 and active
 ```
 
@@ -84,11 +84,11 @@ unified route and "granted" over the pre-C16 pair are two different claims.
 ```
 
 and again after the reinstall leg (line 130 of the run log). The
-`PUT …/installed/%40omadia%2Fdev-platform/grants` answered `200` with
+`PUT …/installed/%40idaria%2Fdev-platform/grants` answered `200` with
 
 ```json
 {"sql":true,
- "sql_ledger":"plg_omadia_dev_platform_migrations",
+ "sql_ledger":"plg_idaria_dev_platform_migrations",
  "public_paths":["/api/v1/dev-runner","/api/webhooks/github","/api/v1/dev-platform"]}
 ```
 
@@ -116,10 +116,10 @@ evidence:
 ```
 install-job state=active        ← the JOB completed
 GET …/grants -> HTTP 200
-  declared: {"sql":{"ledger":"plg_omadia_dev_platform_migrations", …},
+  declared: {"sql":{"ledger":"plg_idaria_dev_platform_migrations", …},
              "public_paths":["/api/v1/dev-runner","/api/webhooks/github","/api/v1/dev-platform"]}
   granted:  {"sql":false,"sql_ledger":null,"public_paths":[]}
-  missing:  [{"kind":"sql","ledger":"plg_omadia_dev_platform_migrations"},
+  missing:  [{"kind":"sql","ledger":"plg_idaria_dev_platform_migrations"},
              {"kind":"public_path","path":"/api/v1/dev-runner"},
              {"kind":"public_path","path":"/api/webhooks/github"},
              {"kind":"public_path","path":"/api/v1/dev-platform"}]
@@ -129,11 +129,11 @@ GET …/grants -> HTTP 200
 with core logging the reason and the remedy in the same line:
 
 ```
-[install] onInstalled hook failed for @omadia/dev-platform: plugin
-'@omadia/dev-platform' declares `permissions.sql` but the operator has not
+[install] onInstalled hook failed for @idaria/dev-platform: plugin
+'@idaria/dev-platform' declares `permissions.sql` but the operator has not
 granted it — 'graphPool' stays unavailable until the grant is recorded. Grant it
 in the admin UI under Plugins → this plugin → Permissions, or with
-PUT /api/v1/admin/runtime/installed/%40omadia%2Fdev-platform/grants {"sql":true}
+PUT /api/v1/admin/runtime/installed/%40idaria%2Fdev-platform/grants {"sql":true}
 ```
 
 **B — grant, no restart**
@@ -193,7 +193,7 @@ comparison with 2026-08-21b.
 ```bash
 # 1. Postgres — pgvector, NOT stock postgres:16
 docker run -d --name acc-c16-pg \
-  -e POSTGRES_DB=omadia -e POSTGRES_USER=omadia -e POSTGRES_PASSWORD=omadia-ci \
+  -e POSTGRES_DB=idaria -e POSTGRES_USER=idaria -e POSTGRES_PASSWORD=idaria-ci \
   -p 55461:5432 pgvector/pgvector:pg16
 
 # 2. Core — plain origin/main, no patches
@@ -202,21 +202,21 @@ cd /tmp/odoo-bot-c16/middleware && npm install && npm run build
 node -p "require('./packages/plugin-api/package.json').version"   # 1.7.0
 
 # 3. Boot
-DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55461/omadia' PORT=4131 \
+DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55461/idaria' PORT=4131 \
   HOST=127.0.0.1 PUBLIC_BASE_URL=http://127.0.0.1:4131 AUTH_PROVIDERS=local \
-  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=omadia-local-dev-1 \
+  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=idaria-local-dev-1 \
   PLATFORM_DATA_DIR=/tmp/acc-c16-data node dist/index.js
 
 # 4. Plugin — clean clone of main, built against that core
-git clone --branch main git@github.com:byte5ai/omadia-dev-platform.git /tmp/omadia-dev-platform-c16
+git clone --branch main git@github.com:byte5ai/idaria-dev-platform.git /tmp/idaria-dev-platform-c16
 ln -sfn /tmp/odoo-bot-c16 /tmp/odoo-bot      # so `file:../odoo-bot/…` resolves
-cd /tmp/omadia-dev-platform-c16
-npm ci && OMADIA_CORE_DIR=/tmp/odoo-bot-c16 npm run link:core
+cd /tmp/idaria-dev-platform-c16
+npm ci && IDARIA_CORE_DIR=/tmp/odoo-bot-c16 npm run link:core
 npm run build && npm run package -w packages/plugin
 
 # 5. The run — idempotent, re-runnable, exit code == FAIL count
 BASE_URL=http://127.0.0.1:4131 \
-  DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55461/omadia' \
+  DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55461/idaria' \
   node scripts/acceptance-local.mjs
 ```
 
@@ -235,7 +235,7 @@ reproducible by hand in six calls: `POST /api/v1/auth/login/local`,
   2026-08-21b, still true). A `tsc` failure still produces a ZIP from the
   previous `dist/`. Run `build` first and check its exit code.
 - **A clean plugin clone needs a sibling core.** `package.json` pins
-  `@omadia/plugin-api` to `file:../odoo-bot/middleware/packages/plugin-api`, so
+  `@idaria/plugin-api` to `file:../odoo-bot/middleware/packages/plugin-api`, so
   `npm ci` in a clone at some other path fails before `link:core` ever runs.
   Symlink the core to `../odoo-bot`, then `link:core` for the override.
 - **Kill the core by port, not by pattern.** The process command line is

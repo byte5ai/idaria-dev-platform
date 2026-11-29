@@ -54,7 +54,7 @@ describe('GithubForgeClient.createPR', () => {
     const result = await client(fetch).createPR({
       owner: 'acme',
       repo: 'widgets',
-      head: 'omadia/job-1',
+      head: 'idaria/job-1',
       base: 'main',
       title: 'T',
       body: 'B',
@@ -72,7 +72,7 @@ describe('GithubForgeClient.createPR', () => {
     const sent = JSON.parse(call.init.body ?? '{}') as Record<string, unknown>;
     assert.deepEqual(sent, {
       title: 'T',
-      head: 'omadia/job-1',
+      head: 'idaria/job-1',
       base: 'main',
       body: 'B',
       maintainer_can_modify: true,
@@ -147,9 +147,9 @@ describe('GithubForgeClient.applyDiff mode + binary handling', () => {
     owner: 'acme',
     repo: 'widgets',
     baseSha: 'base0000',
-    branch: 'omadia/job-1',
+    branch: 'idaria/job-1',
     message: 'm',
-    author: { name: 'omadia-dev', email: 'dev-platform@omadia.ai' },
+    author: { name: 'idaria-dev', email: 'dev-platform@idaria.ai' },
     files: [file],
   });
 
@@ -227,18 +227,18 @@ describe('GithubForgeClient W0 stubs', () => {
   });
 });
 
-describe('assertJobBranch — only a fresh omadia/job-* ref may ever be created', () => {
+describe('assertJobBranch — only a fresh idaria/job-* ref may ever be created', () => {
   it('accepts a well-formed job branch', () => {
-    assert.doesNotThrow(() => assertJobBranch('omadia/job-9f3ac1-pager-fix'));
+    assert.doesNotThrow(() => assertJobBranch('idaria/job-9f3ac1-pager-fix'));
   });
 
   for (const branch of [
     'main',
     'refs/heads/main',
-    'omadia/job-../../main',
-    'omadia/other',
-    '-omadia/job-x',
-    'omadia/job-x.lock',
+    'idaria/job-../../main',
+    'idaria/other',
+    '-idaria/job-x',
+    'idaria/job-x.lock',
     '',
   ]) {
     it(`refuses ${JSON.stringify(branch)}`, () => {
