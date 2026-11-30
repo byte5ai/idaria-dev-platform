@@ -33,7 +33,7 @@ describe('devplatform/DevJobGateStore (pg)', { skip: !pgAvailable }, () => {
     const repo = await repoStore.createRepo({
       owner: 'byte5ai',
       name: `gate-${randomUUID().slice(0, 8)}`,
-      cloneUrl: 'https://github.com/byte5ai/omadia.git',
+      cloneUrl: 'https://github.com/byte5ai/idaria.git',
       credentialKind: 'pat',
       credentialRef: 'repo/x',
       runsTests: true,

@@ -1,5 +1,5 @@
 /**
- * What the plugin ZIP does and does not contain (epic byte5ai/omadia#470 P4).
+ * What the plugin ZIP does and does not contain (epic byte5ai/idaria#470 P4).
  *
  * `build-zip.mjs` already refuses to cut an archive that is MISSING something.
  * This suite asserts the other direction — that the archive does not GAIN

@@ -1,13 +1,13 @@
 /**
  * SEAM (test-only) — was `runMultiOrchestratorMigrations` from
- * `@omadia/orchestrator`.
+ * `@idaria/orchestrator`.
  *
  * Fifteen pg suites call it to stand the BASE schema up before the
  * dev-platform tables are created. That is not incidental: migrations
  * `0022`–`0030` reference tables core's `0001`–`0021` create, so a bare database
  * cannot run this plugin's schema at all.
  *
- * `@omadia/orchestrator` is a private core workspace package, so the plugin
+ * `@idaria/orchestrator` is a private core workspace package, so the plugin
  * cannot depend on it — but the WORK it does is simply "apply
  * `middleware/migrations/*.sql` in filename order, once each, under a ledger".
  * This helper does exactly that against a core checkout, and it applies ONLY the
@@ -51,10 +51,10 @@ const PLUGIN_MIGRATION_RANGE = /^00(2[2-9]|30)_/;
 const MIGRATION_LOCK_KEY = 470_0022;
 
 /** Resolve a core checkout's `middleware/migrations` directory, or undefined.
- *  `OMADIA_CORE_DIR` first, then the committed sibling default. */
+ *  `IDARIA_CORE_DIR` first, then the committed sibling default. */
 export function coreMigrationsDir(): string | undefined {
   const candidates = [
-    process.env['OMADIA_CORE_DIR'],
+    process.env['IDARIA_CORE_DIR'],
     resolve(pkgRoot, '..', '..', '..', 'odoo-bot'),
   ].filter((c): c is string => typeof c === 'string' && c.length > 0);
   for (const c of candidates) {
@@ -90,7 +90,7 @@ async function runCoreMigrations(
 ): Promise<void> {
   if (!migrationsDir) {
     throw new Error(
-      'core migrations not found — set OMADIA_CORE_DIR to a byte5ai/omadia checkout. ' +
+      'core migrations not found — set IDARIA_CORE_DIR to a byte5ai/idaria checkout. ' +
         'The dev-platform schema builds on core tables 0001-0021 and cannot be created without them.',
     );
   }
@@ -146,7 +146,7 @@ async function runCoreMigrations(
  */
 export async function applyPluginMigrations(
   pool: Pool,
-  ledger = 'plg_omadia_dev_platform_migrations',
+  ledger = 'plg_idaria_dev_platform_migrations',
 ): Promise<string[]> {
   const dir = resolve(pkgRoot, 'migrations');
   const client = await pool.connect();

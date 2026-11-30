@@ -28,7 +28,7 @@
  *   - otherwise the local RS256 signer below is used.
  *
  * The fallback is 20 lines of RFC 7519 over `node:crypto` — the algorithm is
- * published by GitHub, not by omadia, and there is no version skew to drift
+ * published by GitHub, not by idaria, and there is no version skew to drift
  * against. It is still the top item in SEAMS.md → S2, because §5's instinct
  * ("a security primitive is the last thing to copy-paste") is right and the
  * capability is the correct end state.

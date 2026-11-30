@@ -135,7 +135,7 @@ export interface LlmProxyDeps {
   /** Atomic per-job increment: `UPDATE dev_jobs SET tokens_in = tokens_in + $1,
    *  tokens_out = tokens_out + $2 …`. W1 records; W4 enforces budget on the same statement. */
   addJobUsage(jobId: string, tokensIn: number, tokensOut: number): Promise<void>;
-  /** Ledger writer. Defaults to the shared `@omadia/usage-telemetry` recorder. */
+  /** Ledger writer. Defaults to the shared `@idaria/usage-telemetry` recorder. */
   recordUsage?: (record: LlmProxyUsageRecord) => void;
   /** W4 budget metering + enforcement (see {@link LlmProxyBudgetHook}). Optional:
    *  absent ⇒ the W1 metering path (`addJobUsage` + `recordUsage`) runs unchanged
@@ -248,7 +248,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
   // finding 3). Any 2xx satisfies it; this is an unauthenticated liveness ping
   // that leaks nothing (no job, no policy, no key touched).
   router.get('/', (_req, res) => {
-    res.status(200).json({ ok: true, service: 'omadia-dev-llm-proxy' });
+    res.status(200).json({ ok: true, service: 'idaria-dev-llm-proxy' });
   });
 
   // --- POST /v1/messages (and ?beta=true) ---------------------------------

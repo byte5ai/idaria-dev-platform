@@ -1,5 +1,5 @@
 /**
- * Epic byte5ai/omadia#470 P4 — decision D3, the uninstall data lifecycle.
+ * Epic byte5ai/idaria#470 P4 — decision D3, the uninstall data lifecycle.
  *
  * ## The decision this file implements
  *
@@ -32,7 +32,7 @@
  * none.
  *
  * The LEDGER goes too. Dropping the tables while keeping
- * `plg_omadia_dev_platform_migrations` populated is the single worst end state
+ * `plg_idaria_dev_platform_migrations` populated is the single worst end state
  * available here: the next activation reads a full ledger, applies nothing, and
  * the plugin comes up believing in nine tables that do not exist.
  */
@@ -75,7 +75,7 @@ export const DEV_PLATFORM_TABLES: readonly string[] = [
 ];
 
 /** The migration ledger, as declared in `manifest.yaml`'s `permissions.sql`. */
-export const DEV_PLATFORM_LEDGER = 'plg_omadia_dev_platform_migrations';
+export const DEV_PLATFORM_LEDGER = 'plg_idaria_dev_platform_migrations';
 
 export interface DevPlatformPurgeDeps {
   pool: Pool;

@@ -37,7 +37,7 @@ const PKG_ROOT = HERE.includes(`${path.sep}.test-build${path.sep}`)
 const SRC_DIR = path.join(PKG_ROOT, 'src');
 
 const TOKEN = 'ghs_super_secret_read_only_token_ABC123';
-const CLONE_URL = 'https://github.com/byte5ai/omadia.git';
+const CLONE_URL = 'https://github.com/byte5ai/idaria.git';
 const BASE_SHA = '0123456789abcdef0123456789abcdef01234567';
 
 interface GitLogRecord {
@@ -227,7 +227,7 @@ describe('cloneAtBaseSha — credential handling', () => {
     });
     await assert.rejects(
       cloneAtBaseSha(opts, {
-        cloneUrl: 'https://someuser:supersecretpass@github.com/byte5ai/omadia.git',
+        cloneUrl: 'https://someuser:supersecretpass@github.com/byte5ai/idaria.git',
         defaultBranch: 'main',
         baseSha: BASE_SHA,
       }),
@@ -239,7 +239,7 @@ describe('cloneAtBaseSha — credential handling', () => {
 
   it('refuses to attach a credential to a non-https clone URL', async () => {
     await assert.rejects(
-      cloneAtBaseSha(baseOpts(), { cloneUrl: 'git@github.com:byte5ai/omadia.git', defaultBranch: 'main', baseSha: '' }),
+      cloneAtBaseSha(baseOpts(), { cloneUrl: 'git@github.com:byte5ai/idaria.git', defaultBranch: 'main', baseSha: '' }),
       /valid absolute URL|refusing to attach/,
     );
     await assert.rejects(

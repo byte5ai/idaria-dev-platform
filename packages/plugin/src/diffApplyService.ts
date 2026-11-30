@@ -36,7 +36,7 @@ import type { ForgeClient, ForgeFileChange, GitIdentity } from './forgeClient.js
 
 export interface ApplyJob {
   id: string;
-  /** Precomputed short branch name, e.g. `omadia/job-<id8>-<slug>`. */
+  /** Precomputed short branch name, e.g. `idaria/job-<id8>-<slug>`. */
   branch: string;
   /** Pinned tree the diff applies onto. */
   baseSha: string;
@@ -108,8 +108,8 @@ export class DiffApplyError extends Error {
 }
 
 export const DEFAULT_COMMIT_AUTHOR: GitIdentity = {
-  name: 'omadia-dev',
-  email: 'dev-platform@omadia.ai',
+  name: 'idaria-dev',
+  email: 'dev-platform@idaria.ai',
 };
 
 /** Parse `DEV_PLATFORM_COMMIT_AUTHOR` (`Name <email>`); falls back to the default. */

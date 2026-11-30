@@ -68,7 +68,7 @@ void describe('S3 — the SSRF predicates', () => {
   void it('treats deployment-internal hostnames as internal, including the FQDN root form', () => {
     assert.equal(isInternalHost('localhost'), true);
     assert.equal(isInternalHost('localhost.'), true);
-    assert.equal(isInternalHost('omadia.internal'), true);
+    assert.equal(isInternalHost('idaria.internal'), true);
     assert.equal(isInternalHost('metadata.google.internal'), true);
     assert.equal(isInternalHost('api.github.com'), false);
   });

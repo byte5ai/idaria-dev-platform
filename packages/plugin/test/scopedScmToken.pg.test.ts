@@ -77,7 +77,7 @@ describe('dev-platform wiring — the runner gets a SCOPED, revocable App token 
     const app = await appStore.saveApp(
       {
         id: 777,
-        slug: 'omadia-dev-byte5ai',
+        slug: 'idaria-dev-byte5ai',
         ownerLogin: 'byte5ai',
         clientId: 'Iv1.x',
         clientSecret: 'shh',
@@ -86,7 +86,7 @@ describe('dev-platform wiring — the runner gets a SCOPED, revocable App token 
         pem: (await import('node:crypto')).generateKeyPairSync('rsa', { modulusLength: 2048 })
           .privateKey.export({ type: 'pkcs1', format: 'pem' })
           .toString(),
-        htmlUrl: 'https://github.com/apps/omadia-dev-byte5ai',
+        htmlUrl: 'https://github.com/apps/idaria-dev-byte5ai',
       },
       'https://api.github.com',
       MARK,
@@ -95,7 +95,7 @@ describe('dev-platform wiring — the runner gets a SCOPED, revocable App token 
     const repo = await repoStore.createRepo({
       owner: 'byte5ai',
       name: `scoped-${randomUUID().slice(0, 8)}`,
-      cloneUrl: 'https://github.com/byte5ai/omadia.git',
+      cloneUrl: 'https://github.com/byte5ai/idaria.git',
       credentialKind: 'github_app',
       credentialRef: `github_app:${app.id}:${installation.installationId}`,
       runsTests: false,

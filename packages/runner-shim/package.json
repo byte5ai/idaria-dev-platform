@@ -1,8 +1,8 @@
 {
-  "name": "@omadia/dev-runner-shim",
+  "name": "@idaria/dev-runner-shim",
   "version": "0.3.0",
   "private": true,
-  "description": "The dev-platform runner shim: clones a repo read-only, drives the headless Claude CLI, translates its stream-json to runner events, and uploads a diff. Node builtins only — never imports the host. Ships as the dev-runner image entrypoint, and as the child process the unsafe local backend spawns. Moved out of omadia core in epic byte5ai/omadia#470 P4.",
+  "description": "The dev-platform runner shim: clones a repo read-only, drives the headless Claude CLI, translates its stream-json to runner events, and uploads a diff. Node builtins only — never imports the host. Ships as the dev-runner image entrypoint, and as the child process the unsafe local backend spawns. Moved out of idaria core in epic byte5ai/idaria#470 P4.",
   "type": "module",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
@@ -26,10 +26,10 @@
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://github.com/byte5ai/omadia-dev-platform",
+  "homepage": "https://github.com/byte5ai/idaria-dev-platform",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-dev-platform.git",
+    "url": "https://github.com/byte5ai/idaria-dev-platform.git",
     "directory": "packages/runner-shim"
   }
 }

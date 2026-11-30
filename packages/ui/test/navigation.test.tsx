@@ -1,6 +1,6 @@
 /**
  * Every in-app navigation target must be a route the hash router knows
- * (byte5ai/omadia#1466). The screens were ported from core's
+ * (byte5ai/idaria#1466). The screens were ported from core's
  * `app/admin/dev-platform/…` pages and kept navigating to
  * `/admin/dev-platform…`, which `matchRoute` has never known — every view
  * but the start view ended in "Unknown route".
@@ -77,7 +77,7 @@ describe('hub navigation', () => {
   it.each(['Jobs', 'GitHub Apps', 'Approvals'])('the %s tab stays on a known route', async (label) => {
     window.location.hash = '#/';
     render(<App locale="en" />);
-    await waitFor(() => expect(screen.getByText(/omadia/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/idaria/)).toBeTruthy());
 
     await userEvent.click(screen.getByRole('button', { name: label }));
 

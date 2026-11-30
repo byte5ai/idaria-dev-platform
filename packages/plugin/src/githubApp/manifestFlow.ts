@@ -47,7 +47,7 @@ export interface PendingManifestFlow {
  */
 export function buildManifest(publicBaseUrl: string, orgSuffix?: string): Record<string, unknown> {
   const base = publicBaseUrl.replace(/\/+$/, '');
-  const rawName = orgSuffix ? `omadia-dev ${orgSuffix}` : 'omadia-dev';
+  const rawName = orgSuffix ? `idaria-dev ${orgSuffix}` : 'idaria-dev';
   return {
     name: rawName.slice(0, MAX_APP_NAME),
     url: base,
@@ -122,7 +122,7 @@ export async function exchangeManifestCode(
     headers: {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'omadia-dev-platform',
+      'User-Agent': 'idaria-dev-platform',
     },
   });
   if (!res.ok) {

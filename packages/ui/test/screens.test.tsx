@@ -68,7 +68,7 @@ afterEach(() => {
 describe('screen 1 — hub', () => {
   it('renders the repo the API returned', async () => {
     open('#/');
-    await waitFor(() => expect(screen.getByText(/omadia/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/idaria/)).toBeTruthy());
   });
 
   it('deep-links a tab through the fragment query, as ?tab= did in core', async () => {
@@ -87,7 +87,7 @@ describe('screen 2 — job detail', () => {
 describe('screen 3 — repo detail', () => {
   it('renders the repo settings panels', async () => {
     open('#/repos/repo-1');
-    await waitFor(() => expect(document.body.textContent).toContain('omadia'));
+    await waitFor(() => expect(document.body.textContent).toContain('idaria'));
   });
 });
 
@@ -105,12 +105,12 @@ describe('locale', () => {
   // wired to the render, not just loaded.
   it('renders the hub differently in en and de', async () => {
     open('#/', 'en');
-    await waitFor(() => expect(screen.getByText(/omadia/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/idaria/)).toBeTruthy());
     const english = document.body.textContent ?? '';
 
     document.body.innerHTML = '';
     open('#/', 'de');
-    await waitFor(() => expect(screen.getByText(/omadia/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/idaria/)).toBeTruthy());
     const german = document.body.textContent ?? '';
 
     expect(english).not.toBe(german);
@@ -118,7 +118,7 @@ describe('locale', () => {
 
   it('never paints a raw message key', async () => {
     open('#/', 'de');
-    await waitFor(() => expect(screen.getByText(/omadia/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/idaria/)).toBeTruthy());
     expect(document.body.textContent).not.toMatch(/adminDevPlatform\.[a-zA-Z.]+/);
   });
 });

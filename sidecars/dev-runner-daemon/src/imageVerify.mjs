@@ -1,7 +1,7 @@
 /**
  * Epic #470 W5 — runner image signature verification at boot (spec §10).
  *
- * The runner image (`ghcr.io/byte5ai/omadia-dev-platform-runner`) is SIGNED in CI with
+ * The runner image (`ghcr.io/byte5ai/idaria-dev-platform-runner`) is SIGNED in CI with
  * keyless cosign (the release workflow's GitHub OIDC identity — no key material)
  * and carries an SBOM attestation. This unit is the CONSUMER side of that
  * guarantee: before the daemon will run a job, it runs `cosign verify` against
@@ -55,7 +55,7 @@ const ON_VALUES = new Set(['on', 'true', '1', 'yes']);
 // The certificate identity — NARROWED (epic #470 P4, decision D5; 0.3.4).
 //
 // Keyless cosign binds a certificate identity to REPO + WORKFLOW + REF. The
-// runner image used to be published from omadia core, so 0.3.2 shipped a
+// runner image used to be published from idaria core, so 0.3.2 shipped a
 // TRANSITION pattern that accepted core's `publish-images.yml` alongside this
 // repository's `release-runner-image.yml` — otherwise the first image published
 // here would have been refused by every daemon that had pinned the old signer,
@@ -85,7 +85,7 @@ const ON_VALUES = new Set(['on', 'true', '1', 'yes']);
 
 /** The signer: this repository's runner-image release workflow, sans `@<ref>`. */
 export const PLUGIN_SIGNER_IDENTITY =
-  'https://github.com/byte5ai/omadia-dev-platform/.github/workflows/release-runner-image.yml';
+  'https://github.com/byte5ai/idaria-dev-platform/.github/workflows/release-runner-image.yml';
 
 /** @param {string} s @returns {string} `s` with every RE2/JS metacharacter escaped. */
 function escapeRe(s) {

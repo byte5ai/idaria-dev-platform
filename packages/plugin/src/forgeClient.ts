@@ -44,7 +44,7 @@ export interface ApplyDiffInput {
   repo: string;
   /** Pinned tree the change is applied onto — becomes the tree's `base_tree`. */
   baseSha: string;
-  /** Short branch name, e.g. `omadia/job-<id8>-<slug>`; created as a fresh ref. */
+  /** Short branch name, e.g. `idaria/job-<id8>-<slug>`; created as a fresh ref. */
   branch: string;
   message: string;
   author: GitIdentity;
@@ -54,7 +54,7 @@ export interface ApplyDiffInput {
 export interface ApplyDiffResult {
   commitSha: string;
   treeSha: string;
-  /** Full ref that was created, e.g. `refs/heads/omadia/job-...`. */
+  /** Full ref that was created, e.g. `refs/heads/idaria/job-...`. */
   branchRef: string;
 }
 

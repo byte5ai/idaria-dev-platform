@@ -621,10 +621,10 @@ function jobTokensFor(_job: DevJob): string[] {
 }
 
 /** The authoritative branch when a job was never pinned one — mirrors the
- *  `omadia/job-<id8>-<slug>` shape the spec pins host-side. */
+ *  `idaria/job-<id8>-<slug>` shape the spec pins host-side. */
 function defaultBranchName(job: DevJob): string {
   const id8 = job.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'job';
-  return `omadia/job-${id8}`;
+  return `idaria/job-${id8}`;
 }
 
 function prTitle(job: DevJob): string {
@@ -635,7 +635,7 @@ function prTitle(job: DevJob): string {
 
 function prBody(job: DevJob, repo: DevRepo): string {
   const lines = [
-    `Automated change from the omadia dev platform (${job.kind}).`,
+    `Automated change from the idaria dev platform (${job.kind}).`,
     '',
     `- Repository: ${repo.owner}/${repo.name}`,
     `- Job: ${job.id}`,

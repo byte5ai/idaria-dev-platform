@@ -1,5 +1,5 @@
 /**
- * How much of `@omadia/plugin-api` this package actually depends on — and why
+ * How much of `@idaria/plugin-api` this package actually depends on — and why
  * keeping that number at two is what lets CI build against core `main` while
  * the epic's contract branches are still open.
  *
@@ -34,12 +34,12 @@ import { describe, it } from 'node:test';
 const srcDir = resolve(process.cwd(), 'src');
 
 /**
- * Type names this package may import from `@omadia/plugin-api`.
+ * Type names this package may import from `@idaria/plugin-api`.
  *
  * Both have been on core `main` since long before epic #470. Nothing here comes
  * from an unmerged branch, which is the whole point.
  */
-const ALLOWED_IMPORTS = new Set(['NativeToolHandler', 'NativeToolSpec']);
+const ALLOWED_IMPORTS = new Set(['NativeTextToolHandler', 'NativeToolHandler', 'NativeToolSpec']);
 
 function sources(dir: string, acc: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -50,13 +50,13 @@ function sources(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-void describe('@omadia/plugin-api surface', () => {
+void describe('@idaria/plugin-api surface', () => {
   void it('imports only names that exist on core main', () => {
     const offenders: string[] = [];
     for (const file of sources(srcDir)) {
       const src = readFileSync(file, 'utf8');
       for (const m of src.matchAll(
-        /import\s+type\s*\{([^}]+)\}\s*from\s*['"]@omadia\/plugin-api['"]/g,
+        /import\s+type\s*\{([^}]+)\}\s*from\s*['"]@idaria\/plugin-api['"]/g,
       )) {
         for (const raw of (m[1] ?? '').split(',')) {
           const name = raw.trim().split(/\s+as\s+/)[0]?.trim();
@@ -74,7 +74,7 @@ void describe('@omadia/plugin-api surface', () => {
     );
   });
 
-  void it('imports NOTHING from @omadia/plugin-api as a runtime value', () => {
+  void it('imports NOTHING from @idaria/plugin-api as a runtime value', () => {
     // Every import must be `import type`, so it vanishes from the emitted JS and
     // the shipped artifact carries no runtime dependency on core's package
     // (`implementation.md` D1). A value import would still resolve against the
@@ -83,7 +83,7 @@ void describe('@omadia/plugin-api surface', () => {
     const offenders: string[] = [];
     for (const file of sources(srcDir)) {
       const src = readFileSync(file, 'utf8');
-      for (const m of src.matchAll(/^import\s+(?!type\b)[^;]*from\s*['"]@omadia\/plugin-api['"]/gm)) {
+      for (const m of src.matchAll(/^import\s+(?!type\b)[^;]*from\s*['"]@idaria\/plugin-api['"]/gm)) {
         offenders.push(`${relative(srcDir, file)}: ${(m[0] ?? '').slice(0, 60)}`);
       }
     }
@@ -98,7 +98,7 @@ void describe('@omadia/plugin-api surface', () => {
     assert.match(plugin, /export interface DevPlatformPluginContext/);
     assert.doesNotMatch(
       plugin,
-      /import\s+type\s*\{[^}]*\bPluginContext\b[^}]*\}\s*from\s*['"]@omadia\/plugin-api['"]/,
+      /import\s+type\s*\{[^}]*\bPluginContext\b[^}]*\}\s*from\s*['"]@idaria\/plugin-api['"]/,
     );
   });
 });

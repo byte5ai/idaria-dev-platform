@@ -53,7 +53,7 @@ export interface GithubForgeClientOptions {
 }
 
 const DEFAULT_API_BASE = 'https://api.github.com';
-const DEFAULT_USER_AGENT = 'omadia-dev-platform';
+const DEFAULT_USER_AGENT = 'idaria-dev-platform';
 /**
  * Default file mode. Hardcoding a regular-file mode neutralizes symlink
  * (`120000`) and gitlink (`160000`) entries — a diff cannot smuggle a symlink
@@ -114,15 +114,15 @@ export class UnsupportedModeError extends Error {
   }
 }
 
-/** A job branch is always `omadia/job-<something>`; nothing else may be created. */
+/** A job branch is always `idaria/job-<something>`; nothing else may be created. */
 export class InvalidJobBranchError extends Error {
   constructor(readonly branch: string) {
-    super(`refusing to create a ref outside omadia/job-*: ${JSON.stringify(branch)}`);
+    super(`refusing to create a ref outside idaria/job-*: ${JSON.stringify(branch)}`);
     this.name = 'InvalidJobBranchError';
   }
 }
 
-const JOB_BRANCH_RE = /^omadia\/job-[A-Za-z0-9._-]+$/;
+const JOB_BRANCH_RE = /^idaria\/job-[A-Za-z0-9._-]+$/;
 
 /** Throws unless `branch` is a well-formed job branch. No `..`, no leading dash, no ref trickery. */
 export function assertJobBranch(branch: string): void {
@@ -218,7 +218,7 @@ export class GithubForgeClient implements ForgeClient {
     // The prefix is enforced here rather than trusted from the caller. `POST
     // /git/refs` cannot move an existing ref, so a bad name could not hijack
     // `main` — but it could create an arbitrary branch, and "only a fresh
-    // omadia/job-* ref is ever created" should be a property of this code, not
+    // idaria/job-* ref is ever created" should be a property of this code, not
     // a property of whoever calls it.
     assertJobBranch(input.branch);
     const branchRef = `refs/heads/${input.branch}`;

@@ -63,7 +63,7 @@ describe('devRunnerApi — GET /spec emits the gated wire (Forge W2 blocker)', (
   });
 });
 
-describe('deriveJobPolicy — the runner env carries OMADIA_PIPELINE_MODE (shim dispatch)', () => {
+describe('deriveJobPolicy — the runner env carries IDARIA_PIPELINE_MODE (shim dispatch)', () => {
   const config = {
     middlewareHost: 'mw.internal',
     baseAllowlist: [],
@@ -74,11 +74,11 @@ describe('deriveJobPolicy — the runner env carries OMADIA_PIPELINE_MODE (shim 
 
   it('injects gated for a gated job — without it the shim runs W0 single-shot', () => {
     const policy = deriveJobPolicy(repo, { authMode: 'api_key', pipelineMode: 'gated' }, config);
-    assert.equal(policy.env['OMADIA_PIPELINE_MODE'], 'gated');
+    assert.equal(policy.env['IDARIA_PIPELINE_MODE'], 'gated');
   });
 
   it('injects collapsed for a collapsed job', () => {
     const policy = deriveJobPolicy(repo, { authMode: 'api_key', pipelineMode: 'collapsed' }, config);
-    assert.equal(policy.env['OMADIA_PIPELINE_MODE'], 'collapsed');
+    assert.equal(policy.env['IDARIA_PIPELINE_MODE'], 'collapsed');
   });
 });

@@ -384,11 +384,11 @@ describe('JobManager — concurrent DELETEs for the same job', () => {
 // --------------------------------------------------------------------------
 
 const DIGEST = 'sha256:2222222222222222222222222222222222222222222222222222222222222222';
-const DIGEST_IMAGE = `ghcr.io/byte5ai/omadia-dev-platform-runner@${DIGEST}`;
+const DIGEST_IMAGE = `ghcr.io/byte5ai/idaria-dev-platform-runner@${DIGEST}`;
 
 /** @returns {import('../src/policyClient.mjs').DerivedJobPolicy} */
 function enginePolicy(image = DIGEST_IMAGE) {
-  return { jobId: JOB_ID, image, env: { OMADIA_JOB_ID: JOB_ID }, egressAllowlist: [] };
+  return { jobId: JOB_ID, image, env: { IDARIA_JOB_ID: JOB_ID }, egressAllowlist: [] };
 }
 
 /** A 404 dockerode error (the "already gone" signal teardown must treat as success). */
@@ -586,7 +586,7 @@ describe('createDockerEngine — createJobContainer applies the clamp and provis
       leaseExpiresAt: '2026-07-10T12:00:00.000Z',
     });
 
-    assert.equal(handle.volumeName, `omadia-job-${JOB_ID}`);
+    assert.equal(handle.volumeName, `idaria-job-${JOB_ID}`);
     assert.equal(handle.imageDigest, DIGEST);
     assert.ok(handle.containerId.startsWith('ctr-'));
     assert.ok(handle.networkId.startsWith('net-'));
@@ -635,7 +635,7 @@ describe('createDockerEngine — createJobContainer applies the clamp and provis
       () =>
         engine.createJobContainer({
           jobId: JOB_ID,
-          policy: enginePolicy('ghcr.io/byte5ai/omadia-dev-platform-runner:latest'),
+          policy: enginePolicy('ghcr.io/byte5ai/idaria-dev-platform-runner:latest'),
           leaseExpiresAt: '2026-07-10T12:00:00.000Z',
         }),
       (err) => err instanceof SpecRejectedError && err.reason === 'image_not_digest_pinned',
@@ -707,7 +707,7 @@ describe('createDockerEngine — destroyJobContainer removes all three, verifies
   const handle = {
     containerId: 'ctr-1',
     networkId: 'net-1',
-    volumeName: `omadia-job-${JOB_ID}`,
+    volumeName: `idaria-job-${JOB_ID}`,
     imageDigest: DIGEST,
   };
 
@@ -779,7 +779,7 @@ describe('createDockerEngine — streamLogs and warmImages', () => {
   it('warmImages pulls each ref and returns the resolved digests', async () => {
     const docker = makeFakeDocker();
     const engine = createDockerEngine({ docker, env: {} });
-    const digests = await engine.warmImages(['ghcr.io/byte5ai/omadia-dev-platform-runner:v1', 'registry.npmjs.org/x:2']);
+    const digests = await engine.warmImages(['ghcr.io/byte5ai/idaria-dev-platform-runner:v1', 'registry.npmjs.org/x:2']);
     assert.deepEqual(digests, [DIGEST, DIGEST]);
     assert.equal(docker.state.events.pulled.length, 2, 'both refs were pulled');
   });
@@ -855,7 +855,7 @@ describe('createDockerEngine — image pull policy (epic #470 local deploy #4)',
 // shape; these prove the whole provision path honours it end-to-end, and that the
 // prod path is untouched.
 describe('createDockerEngine — DEV_RUNNER_REQUIRE_DIGEST and the locally-loaded image', () => {
-  const FLOATING = 'omadia-dev-runner:latest';
+  const FLOATING = 'idaria-dev-runner:latest';
   /** A real `docker image inspect .Id` — the only content address a loaded image has. */
   const LOCAL_ID = 'sha256:697ba6492dcec1c6aa49dfc4a8891e81c7caad11636905a610123c01df790f46';
   const LEASE = '2026-07-10T12:00:00.000Z';
@@ -937,7 +937,7 @@ describe('createDockerEngine — real dockerode integration', { skip: !RUN_DOCKE
 
     const engine = createDockerEngine({ docker, env: {} });
     const itJobId = `it-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-    const policy = { jobId: itJobId, image: digestRef, env: { OMADIA_JOB_ID: itJobId }, egressAllowlist: [] };
+    const policy = { jobId: itJobId, image: digestRef, env: { IDARIA_JOB_ID: itJobId }, egressAllowlist: [] };
 
     const handle = await engine.createJobContainer({
       jobId: itJobId,
@@ -954,9 +954,9 @@ describe('createDockerEngine — real dockerode integration', { skip: !RUN_DOCKE
       assert.equal(insp.HostConfig.Privileged, false, 'not privileged');
       assert.equal(insp.HostConfig.Memory, 4 * 1024 ** 3, 'memory capped');
       assert.equal(insp.HostConfig.PidsLimit, 512, 'pids capped');
-      assert.equal(insp.HostConfig.NetworkMode, `omadia-job-${itJobId}`, 'per-job network, not host/bridge');
+      assert.equal(insp.HostConfig.NetworkMode, `idaria-job-${itJobId}`, 'per-job network, not host/bridge');
       assert.ok(
-        insp.HostConfig.Binds?.includes(`omadia-job-${itJobId}:/workspace`),
+        insp.HostConfig.Binds?.includes(`idaria-job-${itJobId}:/workspace`),
         'only the per-job workspace volume is bound',
       );
       // The per-job network and volume really exist.
@@ -1011,8 +1011,8 @@ describe('dev-runner image — the job workspace is writable by uid 1000', { ski
       dockerHost && dockerHost.startsWith('unix://')
         ? new Docker({ socketPath: dockerHost.slice('unix://'.length) })
         : new Docker();
-    const image = process.env.DEV_RUNNER_IT_IMAGE ?? 'omadia-dev-runner:wsfix';
-    const volumeName = `omadia-it-ws-${Date.now()}`;
+    const image = process.env.DEV_RUNNER_IT_IMAGE ?? 'idaria-dev-runner:wsfix';
+    const volumeName = `idaria-it-ws-${Date.now()}`;
     await docker.createVolume({ Name: volumeName });
     try {
       const container = await docker.createContainer({

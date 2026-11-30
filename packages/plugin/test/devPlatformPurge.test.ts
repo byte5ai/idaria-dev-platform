@@ -1,5 +1,5 @@
 /**
- * Epic byte5ai/omadia#470 P4 — decision D3.
+ * Epic byte5ai/idaria#470 P4 — decision D3.
  *
  * Two things are proven here, and the second matters more than the first:
  *
@@ -101,7 +101,7 @@ void describe('DEV_PLATFORM_TABLES — the list matches the migrations', () => {
     // Dropping the tables and keeping a populated ledger is the worst available
     // end state: the next activation applies nothing and comes up believing in
     // nine tables that no longer exist.
-    assert.equal(DEV_PLATFORM_LEDGER, 'plg_omadia_dev_platform_migrations');
+    assert.equal(DEV_PLATFORM_LEDGER, 'plg_idaria_dev_platform_migrations');
   });
 });
 
@@ -166,7 +166,7 @@ void describe('POST /admin/purge — the gate', () => {
     ['an empty body', {}],
     ['a missing confirm', { other: 'x' }],
     ['the wrong phrase', { confirm: 'dev-platform' }],
-    ['a near miss', { confirm: '@omadia/dev-platform ' }],
+    ['a near miss', { confirm: '@idaria/dev-platform ' }],
     ['a truthy non-string', { confirm: true }],
     ['a boolean force flag instead', { force: true }],
   ] as const) {
@@ -183,7 +183,7 @@ void describe('POST /admin/purge — the gate', () => {
         assert.equal(json.code, 'devplatform.purge_not_confirmed');
         // The refusal must name the phrase — a confirmation nobody can satisfy
         // is a broken route, not a safe one.
-        assert.match(json.message, /@omadia\/dev-platform/);
+        assert.match(json.message, /@idaria\/dev-platform/);
         assert.equal(m.purged(), 0);
       } finally {
         await m.close();

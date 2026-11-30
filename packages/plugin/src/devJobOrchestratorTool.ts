@@ -33,7 +33,7 @@
 
 import { z } from 'zod';
 
-import type { NativeToolHandler, NativeToolSpec } from '@omadia/plugin-api';
+import type { NativeTextToolHandler, NativeToolSpec } from '@idaria/plugin-api';
 
 import type { DevJobDescriptor, DevJobEventRecord } from './devJobTypes.js';
 import { DEV_JOB_STATUSES, isDevJobStatus } from './types.js';
@@ -139,7 +139,7 @@ export interface KernelToolRegistration {
   readonly name: string;
   readonly spec: NativeToolSpec;
   readonly promptDoc: string;
-  readonly handler: NativeToolHandler;
+  readonly handler: NativeTextToolHandler;
 }
 
 // ---------------------------------------------------------------------------

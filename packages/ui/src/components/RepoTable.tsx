@@ -10,7 +10,7 @@ import type { DevRepoCredentialKind, DevRepoView } from '@/lib/api';
 /**
  * Epic #470 W0 — the repo list (UI spec §2). One full-width table panel; state
  * is text color + row edges only, never a filled chip. The first-run empty
- * state is a centered panel with the "omadia never merges" framing.
+ * state is a centered panel with the "idaria never merges" framing.
  */
 
 const thCls =

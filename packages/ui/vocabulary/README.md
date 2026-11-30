@@ -39,7 +39,7 @@ direction. The class list in `plugin-ui.css` is what the browser will actually
 match.
 
 The human-readable form of the same set is
-`specs/470-dev-platform-plugin/plugin-ui-vocabulary.md` in the omadia repo.
+`specs/470-dev-platform-plugin/plugin-ui-vocabulary.md` in the idaria repo.
 
 ## Regenerating after core widens the vocabulary
 

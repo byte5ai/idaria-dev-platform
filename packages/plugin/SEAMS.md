@@ -17,10 +17,10 @@ working is the failure mode this whole extraction has to avoid.
 | S3 | `services/ssrfGuard.ts` → 2 predicates | reimplemented locally | none |
 | S4 | `conductor/runExecutor.ts` → `parseIsoDurationMs` | reimplemented locally | none |
 | S5 | `issues/githubOAuthProvider` + `deviceFlowStore` | store reimplemented, provider left an interface | **device-flow onboarding is dormant** |
-| S6 | `@omadia/usage-telemetry` | pricing copied; ledger degraded to a counted no-op | **no cost-dashboard rows**; budgets unaffected |
+| S6 | `@idaria/usage-telemetry` | pricing copied; ledger degraded to a counted no-op | **no cost-dashboard rows**; budgets unaffected |
 | S7 | `ConductorRoleStore` (via `index.ts`) | optional `conductorRoles@1`, else fail-closed | **role-principal gates unapprovable** |
 | S8 | `turnContext` (via `index.ts`) | `ctx.services.get('turnContext')` | chat tools unregistered without it |
-| S9 | `@omadia/orchestrator` → `TaskStore` | **not ported** — see "Deliberate non-moves" | none (zero consumers) |
+| S9 | `@idaria/orchestrator` → `TaskStore` | **not ported** — see "Deliberate non-moves" | none (zero consumers) |
 | S10 | Vault provider key + direct `fetch` to the provider | the kernel's model gateway: `operatorJobs@1` + `modelPassthrough@1` | **no model access on a kernel without it** (503, no fallback) |
 
 ---
@@ -205,7 +205,7 @@ first byte, streaming and mid-stream truncation metering.
 **One protection moved:** response redaction. The plugin never has the key,
 so the exact-key scrub now happens in the KERNEL: `modelPassthrough@1` drops
 auth-like response headers and scrubs the instance key from the response
-body, across stream chunks too (byte5ai/omadia#2140). The proxy additionally
+body, across stream chunks too (byte5ai/idaria#2140). The proxy additionally
 redacts the *shape* of an Anthropic credential (`sk-ant-` + 20 or more
 `[A-Za-z0-9_-]`) from every response byte, streamed or buffered, as defence
 in depth (`llmProxyRedaction.ts`), and still strips auth-like response
@@ -234,7 +234,7 @@ Recorded here so a later reader does not mistake an omission for an oversight.
 ### `devJobTaskStore.ts` (+ its two suites)
 
 An adapter from `dev_job` onto core's generic long-running-task seam
-(`@omadia/orchestrator`'s `TaskStore`). **Verified zero production consumers** —
+(`@idaria/orchestrator`'s `TaskStore`). **Verified zero production consumers** —
 across `src/`, `packages/` and `test/`, the only files that reference
 `DevJobTaskStore` are its own two test files.
 

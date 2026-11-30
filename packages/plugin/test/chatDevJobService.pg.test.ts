@@ -24,7 +24,7 @@ import type { DevRepo } from '../src/types.js';
 const OWNER = 'pg-chatdevjob-test';
 const CALLER = { sub: `${OWNER}:operator`, email: 'op@acme.test', role: 'dev' };
 // #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `OMADIA_CORE_DIR` names. The helper owns that lookup.
+// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({

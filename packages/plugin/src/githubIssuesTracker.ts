@@ -44,7 +44,7 @@ export interface GithubIssuesTrackerOptions {
 }
 
 const DEFAULT_API_BASE = 'https://api.github.com';
-const DEFAULT_USER_AGENT = 'omadia-dev-platform';
+const DEFAULT_USER_AGENT = 'idaria-dev-platform';
 
 interface RawIssue {
   number?: unknown;

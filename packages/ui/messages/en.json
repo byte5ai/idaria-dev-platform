@@ -1,7 +1,7 @@
 {
   "adminDevPlatform": {
     "title": "Dev Platform",
-    "intro": "Repositories, dev jobs, and pull-request pipelines run by omadia agents. Jobs run isolated and always end in a pull request for human review — omadia never merges.",
+    "intro": "Repositories, dev jobs, and pull-request pipelines run by idaria agents. Jobs run isolated and always end in a pull request for human review — idaria never merges.",
     "tabs": {
       "repos": "Repositories",
       "jobs": "Jobs",
@@ -34,7 +34,7 @@
     },
     "gates": {
       "advisoryHeading": "Plan approval is advisory",
-      "advisoryBody": "Approving a plan only lets the job start implementing. The authoritative safety check is the diff gate, which reviews the actual patch before any pull request. omadia never merges.",
+      "advisoryBody": "Approving a plan only lets the job start implementing. The authoritative safety check is the diff gate, which reviews the actual patch before any pull request. idaria never merges.",
       "loading": "Loading",
       "unauthorized": "you need operator access for the dev platform.",
       "loadError": "Something went wrong while loading.",
@@ -64,7 +64,7 @@
       "resolveError": "The gate could not be resolved. Try again."
     },
     "bindApp": {
-      "intro": "Bind this repository to a GitHub App installation. The App issues scoped, short-lived tokens that cannot merge. omadia verifies the installation covers this repository before saving.",
+      "intro": "Bind this repository to a GitHub App installation. The App issues scoped, short-lived tokens that cannot merge. idaria verifies the installation covers this repository before saving.",
       "loadingApps": "Loading Apps",
       "noApps": "No GitHub Apps yet. Create one from the GitHub Apps tab first.",
       "installLink": "Install / manage",
@@ -77,7 +77,7 @@
       "boundWithWarnings": "Bound with warnings",
       "errors": {
         "notCovering": "That installation does not cover this repository. Install the App on this repository, then use its installation ID.",
-        "unknownInstallation": "That installation is not registered. Complete the App install so omadia records it, then try again.",
+        "unknownInstallation": "That installation is not registered. Complete the App install so idaria records it, then try again.",
         "invalidInstallation": "Enter the installation ID GitHub showed after installing the App.",
         "appUnusable": "The App backing this installation is unusable — its credentials are missing. Re-create the App.",
         "generic": "The GitHub App could not be bound. Try again."
@@ -108,7 +108,7 @@
       "add": "Add repository",
       "empty": {
         "heading": "No repositories yet",
-        "body": "the dev platform runs isolated jobs against your repositories: analyze an issue, plan, implement, and open a pull request for human review. omadia never merges — that stays with you.",
+        "body": "the dev platform runs isolated jobs against your repositories: analyze an issue, plan, implement, and open a pull request for human review. idaria never merges — that stays with you.",
         "cta": "Add repository"
       },
       "remove": {
@@ -238,7 +238,7 @@
         "githubApp": {
           "title": "GitHub App — recommended",
           "soon": "available soon",
-          "body": "Per-repository installation, short-lived scoped tokens, commits as omadia-dev[bot]. The token cannot merge — structurally."
+          "body": "Per-repository installation, short-lived scoped tokens, commits as idaria-dev[bot]. The token cannot merge — structurally."
         },
         "deviceFlow": {
           "title": "Device flow — quick start",
@@ -248,7 +248,7 @@
           "heading": "What this mode means",
           "asUser": "commits appear as your GitHub user, not a bot",
           "repoWide": "the token grants access to all your repositories, not just this one",
-          "canMerge": "the token can merge — the no-merge rule is enforced by omadia policy only, not by token scope",
+          "canMerge": "the token can merge — the no-merge rule is enforced by idaria policy only, not by token scope",
           "noWebhooks": "webhook triggers stay disabled for this repository"
         },
         "device": {
@@ -273,7 +273,7 @@
         "enabled": "enabled",
         "missing": "missing",
         "unknown": "could not verify",
-        "warning": "without branch protection a device-flow or PAT token could push to {branch} directly. Enable it in the repository settings — the dev platform will only ever push to omadia/job-* branches, but protection makes that structural.",
+        "warning": "without branch protection a device-flow or PAT token could push to {branch} directly. Enable it in the repository settings — the dev platform will only ever push to idaria/job-* branches, but protection makes that structural.",
         "unknownHint": "The stored token cannot read the protection settings — classic device-flow tokens usually lack admin read. You can re-check any time."
       }
     },

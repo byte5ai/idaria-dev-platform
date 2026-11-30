@@ -50,7 +50,7 @@ function recordingFetch(baseContents: Record<string, string> = {}) {
   return { fetch, calls };
 }
 
-const JOB = { id: 'job1', branch: 'omadia/job-abcd1234-fix', baseSha: 'base0000sha' };
+const JOB = { id: 'job1', branch: 'idaria/job-abcd1234-fix', baseSha: 'base0000sha' };
 const REPO = { owner: 'acme', name: 'widgets', defaultBranch: 'main' };
 const PR = { title: 'Fix the thing', body: 'Automated apply' };
 
@@ -109,14 +109,14 @@ describe('DiffApplyService.apply', () => {
     assert.equal(tree.tree.find((e) => e.path === 'new.txt')?.sha, 'blob-1');
 
     const ref = calls.find((c) => c.url.endsWith('/git/refs'))?.body as { ref: string; sha: string };
-    assert.equal(ref.ref, 'refs/heads/omadia/job-abcd1234-fix');
+    assert.equal(ref.ref, 'refs/heads/idaria/job-abcd1234-fix');
     assert.equal(ref.sha, 'commit-sha');
 
     assert.deepEqual(result, {
       prUrl: 'https://github.com/acme/widgets/pull/42',
       prNumber: 42,
       commitSha: 'commit-sha',
-      branch: 'omadia/job-abcd1234-fix',
+      branch: 'idaria/job-abcd1234-fix',
     });
   });
 

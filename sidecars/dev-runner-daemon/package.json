@@ -1,8 +1,8 @@
 {
-  "name": "@omadia/dev-runner-daemon",
+  "name": "@idaria/dev-runner-daemon",
   "version": "0.3.0",
   "private": true,
-  "description": "The dev-platform runner daemon: a bearer-authed control-plane HTTP API over dockerode that provisions and reaps hardened job containers inside a dedicated docker:dind engine, and the default-deny egress proxy that is the only path from a job container to the internet. STANDALONE — dockerode + zod + node builtins only, never imports the host. Moved out of omadia core in epic byte5ai/omadia#470 P4.",
+  "description": "The dev-platform runner daemon: a bearer-authed control-plane HTTP API over dockerode that provisions and reaps hardened job containers inside a dedicated docker:dind engine, and the default-deny egress proxy that is the only path from a job container to the internet. STANDALONE — dockerode + zod + node builtins only, never imports the host. Moved out of idaria core in epic byte5ai/idaria#470 P4.",
   "type": "module",
   "//typescript": "typescript and @types/node come from the workspace root so the whole repo compiles with ONE compiler. `@types/dockerode` stays local — nothing else in the repo touches dockerode.",
   "scripts": {
@@ -21,10 +21,10 @@
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://github.com/byte5ai/omadia-dev-platform",
+  "homepage": "https://github.com/byte5ai/idaria-dev-platform",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-dev-platform.git",
+    "url": "https://github.com/byte5ai/idaria-dev-platform.git",
     "directory": "sidecars/dev-runner-daemon"
   }
 }

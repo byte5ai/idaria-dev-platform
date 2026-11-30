@@ -1,13 +1,13 @@
 name: release-runner-image
 
-# Publishes `ghcr.io/byte5ai/omadia-dev-platform-runner` from THIS repository,
+# Publishes `ghcr.io/byte5ai/idaria-dev-platform-runner` from THIS repository,
 # signed keylessly with cosign, carrying an SPDX SBOM attestation and a GitHub
 # build-provenance attestation.
 #
 # ## Why the package is named after THIS repository
 #
-# The image used to be `ghcr.io/byte5ai/omadia-dev-runner` — a package CREATED
-# BY, and therefore OWNED BY, `byte5ai/omadia`. GitHub scopes a container
+# The image used to be `ghcr.io/byte5ai/idaria-dev-runner` — a package CREATED
+# BY, and therefore OWNED BY, `byte5ai/idaria`. GitHub scopes a container
 # package to its creating repository, so `packages: write` here was necessary
 # and not sufficient: the push also needed that package's admin settings to
 # grant this repository the `write` role. Nobody made that grant, so the image
@@ -15,7 +15,7 @@ name: release-runner-image
 # the gap would not turn into permanently red CI.
 #
 # That traded a build nobody could run for a permission nobody would grant. The
-# fix is to stop asking: `omadia-dev-platform-runner` does not exist yet, and
+# fix is to stop asking: `idaria-dev-platform-runner` does not exist yet, and
 # GitHub CREATES a package under the org for the repository that first pushes
 # it, with that repository already granted write access. The name makes the
 # permission true by construction, so the build can be automatic — which is the
@@ -39,7 +39,7 @@ name: release-runner-image
 #
 # The daemon runs `cosign verify` against this image at boot
 # (`sidecars/dev-runner-daemon/src/imageVerify.mjs`). The signer moved from
-# byte5ai/omadia to this repository, so 0.3.2 shipped a transition regexp that
+# byte5ai/idaria to this repository, so 0.3.2 shipped a transition regexp that
 # accepted both publishers; 0.3.4 NARROWED it, on the schedule written down in
 # docs/SUPPLY_CHAIN.md, to this repository's workflow alone and only from
 # `refs/heads/main` or `refs/tags/vX.Y.Z`.
@@ -74,7 +74,7 @@ on:
 
 permissions:
   contents: read
-  # Push to ghcr.io/byte5ai/omadia-dev-platform-runner. Because that package is
+  # Push to ghcr.io/byte5ai/idaria-dev-platform-runner. Because that package is
   # created by this repository's first push, this permission is now sufficient
   # on its own — see the header.
   packages: write
@@ -85,7 +85,7 @@ permissions:
   attestations: write
 
 env:
-  IMAGE: ghcr.io/byte5ai/omadia-dev-platform-runner
+  IMAGE: ghcr.io/byte5ai/idaria-dev-platform-runner
 
 jobs:
   # ── Should this push build an image at all? ────────────────────────────────
@@ -308,21 +308,21 @@ jobs:
         run: |
           set -uo pipefail
           if gh api -X PATCH \
-              /orgs/byte5ai/packages/container/omadia-dev-platform-runner \
+              /orgs/byte5ai/packages/container/idaria-dev-platform-runner \
               -f visibility=public; then
             echo "package is public"
           else
             {
               echo "### ⚠️ package visibility"
               echo
-              echo "Could not set \`omadia-dev-platform-runner\` to public with the workflow token."
+              echo "Could not set \`idaria-dev-platform-runner\` to public with the workflow token."
               echo "An org owner can flip it once, by hand:"
               echo
               echo '```'
-              echo "gh api -X PATCH /orgs/byte5ai/packages/container/omadia-dev-platform-runner -f visibility=public"
+              echo "gh api -X PATCH /orgs/byte5ai/packages/container/idaria-dev-platform-runner -f visibility=public"
               echo '```'
               echo
-              echo "or: Organization → Packages → omadia-dev-platform-runner → Package settings → Change visibility."
+              echo "or: Organization → Packages → idaria-dev-platform-runner → Package settings → Change visibility."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -391,7 +391,7 @@ jobs:
           # a NON-MAIN branch signs `@refs/heads/<branch>`, which this job — and
           # every daemon — will refuse. That is the trade the narrowing makes:
           # release from `main` or from a `vX.Y.Z` tag.
-          IDENTITY_RE='^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$'
+          IDENTITY_RE='^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$'
           cosign verify \
             --certificate-identity-regexp "$IDENTITY_RE" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \

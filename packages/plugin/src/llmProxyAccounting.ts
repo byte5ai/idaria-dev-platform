@@ -5,7 +5,7 @@
  * every billable (2xx) response. It is the ONE place per-job LLM spend is metered
  * and capped. Given a call's provider usage it:
  *
- *   1. computes the USD cost with the shared `@omadia/usage-telemetry`
+ *   1. computes the USD cost with the shared `@idaria/usage-telemetry`
  *      `computeCostUsd` (no re-invented cost math);
  *   2. runs ONE atomic accumulate-and-readback (`store.accumulateJobUsage`) that
  *      bumps the per-job counters and returns the NEW position together with the
@@ -93,9 +93,9 @@ export interface LlmProxyAccountingDeps {
   /** Cost-budget default when neither the job nor its repo sets one
    *  (`DEV_JOB_DEFAULT_BUDGET_USD`, spec §5). */
   defaultBudgetCostUsd: number;
-  /** Ledger writer. Defaults to the shared `@omadia/usage-telemetry` recorder. */
+  /** Ledger writer. Defaults to the shared `@idaria/usage-telemetry` recorder. */
   recordUsage?: (record: LlmProxyUsageRecord) => void;
-  /** Cost function seam. Defaults to `@omadia/usage-telemetry`'s `computeCostUsd`. */
+  /** Cost function seam. Defaults to `@idaria/usage-telemetry`'s `computeCostUsd`. */
   computeCostUsd?: (model: string, usage: UsageTokens) => number;
   /** Optional `max_tokens` clamp ceiling surfaced to the proxy (bounds overshoot). */
   maxOutputTokens?: number;

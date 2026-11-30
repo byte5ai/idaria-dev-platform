@@ -21,7 +21,7 @@ import {
 
 const JOB_ID = '11111111-1111-4111-8111-111111111111';
 const DIGEST = 'sha256:1111111111111111111111111111111111111111111111111111111111111111';
-const IMAGE = `ghcr.io/byte5ai/omadia-dev-platform-runner@${DIGEST}`;
+const IMAGE = `ghcr.io/byte5ai/idaria-dev-platform-runner@${DIGEST}`;
 const LEASE = '2026-07-10T12:00:00.000Z';
 
 /** @returns {import('../src/policyClient.mjs').DerivedJobPolicy} */
@@ -37,7 +37,7 @@ function build(overrides = {}) {
     leaseExpiresAt: LEASE,
     networkName: jobNetworkName(JOB_ID),
     volumeName: jobVolumeName(JOB_ID),
-    createdBy: 'omadia-middleware',
+    createdBy: 'idaria-middleware',
     limits: resolveClampLimits({}),
     ...overrides,
   });
@@ -65,22 +65,22 @@ describe('buildContainerCreateOptions — REQUIRED clamp fields present', () => 
   });
   it('never restarts', () => assert.deepEqual(hc.RestartPolicy, { Name: 'no' }));
   it('attaches ONLY to the per-job bridge, never host/default', () => {
-    assert.equal(hc.NetworkMode, `omadia-job-${JOB_ID}`);
+    assert.equal(hc.NetworkMode, `idaria-job-${JOB_ID}`);
     assert.notEqual(hc.NetworkMode, 'host');
     assert.notEqual(hc.NetworkMode, 'bridge');
     assert.notEqual(hc.NetworkMode, 'default');
   });
   it('mounts ONLY the per-job workspace volume, no host path', () => {
-    assert.deepEqual(hc.Binds, [`omadia-job-${JOB_ID}:/workspace`]);
+    assert.deepEqual(hc.Binds, [`idaria-job-${JOB_ID}:/workspace`]);
   });
   it('gives /tmp a sized tmpfs WITHOUT noexec (npm needs exec in tmp)', () => {
     assert.equal(hc.Tmpfs?.['/tmp'], 'rw,size=512m');
     assert.ok(!/noexec/.test(hc.Tmpfs?.['/tmp'] ?? ''), 'noexec must NOT be set on /tmp');
   });
   it('labels the job for the reaper (jobId, createdBy, leaseExpiresAt)', () => {
-    assert.equal(o.Labels?.['ai.omadia.dev.jobId'], JOB_ID);
-    assert.equal(o.Labels?.['ai.omadia.dev.createdBy'], 'omadia-middleware');
-    assert.equal(o.Labels?.['ai.omadia.dev.leaseExpiresAt'], LEASE);
+    assert.equal(o.Labels?.['ai.idaria.dev.jobId'], JOB_ID);
+    assert.equal(o.Labels?.['ai.idaria.dev.createdBy'], 'idaria-middleware');
+    assert.equal(o.Labels?.['ai.idaria.dev.leaseExpiresAt'], LEASE);
   });
 });
 
@@ -150,8 +150,8 @@ describe('buildContainerCreateOptions — FORBIDDEN options are absent by constr
 
 describe('buildContainerCreateOptions — env passes through as the already-clamped policy env', () => {
   it('serialises policy env to sorted KEY=VALUE, injecting nothing and dropping nothing', () => {
-    const o = build({ policy: policy({ env: { OMADIA_JOB_ID: JOB_ID, HTTP_PROXY: 'http://p:3128', FOO: 'bar' } }) });
-    assert.deepEqual(o.Env, ['FOO=bar', 'HTTP_PROXY=http://p:3128', `OMADIA_JOB_ID=${JOB_ID}`]);
+    const o = build({ policy: policy({ env: { IDARIA_JOB_ID: JOB_ID, HTTP_PROXY: 'http://p:3128', FOO: 'bar' } }) });
+    assert.deepEqual(o.Env, ['FOO=bar', 'HTTP_PROXY=http://p:3128', `IDARIA_JOB_ID=${JOB_ID}`]);
   });
 
   it('an empty policy env yields an empty Env array', () => {
@@ -162,7 +162,7 @@ describe('buildContainerCreateOptions — env passes through as the already-clam
 describe('buildContainerCreateOptions — a forbidden image fails with spec_rejected, never launches', () => {
   it('rejects a floating tag (no digest) with a spec_rejected-shaped error', () => {
     assert.throws(
-      () => build({ policy: policy({ image: 'ghcr.io/byte5ai/omadia-dev-platform-runner:latest' }) }),
+      () => build({ policy: policy({ image: 'ghcr.io/byte5ai/idaria-dev-platform-runner:latest' }) }),
       (err) => {
         assert.ok(err instanceof SpecRejectedError);
         assert.equal(err.code, 'daemon.spec_rejected');
@@ -184,7 +184,7 @@ describe('buildContainerCreateOptions — a forbidden image fails with spec_reje
 // `DEV_RUNNER_REQUIRE_DIGEST=0` local escape hatch a NO-OP: the policy client was
 // told to allow a floating tag and the clamp refused it anyway, one gate later.
 describe('buildContainerCreateOptions — the DEV_RUNNER_REQUIRE_DIGEST posture', () => {
-  const FLOATING = 'omadia-dev-runner:latest';
+  const FLOATING = 'idaria-dev-runner:latest';
 
   it('fails CLOSED — an omitted posture refuses a floating tag (prod default)', () => {
     assert.throws(
@@ -262,8 +262,8 @@ describe('parseSizeBytes / naming / imageDigestOf helpers', () => {
   });
 
   it('names the per-job network and volume from the UUID', () => {
-    assert.equal(jobNetworkName(JOB_ID), `omadia-job-${JOB_ID}`);
-    assert.equal(jobVolumeName(JOB_ID), `omadia-job-${JOB_ID}`);
+    assert.equal(jobNetworkName(JOB_ID), `idaria-job-${JOB_ID}`);
+    assert.equal(jobVolumeName(JOB_ID), `idaria-job-${JOB_ID}`);
   });
 
   it('extracts a digest, and returns undefined for a floating tag', () => {

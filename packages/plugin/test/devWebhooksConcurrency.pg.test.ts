@@ -40,7 +40,7 @@ const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
 const MARK = 'pg-webhook-concurrency';
 const SECRET = 'whsec_concurrency_test_secret';
 // #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `OMADIA_CORE_DIR` names. The helper owns that lookup.
+// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 function sign(body: string): string {
@@ -50,7 +50,7 @@ function sign(body: string): string {
 function issuesBody(fullName: string, issueNumber: number, sender = 'alice'): string {
   return JSON.stringify({
     action: 'labeled',
-    label: { name: 'omadia-dev' },
+    label: { name: 'idaria-dev' },
     issue: { number: issueNumber, title: 'Fix the thing', body: 'It is broken' },
     repository: { full_name: fullName },
     sender: { login: sender },

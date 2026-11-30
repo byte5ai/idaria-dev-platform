@@ -6,7 +6,7 @@ schema_version: "1"
 #
 # WHAT THE HUB KEEPS, AND WHAT IT THROWS AWAY
 # -------------------------------------------
-# `omadia-hub/lib/manifest.ts` does not store this file. It PROJECTS it into a
+# `idaria-hub/lib/manifest.ts` does not store this file. It PROJECTS it into a
 # fixed index shape (`parsePublish`, :113-231) and everything it does not name
 # is gone the moment the ZIP is published. What survives:
 #
@@ -49,16 +49,16 @@ schema_version: "1"
 # ---------------------------------------------------------------------------
 
 identity:
-  id: "@omadia/dev-platform"
+  id: "@idaria/dev-platform"
   name: "Dev Platform"
   kind: "system-module"
-  version: "0.4.0"
+  version: "0.5.0"
   domain: "dev-platform"
-  description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives an LLM through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own operator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system module: its model access goes through the kernel's model gateway (operatorJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from omadia core into its own installable plugin (epic byte5ai/omadia#470)."
+  description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives an LLM through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own operator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system module: its model access goes through the kernel's model gateway (operatorJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from idaria core into its own installable plugin (epic byte5ai/idaria#470)."
   authors:
     - name: "byte5 GmbH"
-      email: "info@omadia.ai"
-      url: "https://omadia.ai"
+      email: "info@idaria.ai"
+      url: "https://idaria.ai"
   license: "MIT"
   # The hub's storefront facets by `kind`, and its category selector is built
   # from the union of every published plugin's `categories` — so a term here is
@@ -71,7 +71,9 @@ identity:
     - "github"
 
 compat:
-  # `>=1.78.0` names @omadia/plugin-api 1.78.0 (byte5ai/omadia#2140, spec 2042
+  # `>=1.114.0` names @idaria/plugin-api 1.114.0, the first kernel under the
+  # idaria name: a plugin built against `@idaria/*` ids does not load on an
+  # older kernel, which still exposes the previous ids. It contains 1.78.0 (byte5ai/idaria#2140, spec 2042
   # S3a): the kernel that knows the `system-module` kind and publishes the
   # model gateway (`operatorJobs@1`, `modelPassthrough@1`) this plugin's LLM
   # proxy forwards through. An older kernel does not load the kind, and it has
@@ -79,12 +81,12 @@ compat:
   #
   # Everything the earlier floor (1.5.0) named — public paths, route auth
   # modes, `permissions.sql` with its handoff, `optional_requires` +
-  # `getOptional`, `ctx.sql.seedLedger` — is contained in 1.78.0.
+  # `getOptional`, `ctx.sql.seedLedger` — is contained in 1.78.0 and so in 1.114.0.
   #
   # NOTE, so nobody mistakes this for a gate: core does not semver-compare it at
   # install. It is a declaration to the operator, so it must be honest rather
   # than permissive.
-  core: ">=1.78.0 <2.0"
+  core: ">=1.114.0 <2.0"
   node: ">=20"
 
 lifecycle:
@@ -159,18 +161,18 @@ permissions:
   # Epic #470 C7 / G4 — the plugin owns tables and runs its own migrations.
   #
   # The ledger name must sit inside the kernel-owned `plg_` namespace, as
-  # `plg_<sanitized-plugin-id>_<suffix>`: `@omadia/dev-platform` folds to
-  # `omadia_dev_platform`, so this plugin may only claim
-  # `plg_omadia_dev_platform_*`. Two rules in one name — no core table can ever
+  # `plg_<sanitized-plugin-id>_<suffix>`: `@idaria/dev-platform` folds to
+  # `idaria_dev_platform`, so this plugin may only claim
+  # `plg_idaria_dev_platform_*`. Two rules in one name — no core table can ever
   # live under `plg_`, and no plugin can nominate another plugin's ledger and
   # forge its migration history. The prefix is necessary but not sufficient
   # (`acme_tool` and `acme_tool_extra` share a prefix); exclusive ownership is
   # enforced by `UNIQUE (ledger)` in `plugin_sql_grants`.
   sql:
     migrations: "migrations"
-    ledger: "plg_omadia_dev_platform_migrations"
+    ledger: "plg_idaria_dev_platform_migrations"
 
-    # Epic #470 C15 (core issue byte5ai/omadia#814) — the ledger handoff, named
+    # Epic #470 C15 (core issue byte5ai/idaria#814) — the ledger handoff, named
     # here so the KERNEL performs it, before it runs `migrations:` above.
     #
     # C11 gave this plugin `ctx.sql.seedLedger` and documented it as "call this
@@ -247,7 +249,7 @@ setup:
 
       ### Before you install
 
-      **omadia core with plugin-api 1.78.0 or newer.** This is a *system
+      **idaria core with plugin-api 1.114.0 or newer.** This is a *system
       module*: its model access goes through the kernel's model gateway
       (`operatorJobs@1` + `modelPassthrough@1`), and it holds no model-provider
       key. An older core does not load the kind and has no gateway.
@@ -280,7 +282,7 @@ setup:
 
       **1. The SQL permission (`permissions.sql`).** The plugin owns nine tables
       and migrates them itself into its own ledger,
-      `plg_omadia_dev_platform_migrations`. It cannot read or write omadia's
+      `plg_idaria_dev_platform_migrations`. It cannot read or write idaria's
       tables or another plugin's. The ledger name comes from this manifest and
       the granting identity from your session — neither can be supplied by a
       request.
@@ -310,8 +312,8 @@ setup:
       For automation, one route carries both, behind operator auth:
 
       ```
-      GET  /api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants
-      PUT  /api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants
+      GET  /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants
+      PUT  /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants
            { "sql": true,
              "public_paths": ["/api/v1/dev-runner",
                               "/api/webhooks/github",
@@ -322,7 +324,7 @@ setup:
       COMPLETE set, so omitting a prefix revokes it. The older
       `…/public-paths` route still works unchanged.
 
-      > **On a core older than byte5ai/omadia#824** none of the above exists:
+      > **On a core older than byte5ai/idaria#824** none of the above exists:
       > `GET …/grants` answers 404, the SQL grant is a hand-written row in
       > `plugin_sql_grants` followed by a middleware restart, and only the
       > `…/public-paths` route is available. The plugin's OPERATOR-GUIDE
@@ -395,7 +397,7 @@ setup:
       your real database BEFORE installing. Dry run is the default:
 
       ```
-      cd <omadia>/middleware && npm run build
+      cd <idaria>/middleware && npm run build
       DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs \
         --plan <zip>/handoff-plan.json
       ```
@@ -428,7 +430,7 @@ setup:
 
       ### Vor der Installation
 
-      **omadia Core mit plugin-api 1.78.0 oder neuer.** Das Plugin ist ein
+      **idaria Core mit plugin-api 1.114.0 oder neuer.** Das Plugin ist ein
       *Systemmodul*: Sein Modellzugang läuft über das Modell-Gateway des Kernels
       (`operatorJobs@1` + `modelPassthrough@1`), und es hält keinen Key eines
       Modell-Providers. Älterer Core lädt die Art nicht und hat kein Gateway.
@@ -464,7 +466,7 @@ setup:
 
       **1. Die SQL-Berechtigung (`permissions.sql`).** Das Plugin besitzt neun
       Tabellen und migriert sie selbst in sein eigenes Ledger
-      `plg_omadia_dev_platform_migrations`. Auf Tabellen von omadia oder anderen
+      `plg_idaria_dev_platform_migrations`. Auf Tabellen von idaria oder anderen
       Plugins hat es keinen Zugriff. Der Ledger-Name stammt aus diesem Manifest,
       die zustimmende Identität aus deiner Session — beides kann kein Request
       vorgeben.
@@ -496,8 +498,8 @@ setup:
       Für Automatisierung trägt eine Route beides, hinter Operator-Auth:
 
       ```
-      GET  /api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants
-      PUT  /api/v1/admin/runtime/installed/@omadia%2Fdev-platform/grants
+      GET  /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants
+      PUT  /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants
            { "sql": true,
              "public_paths": ["/api/v1/dev-runner",
                               "/api/webhooks/github",
@@ -509,7 +511,7 @@ setup:
       Präfix wird entzogen. Die alte Route `…/public-paths` funktioniert
       unverändert weiter.
 
-      > **Auf einem Core älter als byte5ai/omadia#824** existiert nichts davon:
+      > **Auf einem Core älter als byte5ai/idaria#824** existiert nichts davon:
       > `GET …/grants` antwortet mit 404, die SQL-Freigabe ist eine von Hand
       > eingetragene Zeile in `plugin_sql_grants` plus Neustart der Middleware,
       > und verfügbar ist nur die Route `…/public-paths`. Anhang A im
@@ -585,7 +587,7 @@ setup:
       gegen deine echte Datenbank sehen kannst. Dry-Run ist die Voreinstellung:
 
       ```
-      cd <omadia>/middleware && npm run build
+      cd <idaria>/middleware && npm run build
       DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs \
         --plan <zip>/handoff-plan.json
       ```
@@ -612,7 +614,7 @@ setup:
       vollständige Liste und die Rotation stehen in `docs/SECRETS.md`.
 
   # `label` and `help` are `{ <locale>: text }` maps. Core normalises both
-  # through `manifestLocalized.normalizeLocalized` (OM-17 / byte5ai/omadia#602)
+  # through `manifestLocalized.normalizeLocalized` (OM-17 / byte5ai/idaria#602)
   # and the catalog projection and the install wizard share that one function,
   # so the store view and the form can never disagree about what a field says.
   # A bare string is still tolerated and read as English — the map is the
@@ -637,7 +639,7 @@ setup:
       help:
         en: "Identity on commits the platform pushes, as `Name <email>`. This is what shows up in your repository history and in blame — pick something that is obviously a bot."
         de: "Identität für Commits, die die Plattform pusht, im Format `Name <email>`. Das steht später in der Repo-History und in `git blame` — nimm etwas, das erkennbar ein Bot ist."
-      default: "omadia dev platform <dev-platform@omadia.ai>"
+      default: "idaria dev platform <dev-platform@idaria.ai>"
       required: false
 
     # --- concurrency + time bounds -----------------------------------------

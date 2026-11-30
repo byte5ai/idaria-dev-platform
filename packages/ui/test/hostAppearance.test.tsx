@@ -1,5 +1,5 @@
 /**
- * Live appearance from the host page (byte5ai/omadia#1480).
+ * Live appearance from the host page (byte5ai/idaria#1480).
  *
  * Every theme, palette or language switch in the shell used to reload this
  * document, losing the operator's open screen. Core now keeps the frame for a

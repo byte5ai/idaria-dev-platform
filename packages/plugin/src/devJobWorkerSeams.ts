@@ -104,7 +104,7 @@ export async function prepareProvision(
 }
 
 /**
- * The authoritative `omadia/job-<id8>-<slug>` branch pinned before provision.
+ * The authoritative `idaria/job-<id8>-<slug>` branch pinned before provision.
  * `id8` is the leading 8 alphanumerics of the job id; the slug (issue number,
  * when the job came from a tracker ticket) is sanitized to the job-branch
  * charset so `assertJobBranch` in githubForgeClient.ts always accepts it.
@@ -118,5 +118,5 @@ export function jobBranchName(job: DevJob): string {
     .replace(/[^A-Za-z0-9._-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  return slug ? `omadia/job-${id8}-${slug}` : `omadia/job-${id8}`;
+  return slug ? `idaria/job-${id8}-${slug}` : `idaria/job-${id8}`;
 }

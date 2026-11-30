@@ -4,7 +4,7 @@ The dev platform runs agent-written code. The image that code runs inside is the
 single most security-relevant artifact this project ships, so it is signed at
 release and verified before any job starts.
 
-- **Image:** `ghcr.io/byte5ai/omadia-dev-platform-runner`
+- **Image:** `ghcr.io/byte5ai/idaria-dev-platform-runner`
 - **Published by:** [`.github/workflows/release-runner-image.yml`](../.github/workflows/release-runner-image.yml), automatically
 - **Verified by:** [`sidecars/dev-runner-daemon/src/imageVerify.mjs`](../sidecars/dev-runner-daemon/src/imageVerify.mjs), at daemon boot
 
@@ -32,14 +32,14 @@ nothing about what `:latest` points at tomorrow.
 ## The certificate identity (epic #470, decision D5)
 
 **A keyless certificate identity is `repo + workflow + ref`.** The runner image
-used to be published by omadia core and is published by this repository now, so
+used to be published by idaria core and is published by this repository now, so
 the identity on a newly signed image is a different string than the one deployed
 daemons pinned before 0.3.2:
 
 | | Certificate identity |
 |---|---|
-| **Retired** | `https://github.com/byte5ai/omadia/.github/workflows/publish-images.yml@refs/tags/vX.Y.Z` |
-| **Current** | `https://github.com/byte5ai/omadia-dev-platform/.github/workflows/release-runner-image.yml@refs/(heads/main\|tags/vX.Y.Z)` |
+| **Retired** | `https://github.com/byte5ai/idaria/.github/workflows/publish-images.yml@refs/tags/vX.Y.Z` |
+| **Current** | `https://github.com/byte5ai/idaria-dev-platform/.github/workflows/release-runner-image.yml@refs/(heads/main\|tags/vX.Y.Z)` |
 
 `verifyRunnerImage` did an **exact** `--certificate-identity` match. Publishing
 the first image from this repository without changing anything else would have
@@ -53,7 +53,7 @@ alternative and the automatic widening of a core pin are gone.
 ### The default regexp
 
 ```
-^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
+^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
 ```
 
 Defined once, as `DEFAULT_IDENTITY_REGEXP` in `imageVerify.mjs`, and pinned from
@@ -99,14 +99,14 @@ Between 0.3.2 and 0.3.3 a pin on either signer was widened for you and the daemo
 said so, loudly, once per boot. From 0.3.4 it is not. A daemon configured with
 
 ```
-DEV_IMAGE_COSIGN_IDENTITY=https://github.com/byte5ai/omadia/.github/workflows/publish-images.yml@refs/tags/vX.Y.Z
+DEV_IMAGE_COSIGN_IDENTITY=https://github.com/byte5ai/idaria/.github/workflows/publish-images.yml@refs/tags/vX.Y.Z
 ```
 
 will **refuse to start** on an image published from this repository, with an
 `ImageVerificationError` naming the image. The fix is one variable:
 
 ```
-DEV_IMAGE_COSIGN_IDENTITY_REGEXP='^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$'
+DEV_IMAGE_COSIGN_IDENTITY_REGEXP='^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$'
 DEV_IMAGE_COSIGN_ISSUER=https://token.actions.githubusercontent.com
 ```
 
@@ -128,15 +128,15 @@ unchanged.
 
 ```bash
 cosign verify \
-  --certificate-identity-regexp '^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$' \
+  --certificate-identity-regexp '^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:<digest>
+  ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:<digest>
 
 # The SPDX SBOM attestation over the same digest:
 cosign verify-attestation --type spdxjson \
   --certificate-identity-regexp '…' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:<digest>
+  ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:<digest>
 ```
 
 ---
@@ -177,8 +177,8 @@ itself, and therefore implies a workspace checkout where
 
 ## GHCR access — why the package is named after this repository
 
-The image used to be `ghcr.io/byte5ai/omadia-dev-runner`, a package **created by
-and owned by `byte5ai/omadia`**. GitHub scopes a container package to its
+The image used to be `ghcr.io/byte5ai/idaria-dev-runner`, a package **created by
+and owned by `byte5ai/idaria`**. GitHub scopes a container package to its
 creating repository, so a `packages: write` token in *this* repository was
 **necessary but not sufficient**: the package's own admin settings also had to
 grant this repository the `write` role (Package settings → Manage Actions access
@@ -188,7 +188,7 @@ the permission gap would not become permanently red CI.
 
 That traded a build nobody could run for a permission nobody would grant.
 
-`omadia-dev-platform-runner` did not exist, and GitHub creates a container
+`idaria-dev-platform-runner` did not exist, and GitHub creates a container
 package for the repository that first pushes it, with that repository already
 holding write access. **The name makes the permission true by construction**, so
 the build can be automatic — which was the requirement all along. No org-level
@@ -198,7 +198,7 @@ One thing is still not automatic: a brand-new GHCR package is **private**
 regardless of the repository's visibility. The publish job attempts
 
 ```bash
-gh api -X PATCH /orgs/byte5ai/packages/container/omadia-dev-platform-runner -f visibility=public
+gh api -X PATCH /orgs/byte5ai/packages/container/idaria-dev-platform-runner -f visibility=public
 ```
 
 with the workflow token, which is very likely not enough (org package visibility

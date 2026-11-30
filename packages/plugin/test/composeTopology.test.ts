@@ -26,9 +26,9 @@ import { parse } from 'yaml';
  * P4 note — WHERE THE TWO FILES LIVE NOW.
  *
  * The overlay moved into this repository with the sidecars it builds; the BASE
- * `docker-compose.yaml` is still omadia core's and always will be. So the
+ * `docker-compose.yaml` is still idaria core's and always will be. So the
  * overlay is resolved from this repo's root and the base from a core checkout
- * named by `OMADIA_CORE_DIR` — the same variable `_helpers/coreSchema.ts`
+ * named by `IDARIA_CORE_DIR` — the same variable `_helpers/coreSchema.ts`
  * already uses to find core's migrations, and the one CI sets.
  *
  * Without a core checkout the base-file assertions SKIP, loudly and by name,
@@ -44,9 +44,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  *  lands in the wrong place. Same anchor `_helpers/coreSchema.ts` documents. */
 const REPO_ROOT = resolve(process.cwd(), '..', '..');
 
-/** An omadia core checkout, or null. */
+/** An idaria core checkout, or null. */
 const CORE_DIR = (() => {
-  const raw = process.env['OMADIA_CORE_DIR']?.trim();
+  const raw = process.env['IDARIA_CORE_DIR']?.trim();
   if (!raw) return null;
   const dir = resolve(process.cwd(), raw);
   return existsSync(resolve(dir, 'docker-compose.yaml')) ? dir : null;
@@ -54,8 +54,8 @@ const CORE_DIR = (() => {
 
 if (!CORE_DIR) {
   console.warn(
-    '[composeTopology] OMADIA_CORE_DIR is unset or has no docker-compose.yaml — the assertions that ' +
-      'span BOTH compose files are SKIPPED. Set it to an omadia core checkout to run them in full.',
+    '[composeTopology] IDARIA_CORE_DIR is unset or has no docker-compose.yaml — the assertions that ' +
+      'span BOTH compose files are SKIPPED. Set it to an idaria core checkout to run them in full.',
   );
 }
 
@@ -176,7 +176,7 @@ describe('dev-platform compose overlay — the middleware never holds a docker s
 });
 
 describe('dev-platform compose overlay — exactly one privileged service, and it is caged', () => {
-  it('marks only dev-dind privileged, across both files', { skip: base ? false : 'OMADIA_CORE_DIR unset — base compose unavailable' }, () => {
+  it('marks only dev-dind privileged, across both files', { skip: base ? false : 'IDARIA_CORE_DIR unset — base compose unavailable' }, () => {
     const privileged: string[] = [];
     for (const [, compose] of ALL_FILES) {
       for (const [name, svc] of Object.entries(compose.services)) {
@@ -198,7 +198,7 @@ describe('dev-platform compose overlay — exactly one privileged service, and i
   it('puts dind on internal-only networks and nowhere else', () => {
     const nets = networkNames(overlay.services['dev-dind']);
     assert.deepEqual(nets.sort(), ['dev-egress', 'dev-engine']);
-    assert.ok(!nets.includes('omadia'), 'a privileged container must not sit on the app bridge');
+    assert.ok(!nets.includes('idaria'), 'a privileged container must not sit on the app bridge');
     for (const n of nets) {
       assert.equal(overlay.networks?.[n]?.internal, true, `network '${n}' must be internal`);
     }
@@ -212,9 +212,9 @@ describe('dev-platform compose overlay — exactly one privileged service, and i
 });
 
 describe('dev-platform compose overlay — the daemon is unreachable from the app bridge', () => {
-  it('keeps the daemon off the omadia network', () => {
+  it('keeps the daemon off the idaria network', () => {
     const nets = networkNames(overlay.services['dev-runner-daemon']);
-    assert.ok(!nets.includes('omadia'), 'nothing on the app bridge may reach the daemon control API');
+    assert.ok(!nets.includes('idaria'), 'nothing on the app bridge may reach the daemon control API');
     assert.deepEqual(nets.sort(), ['dev-control', 'dev-engine']);
   });
 
@@ -361,7 +361,7 @@ describe('dev-platform compose overlay — the middleware can actually derive a 
     // job's network -- exactly where every real job died after the
     // runner-image/digest/token gates were fixed. The proxy's own egress policy
     // already allows this host+port through (egressPolicy.mjs's `allowInternal`
-    // match against OMADIA_INTERNAL_API_URL), so there is no reason to bypass it.
+    // match against IDARIA_INTERNAL_API_URL), so there is no reason to bypass it.
     const noProxy = overlay.services['dev-runner-daemon']?.environment?.['DEV_RUNNER_NO_PROXY'] ?? '';
     const entries = noProxy.split(',').map((s) => s.trim());
     assert.ok(!entries.includes('middleware'), 'middleware must route THROUGH the proxy, never around it');
@@ -386,12 +386,12 @@ describe('dev-platform compose overlay — the egress proxy can actually reach t
     );
   });
 
-  it('does not reach that network by sharing `omadia` with the app services', () => {
+  it('does not reach that network by sharing `idaria` with the app services', () => {
     // Sharing the app's own bridge would make the proxy reachable from (and
     // able to reach) middleware/web-ui laterally -- exactly what a separate
     // egress plane exists to avoid. Its external route must be a network
     // dedicated to it alone.
     const proxyNetNames = networkNames(overlay.services['dev-egress-proxy']);
-    assert.ok(!proxyNetNames.includes('omadia'), 'the proxy must not join the app network for its egress route');
+    assert.ok(!proxyNetNames.includes('idaria'), 'the proxy must not join the app network for its egress route');
   });
 });

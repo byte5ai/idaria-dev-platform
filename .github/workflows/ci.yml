@@ -6,21 +6,21 @@ on:
   workflow_dispatch:
     inputs:
       core_ref:
-        description: 'byte5ai/omadia ref to build @omadia/plugin-api from'
+        description: 'byte5ai/idaria ref to build @idaria/plugin-api from'
         required: false
         default: 'main'
 
 permissions:
   contents: read
 
-# The `file:../odoo-bot/middleware/packages/plugin-api` dependency needs omadia
+# The `file:../odoo-bot/middleware/packages/plugin-api` dependency needs idaria
 # core NEXT TO this repo. actions/checkout can only write inside the workspace,
 # so BOTH repos are checked out into subdirectories of it and every step that
 # touches this repo sets `working-directory`. Checking this repo out at the
 # workspace root instead would put `../odoo-bot` outside the workspace, where
 # checkout cannot place it.
 #
-# OMADIA_CORE_REF pins which core ref supplies `@omadia/plugin-api`. It is
+# IDARIA_CORE_REF pins which core ref supplies `@idaria/plugin-api`. It is
 # `main`, and `test/coreApiSurface.test.ts` is what keeps that honest: this
 # package imports exactly two type names from core's contract package, both on
 # `main` since long before epic #470, and the plugin context is declared
@@ -31,9 +31,9 @@ permissions:
 # Override it to build against a contract branch:
 #   gh workflow run ci.yml -f core_ref=feat/470-c6-session-auth-raw-body
 env:
-  SELF: omadia-dev-platform
+  SELF: idaria-dev-platform
   CORE: odoo-bot
-  OMADIA_CORE_REF: ${{ inputs.core_ref || 'main' }}
+  IDARIA_CORE_REF: ${{ inputs.core_ref || 'main' }}
 
 jobs:
   build:
@@ -61,19 +61,19 @@ jobs:
           --health-retries 10
 
     steps:
-      - name: Checkout omadia-dev-platform
+      - name: Checkout idaria-dev-platform
         uses: actions/checkout@v4
         with:
-          path: omadia-dev-platform
+          path: idaria-dev-platform
 
-      # byte5ai/omadia is public, so the default GITHUB_TOKEN can read it.
+      # byte5ai/idaria is public, so the default GITHUB_TOKEN can read it.
       # Only plugin-api is ever built from this checkout — the rest of core is
       # not installed, not built and not tested here.
-      - name: Checkout omadia core (sibling — provides @omadia/plugin-api)
+      - name: Checkout idaria core (sibling — provides @idaria/plugin-api)
         uses: actions/checkout@v4
         with:
-          repository: byte5ai/omadia
-          ref: ${{ env.OMADIA_CORE_REF }}
+          repository: byte5ai/idaria
+          ref: ${{ env.IDARIA_CORE_REF }}
           path: odoo-bot
 
       - uses: actions/setup-node@v4
@@ -107,7 +107,7 @@ jobs:
       #     "Cannot read properties of null (reading 'edgesOut')" — before a
       #     single byte of typescript is installed. Nothing here needs peer
       #     resolution (two leaf packages), so skipping it is the whole fix.
-      - name: Build @omadia/plugin-api from the sibling checkout
+      - name: Build @idaria/plugin-api from the sibling checkout
         working-directory: odoo-bot/middleware
         run: |
           npm install --ignore-scripts --no-save --no-package-lock --no-workspaces \
@@ -125,22 +125,22 @@ jobs:
       # and the run dies in seconds instead of after the build. `npm run package`
       # gates on the same assertion for the local path.
       - name: Assert package-lock.json matches every workspace member
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         run: node scripts/check-lock-sync.mjs
 
       - name: Install
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         run: npm ci
 
       - name: Typecheck
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         run: npm run typecheck
 
       - name: Build
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         run: npm run build
 
-      # OMADIA_CORE_DIR points the test bootstrap at the sibling checkout for
+      # IDARIA_CORE_DIR points the test bootstrap at the sibling checkout for
       # core's base migrations 0001-0021: this plugin's tables reference them,
       # so a bare database cannot run its schema at all. The plugin's own nine
       # are then applied from the SHIPPED `.js` artifacts, so the pg suites
@@ -150,19 +150,19 @@ jobs:
       # several suites drive a real DevJobWorker claim loop and, run in
       # parallel against one database, claim each other's jobs.
       - name: Test
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         env:
           GRAPH_PG_TEST_URL: postgres://test:test@127.0.0.1:55438/test
-          OMADIA_CORE_DIR: ${{ github.workspace }}/odoo-bot
+          IDARIA_CORE_DIR: ${{ github.workspace }}/odoo-bot
         run: npm test
 
       # A green suite with every pg case skipped is not a green suite. Fail the
       # run if the database CI just provisioned was not actually reached.
       - name: Assert the Postgres suites actually ran
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         env:
           GRAPH_PG_TEST_URL: postgres://test:test@127.0.0.1:55438/test
-          OMADIA_CORE_DIR: ${{ github.workspace }}/odoo-bot
+          IDARIA_CORE_DIR: ${{ github.workspace }}/odoo-bot
         run: |
           npm test -- devJobStore.pg 2>&1 | tee /tmp/pg-probe.log
           grep -qE '^# pass [1-9]' /tmp/pg-probe.log
@@ -182,11 +182,11 @@ jobs:
       # A class outside the served sheet does not error at runtime. It renders
       # UNSTYLED, on the operator’s screen, and nowhere else.
       - name: Assert the plugin UI vocabulary
-        working-directory: omadia-dev-platform/packages/ui
+        working-directory: idaria-dev-platform/packages/ui
         run: npm run lint:vocabulary
 
       - name: Package
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         run: npm run package -w packages/plugin
 
       # `ui/` is in build-zip’s REQUIRED_DIRS, so a missing bundle already
@@ -198,7 +198,7 @@ jobs:
       # 64 KiB buffer is how this repo’s sibling shipped a dead release
       # pipeline for months.
       - name: Assert the ZIP ships a bundle and no stylesheet
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         shell: bash
         run: |
           set -euo pipefail
@@ -225,7 +225,7 @@ jobs:
       # must not GAIN things. A staging script grows by accident, and nothing
       # else in this repo would notice.
       - name: Assert the ZIP ships no runner shim and no sidecar
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         shell: bash
         run: |
           set -euo pipefail
@@ -256,7 +256,7 @@ jobs:
       # is nothing staged and it skips by design. Run it here, where the artifact
       # exists, and assert it did not skip.
       - name: Assert the packaged-artifact suite ran against a real stage
-        working-directory: omadia-dev-platform
+        working-directory: idaria-dev-platform
         shell: bash
         run: |
           set -euo pipefail
@@ -270,6 +270,6 @@ jobs:
       - name: Upload plugin ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: omadia-dev-platform-zip
-          path: omadia-dev-platform/packages/plugin/out/*.zip
+          name: idaria-dev-platform-zip
+          path: idaria-dev-platform/packages/plugin/out/*.zip
           if-no-files-found: error

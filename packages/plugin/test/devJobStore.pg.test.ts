@@ -27,7 +27,7 @@ import type { DevRepo } from '../src/types.js';
  */
 const MARK = 'pg-devplatform-test';
 // #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `OMADIA_CORE_DIR` names. The helper owns that lookup.
+// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
@@ -263,7 +263,7 @@ describe('devplatform/DevJobStore (pg)', { skip: !pgAvailable }, () => {
 
     // Once terminal, the SAME valid token resolves to null — so the proxy answers
     // 401 (not 410), denying a stale-token holder a valid/terminal oracle.
-    await store.finishTerminal(TERMINAL_FINISH_BRAND, job.id, 'done', { branch: 'omadia/job-y' });
+    await store.finishTerminal(TERMINAL_FINISH_BRAND, job.id, 'done', { branch: 'idaria/job-y' });
     assert.equal(await store.resolveJobByToken(token), null, 'terminal job → null (no oracle)');
   });
 
@@ -321,7 +321,7 @@ describe('devplatform/DevJobStore (pg)', { skip: !pgAvailable }, () => {
 
     const done = await store.finishTerminal(TERMINAL_FINISH_BRAND, job.id, 'done', {
       prUrl: 'https://example.com/pr/1',
-      branch: 'omadia/job-x',
+      branch: 'idaria/job-x',
     });
     assert.equal(done.transitioned, true, 'the first call performed the flip');
     assert.equal(done.job?.status, 'done');

@@ -41,7 +41,7 @@ export interface MintScopedTokenOptions {
   appId: string;
   privateKey: string;
   installationId: string;
-  /** Repo NAMES (not owner/name), e.g. `["omadia"]`. GitHub scopes to the App owner. */
+  /** Repo NAMES (not owner/name), e.g. `["idaria"]`. GitHub scopes to the App owner. */
   repositories: string[];
   /** e.g. `{ contents: "read" }`. */
   permissions: Record<string, string>;
@@ -58,7 +58,7 @@ function githubHeaders(auth: string): Record<string, string> {
     Authorization: auth,
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'omadia-dev-platform',
+    'User-Agent': 'idaria-dev-platform',
   };
 }
 

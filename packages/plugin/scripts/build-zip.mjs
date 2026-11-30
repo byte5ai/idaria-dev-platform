@@ -8,11 +8,11 @@
  *
  * A repository that cannot build its own release artifact is a repository whose
  * releases keep flowing through a tree nobody edits any more. That is exactly
- * how `@omadia/integration-odoo` ended up published from a commit that lived
+ * how `@idaria/integration-odoo` ended up published from a commit that lived
  * only on a frozen monorepo branch. This repo cuts its own artifact from day
  * one, while the artifact is still empty and the pipeline is cheap to fix.
  *
- * Adapted from `omadia-integration-odoo/scripts/build-zip.mjs`. The differences
+ * Adapted from `idaria-integration-odoo/scripts/build-zip.mjs`. The differences
  * are the workspace layout (this package sits under `packages/plugin`, so the
  * script resolves paths from its own location, not from an assumed CWD) and the
  * `ui/` payload — the compiled operator SPA that `packages/ui` builds into this
@@ -21,14 +21,14 @@
  * ## It does NOT bundle
  *
  * Plain `tsc` output ships as-is. Everything this package will import at
- * runtime is provided by the Omadia host through peers, so bundling would
+ * runtime is provided by the idaria host through peers, so bundling would
  * change dependency resolution for no gain.
  *
  * ## Archive layout: FLAT, on purpose
  *
  * `manifest.yaml`, `package.json` and `dist/` sit at the archive root — no
  * wrapping `<id>-<version>-package/` directory. This matches what the hub has
- * always received from `@omadia/integration-odoo`. The Telegram script nests
+ * always received from `@idaria/integration-odoo`. The Telegram script nests
  * its payload one level deeper; the two shapes are not interchangeable.
  *
  * ## It BUILDS. It does not trust that you did (issue #11)

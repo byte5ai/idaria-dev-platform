@@ -15,7 +15,7 @@
  */
 
 /** Separates the unified diff (before) from the numstat (after). */
-export const NUMSTAT_MARKER = '\n===OMADIA-DEV-RUNNER-NUMSTAT-V1===\n';
+export const NUMSTAT_MARKER = '\n===IDARIA-DEV-RUNNER-NUMSTAT-V1===\n';
 
 /** Compose the upload body: `<binary unified diff><marker><numstat>`. */
 export function bundleDiff(diff: string, numstat: string): string {

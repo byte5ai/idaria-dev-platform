@@ -170,7 +170,7 @@ function withQuery(path: string, query?: URLSearchParams): string {
  * `router.push`/`replace` goes through these: the screens were ported from
  * core's `app/admin/dev-platform/…` pages and kept navigating to
  * `/admin/dev-platform…`, a path this router has never known, so every view
- * but the start view ended in "Unknown route" (byte5ai/omadia#1466).
+ * but the start view ended in "Unknown route" (byte5ai/idaria#1466).
  */
 export const routes = {
   hub: (query?: URLSearchParams): string => withQuery('/', query),

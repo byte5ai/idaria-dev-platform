@@ -32,8 +32,8 @@ function repo(over: Partial<DevRepo> = {}): DevRepo {
     id: 'repo-1',
     forgeKind: 'github',
     owner: 'byte5ai',
-    name: 'omadia',
-    cloneUrl: 'https://github.com/byte5ai/omadia.git',
+    name: 'idaria',
+    cloneUrl: 'https://github.com/byte5ai/idaria.git',
     defaultBranch: 'main',
     credentialKind: 'github_app',
     credentialRef: 'repo/repo-1',
@@ -50,7 +50,7 @@ function repo(over: Partial<DevRepo> = {}): DevRepo {
     bootstrapCommand: null,
     testCommand: null,
     policyOverrides: {},
-    triggerLabel: 'omadia-dev',
+    triggerLabel: 'idaria-dev',
     webhookEnabled: true,
     webhookSenders: ['alice'],
     createdBy: 'user-1',
@@ -71,9 +71,9 @@ interface PayloadParts {
 function issuesBody(over: PayloadParts = {}): string {
   return JSON.stringify({
     action: 'labeled',
-    label: { name: 'omadia-dev' },
+    label: { name: 'idaria-dev' },
     issue: { number: 42, title: 'Fix the thing', body: 'It is broken' },
-    repository: { full_name: 'byte5ai/omadia' },
+    repository: { full_name: 'byte5ai/idaria' },
     sender: { login: 'alice' },
     ...over,
   });
@@ -122,7 +122,7 @@ function fakeDeliveries() {
 
 async function routeHarness(over: Partial<DevWebhooksRouterDeps> = {}) {
   const del = fakeDeliveries();
-  const reposMap = new Map<string, DevRepo>([['byte5ai/omadia', repo()]]);
+  const reposMap = new Map<string, DevRepo>([['byte5ai/idaria', repo()]]);
   const createCalls: CreateTriggerJobInput[] = [];
   const deps: DevWebhooksRouterDeps = {
     listWebhookSecrets: async () => [SECRET],
@@ -198,7 +198,7 @@ describe('devWebhooks route', () => {
       assert.equal(r.json['jobId'], 'job-1');
       assert.equal(h.createCalls.length, 1);
       assert.equal(h.createCalls[0]!.source, 'webhook');
-      assert.equal(h.createCalls[0]!.sourceRef, 'byte5ai/omadia#42');
+      assert.equal(h.createCalls[0]!.sourceRef, 'byte5ai/idaria#42');
       assert.equal(h.createCalls[0]!.createdBy, 'webhook:github');
       assert.equal(h.createCalls[0]!.kind, 'fix_issue');
       assert.equal(h.del.rows.get(delivery)?.outcome, 'job_created');
@@ -271,7 +271,7 @@ describe('devWebhooks route', () => {
 
   it('repo without webhook in allowed_triggers → 202 dropped_repo', async () => {
     const h = await routeHarness();
-    h.reposMap.set('byte5ai/omadia', repo({ allowedTriggers: ['admin'] }));
+    h.reposMap.set('byte5ai/idaria', repo({ allowedTriggers: ['admin'] }));
     try {
       const r = await post(h.base, issuesBody());
       assert.equal(r.status, 202);
@@ -297,7 +297,7 @@ describe('devWebhooks route', () => {
 
   it('empty webhook_senders → refused_sender (webhook off for repo)', async () => {
     const h = await routeHarness();
-    h.reposMap.set('byte5ai/omadia', repo({ webhookSenders: [] }));
+    h.reposMap.set('byte5ai/idaria', repo({ webhookSenders: [] }));
     try {
       const r = await post(h.base, issuesBody());
       assert.equal(r.json['outcome'], 'refused_sender');
@@ -310,7 +310,7 @@ describe('devWebhooks route', () => {
   it('per-repo rate limit exceeded → 202 rate_limited, no job', async () => {
     // FAIL-IF-REVERTED: >5 jobs/repo/hour must be refused without creating a job.
     const h = await routeHarness();
-    h.del.seedJobCreated('byte5ai/omadia', 'bob', 5); // 5 already this hour (repo cap = 5)
+    h.del.seedJobCreated('byte5ai/idaria', 'bob', 5); // 5 already this hour (repo cap = 5)
     try {
       const r = await post(h.base, issuesBody());
       assert.equal(r.status, 202);
@@ -323,7 +323,7 @@ describe('devWebhooks route', () => {
 
   it('per-sender rate limit exceeded → 202 rate_limited', async () => {
     const h = await routeHarness();
-    h.del.seedJobCreated('byte5ai/omadia', 'alice', 2); // sender cap = 2
+    h.del.seedJobCreated('byte5ai/idaria', 'alice', 2); // sender cap = 2
     try {
       const r = await post(h.base, issuesBody());
       assert.equal(r.json['outcome'], 'rate_limited');
@@ -392,7 +392,7 @@ describe('devWebhooks route', () => {
 
   it('per-repo webhook_enabled=false → 202 disabled', async () => {
     const h = await routeHarness();
-    h.reposMap.set('byte5ai/omadia', repo({ webhookEnabled: false }));
+    h.reposMap.set('byte5ai/idaria', repo({ webhookEnabled: false }));
     try {
       const r = await post(h.base, issuesBody());
       assert.equal(r.json['outcome'], 'disabled');
@@ -531,7 +531,7 @@ function svcInput(over: Partial<CreateTriggerJobInput> = {}): CreateTriggerJobIn
     backend: 'docker',
     kind: 'fix_issue',
     brief: 'title\n\nbody',
-    sourceRef: 'byte5ai/omadia#42',
+    sourceRef: 'byte5ai/idaria#42',
     source: 'webhook',
     createdBy: 'webhook:github',
     runnerTokenHash: 'h',

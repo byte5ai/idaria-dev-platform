@@ -15,7 +15,7 @@
  * The host page (`web-ui/app/plugin-ui/[pluginId]/_components/PluginUiFrame.tsx`)
  * passes `?theme=&palette=&locale=` for the first paint. Later changes arrive
  * over postMessage without a reload — see `hostAppearance.ts`
- * (byte5ai/omadia#1480).
+ * (byte5ai/idaria#1480).
  *
  * ## Why this is a module and not an inline <script>
  *

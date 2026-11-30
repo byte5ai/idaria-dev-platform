@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1.7
-# omadia/dev-runner — hardened per-job execution image (epic #470 W1, spec §3).
+# idaria/dev-runner — hardened per-job execution image (epic #470 W1, spec §3).
 #
 # Runs exactly ONE dev job: the runner shim clones a repo read-only over HTTPS,
 # drives the headless Claude CLI, streams events home to the middleware, and
 # uploads a diff. The shim holds NO write credential and moves NO ref — the
 # middleware applies the reviewed diff server-side (W0 v2 §8).
 #
-# The image ships NO credentials and NO omadia secrets. Everything a job needs
+# The image ships NO credentials and NO idaria secrets. Everything a job needs
 # arrives per-job at runtime: the job token via env, and the git token via the
 # credential helper fetched at use time. Nothing durable is baked in.
 #
@@ -77,9 +77,9 @@ RUN apt-get update \
 RUN useradd -u 1000 -m runner || true
 # Compiled shim (tsc multi-file ESM, dist/src/*.js). Entrypoint is index.js,
 # which self-invokes via its import.meta.url main guard.
-COPY --from=shim-builder /build/dist/src /opt/omadia/shim
-LABEL org.opencontainers.image.source="https://github.com/byte5ai/omadia-dev-platform" \
-      ai.omadia.runner.protocol="1"
+COPY --from=shim-builder /build/dist/src /opt/idaria/shim
+LABEL org.opencontainers.image.source="https://github.com/byte5ai/idaria-dev-platform" \
+      ai.idaria.runner.protocol="1"
 # CLI config lands in a writable tmpfs path — the daemon mounts the rootfs
 # read-only, so $HOME is not writable; /tmp is the only writable exec surface.
 ENV CLAUDE_CONFIG_DIR=/tmp/claude-cli
@@ -93,4 +93,4 @@ RUN mkdir -p /workspace && touch /workspace/.keep && chown -R 1000:1000 /workspa
 WORKDIR /workspace
 USER 1000:1000
 # tini reaps the CLI + git; the shim is the single long-lived process per job.
-ENTRYPOINT ["tini", "--", "node", "/opt/omadia/shim/index.js"]
+ENTRYPOINT ["tini", "--", "node", "/opt/idaria/shim/index.js"]

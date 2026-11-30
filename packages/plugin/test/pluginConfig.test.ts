@@ -156,15 +156,15 @@ void describe('deployment facts come from env, not from the install form', () =>
       DEV_RUNNER_IMAGE: 'ghcr.io/byte5ai/dev-runner:1',
       DEV_RUNNER_DAEMON_URL: 'http://daemon:9000',
       DEV_RUNNER_DAEMON_TOKEN: 'tok',
-      DEV_FLY_RUNNER_APP: 'omadia-runners',
-      FLY_APP_NAME: 'omadia-prod',
+      DEV_FLY_RUNNER_APP: 'idaria-runners',
+      FLY_APP_NAME: 'idaria-prod',
     });
     assert.equal(cfg.runnerImage, 'ghcr.io/byte5ai/dev-runner:1');
     assert.equal(cfg.daemonUrl, 'http://daemon:9000');
-    assert.equal(cfg.fly?.runnerApp, 'omadia-runners');
+    assert.equal(cfg.fly?.runnerApp, 'idaria-runners');
     // FLY_APP_NAME's PRESENCE is the on-/off-Fly detector and its VALUE is what
     // the dedicated-app refusal compares against — so it is read, never asked.
-    assert.equal(cfg.fly?.hostAppName, 'omadia-prod');
+    assert.equal(cfg.fly?.hostAppName, 'idaria-prod');
     assert.ok(!SETUP_FIELD_KEYS.includes('fly_app_name' as never));
   });
 

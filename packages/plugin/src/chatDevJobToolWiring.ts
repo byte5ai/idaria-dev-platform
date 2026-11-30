@@ -9,7 +9,7 @@
  * not injected once at registration.
  *
  * The seam is `getCallerUserId()`, which boot binds to
- * `turnContext.current()?.userId` — the Omadia user id of the human driving the
+ * `turnContext.current()?.userId` — the idaria user id of the human driving the
  * active turn (set by the orchestrator at turn start; undefined for
  * system/ad-hoc turns). Every handler builds a fresh {@link ChatDevJobService}
  * bound to THAT caller and delegates. When there is no `userId` (no human turn),
@@ -59,7 +59,7 @@ export interface ChatDevJobToolWiringDeps {
    */
   defaultBackend: RunnerBackendKind;
   /**
-   * Reads the Omadia user id of the human driving the CURRENT turn. Boot binds
+   * Reads the idaria user id of the human driving the CURRENT turn. Boot binds
    * this to `turnContext.current()?.userId`. `undefined` ⇒ no human turn ⇒ the
    * tools refuse (fail closed).
    */

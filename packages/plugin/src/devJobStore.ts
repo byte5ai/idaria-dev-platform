@@ -801,7 +801,7 @@ export class DevJobStore {
    * (`GET /internal/job-policy/:jobId`) — THAT is this backend's actual
    * provision moment, so this reissues the token right there, replacing the
    * unused original hash, and the plaintext rides the policy response's `env`
-   * (the daemon's own `ALLOWED_ENV_KEYS` already special-cases `OMADIA_JOB_TOKEN`
+   * (the daemon's own `ALLOWED_ENV_KEYS` already special-cases `IDARIA_JOB_TOKEN`
    * as policy-supplied — see `policyClient.mjs`). One reissue per policy fetch,
    * which is one per container spawn, so the token a runner receives always
    * matches the runner_token_hash a `verifyRunnerToken` call against it will see.

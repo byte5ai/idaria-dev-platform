@@ -70,13 +70,13 @@ import { parseRequireDigest } from './policyClient.mjs';
  *  reaper reconciles against (spec §7: "the label set is the ground truth the
  *  daemon reconciles against"). Kept here so the engine that WRITES them and the
  *  engine method that READS them back share one source of the strings. */
-export const JOB_ID_LABEL = 'ai.omadia.dev.jobId';
+export const JOB_ID_LABEL = 'ai.idaria.dev.jobId';
 /** The principal that created the resource; the reaper filters on it so one
  *  daemon deployment never reaps another's jobs on a shared engine. */
-export const CREATED_BY_LABEL = 'ai.omadia.dev.createdBy';
+export const CREATED_BY_LABEL = 'ai.idaria.dev.createdBy';
 /** The ISO-8601 lease expiry, stamped on the container so a restarted daemon can
  *  rebuild lease state from labels alone (spec §7 "state rebuilt from labels"). */
-export const LEASE_EXPIRES_LABEL = 'ai.omadia.dev.leaseExpiresAt';
+export const LEASE_EXPIRES_LABEL = 'ai.idaria.dev.leaseExpiresAt';
 
 /**
  * A created job container, as the engine reports it back.
@@ -102,13 +102,13 @@ export const LEASE_EXPIRES_LABEL = 'ai.omadia.dev.leaseExpiresAt';
  * A job container the engine discovered on dind by its label, for boot-time
  * registry rebuild (spec §7: "State rebuilt from container labels on boot").
  * @typedef {object} ManagedContainer
- * @property {string} jobId From the `ai.omadia.dev.jobId` label.
+ * @property {string} jobId From the `ai.idaria.dev.jobId` label.
  * @property {string} containerId The real docker id (containers are unnamed).
  * @property {string} leaseExpiresAt From the lease label; '' when the label is absent.
  * @property {string} imageDigest Best-effort digest of the running image; '' if unknown.
  * @property {boolean} running Docker's State === 'running'. A container that has
  *   exited is stale no matter what its lease label says.
- * @property {boolean} dockerInJob From the `ai.omadia.dev.dockerInJob` label:
+ * @property {boolean} dockerInJob From the `ai.idaria.dev.dockerInJob` label:
  *   whether this job also ran a DinD sidecar that must be torn down with it.
  * @property {number} createdAtMs Docker's `Created` timestamp. The container's
  *   real age — the daemon's absolute lifetime is measured from THIS, not from
@@ -120,7 +120,7 @@ export const LEASE_EXPIRES_LABEL = 'ai.omadia.dev.leaseExpiresAt';
  * A labelled per-job network or volume the engine discovered on dind. The
  * reaper joins these against live jobs to find orphans (spec §7 daemon restart).
  * @typedef {object} ManagedResource
- * @property {string} jobId From the `ai.omadia.dev.jobId` label.
+ * @property {string} jobId From the `ai.idaria.dev.jobId` label.
  * @property {string} id The network id or volume name (docker remove accepts either).
  */
 
@@ -229,7 +229,7 @@ export class JobCapacityError extends Error {
 /** Raised when a failed `createJobContainer` could not clean up after itself.
  *  The job is never registered, so nothing holds a handle on whatever survived —
  *  the error names the resources so an operator (or the reaper, which knows the
- *  deterministic `omadia-job-<id>` names) can remove them. Mapped to 500: this is
+ *  deterministic `idaria-job-<id>` names) can remove them. Mapped to 500: this is
  *  a daemon-side failure, not a bad request. */
 export class CreateRollbackError extends Error {
   /** @param {string} jobId @param {readonly string[]} resources @param {readonly string[]} failures @param {unknown} cause */
@@ -1013,7 +1013,7 @@ export function createDockerEngine(opts = {}) {
   const env = opts.env ?? process.env;
   const docker = opts.docker ?? new Docker(dockerOptionsFromEnv(env));
   const limits = resolveClampLimits(env);
-  const createdBy = env.DEV_RUNNER_CREATED_BY?.trim() || 'omadia-middleware';
+  const createdBy = env.DEV_RUNNER_CREATED_BY?.trim() || 'idaria-middleware';
   // W5 opt-in DinD (spec §8): daemon-owned sidecar image + nested-store disk cap.
   const dindImage = resolveDindImage(env);
   const dindDiskGb = resolveDindDiskGb(env);
@@ -1133,7 +1133,7 @@ export function createDockerEngine(opts = {}) {
           // the job was never registered — so the ONLY way they get cleaned up
           // is if the failure is loud and names them. Swallowing it here is the
           // same lost-handle leak `destroy()` refuses to cause. The names are
-          // deterministic (`omadia-job-<id>`), so an operator or the reaper can
+          // deterministic (`idaria-job-<id>`), so an operator or the reaper can
           // find exactly what survived.
           const named = dockerInJob
             ? [networkName, volumeName, dindContainerName(jobId), dindVolumeName(jobId), dindCertsVolumeName(jobId)]

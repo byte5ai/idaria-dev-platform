@@ -2,7 +2,7 @@
  * Epic #470 W0 — compose `dev_jobs.brief` from a trusted header + one ticket
  * (spec §7).
  *
- * The brief has two zones. The header is written by omadia and is the ONLY
+ * The brief has two zones. The header is written by idaria and is the ONLY
  * trusted instruction the agent receives (job kind, repo, work branch, "do not
  * touch the default branch", tool availability). The ticket body is external,
  * unreviewed reporter text; it is wrapped in explicit BEGIN/END markers and
@@ -13,7 +13,7 @@
  * capability boundary from other W0 units: the runner is handed no write
  * credential at all (spec §7). The one hard thing this module does is neutralise
  * a body line that tries to REPRODUCE a delimiter — otherwise the reporter could
- * close the untrusted block early and continue "as omadia".
+ * close the untrusted block early and continue "as idaria".
  */
 
 import type { DevJobKind } from './types.js';
@@ -70,7 +70,7 @@ function sanitiseBody(body: string): string {
 
 export function composeBrief(header: BriefHeaderInput, ticket: Ticket): string {
   const trusted = [
-    "You are omadia's automated development agent. Complete exactly one task and nothing more.",
+    "You are idaria's automated development agent. Complete exactly one task and nothing more.",
     '',
     `Job kind: ${header.kind}`,
     `Repository: ${header.repo.owner}/${header.repo.name}`,

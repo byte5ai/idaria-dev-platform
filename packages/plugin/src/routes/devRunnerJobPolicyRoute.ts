@@ -13,7 +13,7 @@
  *
  * This request IS the docker backend's actual provision moment (`DockerBackend
  * .provision()` itself posts only `{ protocol, jobId, leaseTtlSec }` — no env,
- * spec §4/§5). So `env` carries a freshly-reissued `OMADIA_JOB_TOKEN` alongside
+ * spec §4/§5). So `env` carries a freshly-reissued `IDARIA_JOB_TOKEN` alongside
  * `deriveJobPolicy`'s non-secret fields — the daemon's own `ALLOWED_ENV_KEYS`
  * already treats it as policy-supplied (`policyClient.mjs`). Reissuing here
  * (rather than reusing `createJob`'s original, unused-for-this-backend token)
@@ -145,7 +145,7 @@ export function mountJobPolicyRoute(router: Router, deps: JobPolicyRouteDeps): v
     res.json({
       jobId: job.id,
       image: policy.image,
-      env: { ...policy.env, OMADIA_JOB_TOKEN: runnerToken },
+      env: { ...policy.env, IDARIA_JOB_TOKEN: runnerToken },
       egressAllowlist: policy.egressAllowlist,
       // W5 (spec §8): the daemon reads this to decide whether to run a DinD sidecar.
       dockerInJob: policy.dockerInJob,

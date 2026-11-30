@@ -1,5 +1,5 @@
 /**
- * The packaging gate, against FIXTURES (issue byte5ai/omadia-dev-platform#11).
+ * The packaging gate, against FIXTURES (issue byte5ai/idaria-dev-platform#11).
  *
  * `packagedArtifact.test.ts` asserts properties of the archive this checkout
  * actually staged. It cannot assert the more important thing: that packaging
@@ -54,7 +54,7 @@ function goodStage(): string {
   };
 
   put('manifest.yaml', 'schema_version: "1"\n');
-  put('package.json', '{"name":"@omadia/dev-platform","version":"0.0.0"}\n');
+  put('package.json', '{"name":"@idaria/dev-platform","version":"0.0.0"}\n');
   put('handoff-plan.json', '{}\n');
   put('README.md', '# plugin\n');
   put('dist/plugin.js', 'export const activate = () => {};\n');

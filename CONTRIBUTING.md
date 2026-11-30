@@ -2,7 +2,7 @@
 
 ## Setup
 
-Node 22 (`nvm use 22.22.3`). Clone [byte5ai/omadia][omadia] as a sibling
+Node 22 (`nvm use 22.22.3`). Clone [byte5ai/idaria][idaria] as a sibling
 directory named `odoo-bot`, build its plugin-api once, then install here:
 
 ```bash
@@ -15,9 +15,9 @@ cd -
 npm install
 ```
 
-[omadia]: https://github.com/byte5ai/omadia
+[idaria]: https://github.com/byte5ai/idaria
 
-### Building against an unmerged core branch — `OMADIA_CORE_DIR`
+### Building against an unmerged core branch — `IDARIA_CORE_DIR`
 
 The committed default in `package.json` is
 `file:../odoo-bot/middleware/packages/plugin-api`, and it stays that way: it is
@@ -36,20 +36,20 @@ git -C ../odoo-bot worktree add /tmp/odoo-bot-470-api origin/feat/470-c6-session
 git -C /tmp/odoo-bot-470-api merge origin/feat/470-c7-sql-permission-plugin-migrations
 (cd /tmp/odoo-bot-470-api/middleware && npm install && npm run build)
 
-OMADIA_CORE_DIR=/tmp/odoo-bot-470-api npm run link:core
+IDARIA_CORE_DIR=/tmp/odoo-bot-470-api npm run link:core
 ```
 
-`scripts/link-core.mjs` points `node_modules/@omadia/plugin-api` at that
+`scripts/link-core.mjs` points `node_modules/@idaria/plugin-api` at that
 checkout. `node_modules/` is gitignored, so nothing it writes can be committed.
 It verifies the target is **built** — `tsc` resolves the package through its
 emitted `dist/index.d.ts`, and a source-only checkout produces a wall of "cannot
 find module" errors that say nothing about the real cause.
 
-`OMADIA_CORE_DIR` is read by three things, all defaulting to `../odoo-bot`:
+`IDARIA_CORE_DIR` is read by three things, all defaulting to `../odoo-bot`:
 
 | Consumer | Uses it for |
 |---|---|
-| `scripts/link-core.mjs` | the `@omadia/plugin-api` symlink |
+| `scripts/link-core.mjs` | the `@idaria/plugin-api` symlink |
 | `packages/plugin/scripts/codegen-migrations.mjs` | reading core's `.sql` originals |
 | `packages/plugin/test/_helpers/coreSchema.ts` | core's base migrations, for the pg suites |
 
@@ -69,12 +69,12 @@ About a third of the suite needs a real database and **skips loudly** without on
 recipe container and point the suites at it:
 
 ```bash
-docker run -d --name omadia-devplatform-pgtest -p 55438:5432 \
+docker run -d --name idaria-devplatform-pgtest -p 55438:5432 \
   -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test \
   pgvector/pgvector:pg16
 
 export GRAPH_PG_TEST_URL=postgres://test:test@127.0.0.1:55438/test
-export OMADIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
+export IDARIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
 npm test
 ```
 
@@ -95,7 +95,7 @@ allowlist has no `.sql` (`implementation.md` B4), so a distributed plugin
 structurally cannot ship one; the codegen is D6's answer.
 
 ```bash
-OMADIA_CORE_DIR=../odoo-bot npm run codegen:migrations
+IDARIA_CORE_DIR=../odoo-bot npm run codegen:migrations
 ```
 
 Filenames are preserved (`.sql` → `.js`) because the ledger is keyed by filename
@@ -123,9 +123,9 @@ Two rules that are easy to get wrong:
   `optional_requires` and *all comments*. Anything an operator must know before
   installing has to live in `identity.description`, `setup.fields` or
   `setup.guide` — see the header comment in `manifest.yaml` for the kept/stripped
-  list with `omadia-hub` file:line references.
+  list with `idaria-hub` file:line references.
 - **`setup.fields` `label` and `help` are `{ en, de }` maps.** Core normalises
-  them through `manifestLocalized.normalizeLocalized` (byte5ai/omadia#602). A
+  them through `manifestLocalized.normalizeLocalized` (byte5ai/idaria#602). A
   bare string is tolerated and read as English; adding a field with an
   English-only label is how the German install wizard ends up half-translated.
 
@@ -180,8 +180,8 @@ and diff it first.
 ## Scope
 
 This repository receives the Dev Platform extraction described in
-[epic byte5ai/omadia#470][epic]. Changes that are not part of that extraction, or
-not part of making this repo a working plugin, belong in the omadia repo instead.
+[epic byte5ai/idaria#470][epic]. Changes that are not part of that extraction, or
+not part of making this repo a working plugin, belong in the idaria repo instead.
 
-[epic]: https://github.com/byte5ai/omadia/issues/470
-[issue16]: https://github.com/byte5ai/omadia-dev-platform/issues/16
+[epic]: https://github.com/byte5ai/idaria/issues/470
+[issue16]: https://github.com/byte5ai/idaria-dev-platform/issues/16

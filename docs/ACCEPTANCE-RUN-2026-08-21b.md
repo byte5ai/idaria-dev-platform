@@ -1,7 +1,7 @@
 # Acceptance run — 2026-08-21b (core `main` with C15)
 
 Re-run of `docs/ACCEPTANCE-RUN-2026-08-21.md` against core `main` **after**
-`byte5ai/omadia#815` (epic #470 C15) landed. That run left two things open: 33
+`byte5ai/idaria#815` (epic #470 C15) landed. That run left two things open: 33
 rows that only passed on an unmerged C12 branch, and G7 — the C11 ledger handoff
 inverted into a no-op. Both are closed here, on plain `origin/main`, with no
 patches and no cherry-picks.
@@ -29,11 +29,11 @@ same 0.3.1 the repo has been carrying.
 
 | | |
 |---|---|
-| Plugin | `omadia-dev-platform` `origin/main` @ `ec4a2b75`, clean tree, **0.3.1** |
-| Artifact | `omadia-dev-platform-0.3.1.zip`, 537,065 bytes |
+| Plugin | `idaria-dev-platform` `origin/main` @ `ec4a2b75`, clean tree, **0.3.1** |
+| Artifact | `idaria-dev-platform-0.3.1.zip`, 537,065 bytes |
 | | sha256 `618d8b60b95aeceae7258ea0fe362605a358728382ed6706526be980e6ed6124` |
-| Core | `byte5ai/omadia` `origin/main` @ `8900d7b9` — the squash of #815 |
-| `@omadia/plugin-api` | **1.6.0** |
+| Core | `byte5ai/idaria` `origin/main` @ `8900d7b9` — the squash of #815 |
+| `@idaria/plugin-api` | **1.6.0** |
 | Node | v22.22.3 (nvm) |
 | Postgres | `pgvector/pgvector:pg16` on 55451 (acceptance) / 55452 (suite) |
 | Core env | `PORT=4121`, local password auth, no `DEV_*` keys |
@@ -60,17 +60,17 @@ boot migrations and before the plugin is installed:
 ```
 donor rows in _multi_orchestrator_migrations (0022..0030) : 9
 dev_* tables                                              : 9
-plg_omadia_dev_platform_migrations                        : ABSENT
+plg_idaria_dev_platform_migrations                        : ABSENT
 ```
 
 Install, in log order:
 
 ```
-[tool-runtime] @omadia/dev-platform: ledger handoff — 9 seeded, 0 already seeded,
-  0 left for the migration runner (ledger 'plg_omadia_dev_platform_migrations',
+[tool-runtime] @idaria/dev-platform: ledger handoff — 9 seeded, 0 already seeded,
+  0 left for the migration runner (ledger 'plg_idaria_dev_platform_migrations',
   donor '_multi_orchestrator_migrations', 56ms)          ← core, BEFORE activate()
-[@omadia/dev-platform] [dev-platform] migrations: 0 applied,
-  9 already in ledger 'plg_omadia_dev_platform_migrations' (2ms)
+[@idaria/dev-platform] [dev-platform] migrations: 0 applied,
+  9 already in ledger 'plg_idaria_dev_platform_migrations' (2ms)
 ```
 
 Nine adopted, **zero applied**. Compare the inverted pair the previous run
@@ -95,10 +95,10 @@ plugin ledger : ABSENT           dev_repos : 1
 On the next boot:
 
 ```
-[tool-runtime] @omadia/dev-platform: ledger handoff — 9 seeded, 0 already seeded,
-  0 left for the migration runner (ledger 'plg_omadia_dev_platform_migrations',
+[tool-runtime] @idaria/dev-platform: ledger handoff — 9 seeded, 0 already seeded,
+  0 left for the migration runner (ledger 'plg_idaria_dev_platform_migrations',
   donor '_multi_orchestrator_migrations', 70ms)
-[@omadia/dev-platform] [dev-platform] migrations: 0 applied, 9 already in ledger
+[@idaria/dev-platform] [dev-platform] migrations: 0 applied, 9 already in ledger
 ```
 
 The ledger went `0 → 9` rows by adoption alone, no migration was applied, and
@@ -112,14 +112,14 @@ reach. The ledger was dropped **and** a single witnessed schema object with it
 (`dev_job_events_truncated_once_idx`, the witness for `0030`):
 
 ```
-[tool-runtime] @omadia/dev-platform: ledger handoff — 8 seeded, 0 already seeded,
+[tool-runtime] @idaria/dev-platform: ledger handoff — 8 seeded, 0 already seeded,
   1 left for the migration runner (…)
-[tool-runtime] WARN @omadia/dev-platform: ledger handoff — the donor ledger records
+[tool-runtime] WARN @idaria/dev-platform: ledger handoff — the donor ledger records
   1 file(s) whose witness says the schema object is ABSENT; the migration runner
   will apply them, which is the repair — confirm this is the database you think it
   is: 0030_dev_job_events_truncated_marker.js
-[tool-runtime] @omadia/dev-platform: applied 1 migration(s) to ledger
-  'plg_omadia_dev_platform_migrations' in 8ms (0030_dev_job_events_truncated_marker.js)
+[tool-runtime] @idaria/dev-platform: applied 1 migration(s) to ledger
+  'plg_idaria_dev_platform_migrations' in 8ms (0030_dev_job_events_truncated_marker.js)
 ```
 
 Eight adopted, the one unwitnessed file named and applied, the index recreated,
@@ -158,7 +158,7 @@ tool-registry endpoint over HTTP. The activation log does show it —
 ```bash
 # 1. Postgres
 docker run -d --name acc-0821b-pg \
-  -e POSTGRES_DB=omadia -e POSTGRES_USER=omadia -e POSTGRES_PASSWORD=omadia-ci \
+  -e POSTGRES_DB=idaria -e POSTGRES_USER=idaria -e POSTGRES_PASSWORD=idaria-ci \
   -p 55451:5432 pgvector/pgvector:pg16
 
 # 2. Core — plain origin/main, no patches
@@ -167,26 +167,26 @@ cd /tmp/odoo-bot-accept/middleware && npm install && npm run build
 node -p "require('./packages/plugin-api/package.json').version"   # 1.6.0
 
 # 3. Boot
-DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55451/omadia' PORT=4121 \
+DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55451/idaria' PORT=4121 \
   HOST=127.0.0.1 PUBLIC_BASE_URL=http://127.0.0.1:4121 AUTH_PROVIDERS=local \
-  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=omadia-local-dev-1 \
+  ADMIN_BOOTSTRAP_EMAIL=admin@byte5.de ADMIN_BOOTSTRAP_PASSWORD=idaria-local-dev-1 \
   PLATFORM_DATA_DIR=/tmp/acc/data node dist/index.js
 
 # 4. Plugin, built against that core
-cd ~/sources/omadia-dev-platform
-npm ci && OMADIA_CORE_DIR=/tmp/odoo-bot-accept npm run link:core
+cd ~/sources/idaria-dev-platform
+npm ci && IDARIA_CORE_DIR=/tmp/odoo-bot-accept npm run link:core
 npm run build && npm run package -w packages/plugin
 
 # 5. The run — idempotent, re-runnable, exit code == FAIL count
 BASE_URL=http://127.0.0.1:4121 \
-  DATABASE_URL='postgres://omadia:omadia-ci@127.0.0.1:55451/omadia' \
+  DATABASE_URL='postgres://idaria:idaria-ci@127.0.0.1:55451/idaria' \
   node scripts/acceptance-local.mjs
 ```
 
 Run B, on the database run A left behind:
 
 ```bash
-psql "$DATABASE_URL" -c 'DROP TABLE plg_omadia_dev_platform_migrations;'
+psql "$DATABASE_URL" -c 'DROP TABLE plg_idaria_dev_platform_migrations;'
 # restart core; the kernel handoff adopts all nine on activation
 ```
 
@@ -197,7 +197,7 @@ docker run -d --name acc-0821b-pgtest -p 55452:5432 \
   -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test \
   pgvector/pgvector:pg16
 GRAPH_PG_TEST_URL=postgres://test:test@127.0.0.1:55452/test \
-OMADIA_CORE_DIR=/tmp/odoo-bot-accept npm test
+IDARIA_CORE_DIR=/tmp/odoo-bot-accept npm test
 ```
 
 ## 6. Notes for whoever picks this up
@@ -208,7 +208,7 @@ OMADIA_CORE_DIR=/tmp/odoo-bot-accept npm test
   artifact from a run whose build exit code you did not read.
 - **Deleting `dist/` without `*.tsbuildinfo` makes an incremental `tsc` emit
   nothing**, and the failure surfaces one package later as
-  `Cannot find module '@omadia/dev-platform-plugin-api'`. The repo's own `clean`
+  `Cannot find module '@idaria/dev-platform-plugin-api'`. The repo's own `clean`
   script removes both; a hand-rolled clean must too.
 - **A fresh database is not a "no donor rows" case on this core**, because core
   still ships `0022`–`0030`. There is currently no way to reach the handoff with

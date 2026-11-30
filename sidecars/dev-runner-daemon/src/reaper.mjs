@@ -26,7 +26,7 @@
  *  3. ORPHAN SWEEP — labelled containers/networks/volumes with NO corresponding
  *     tracked job are removed, including the partial network/volume a failed
  *     `createJobContainer` rollback could not clear (they carry the deterministic
- *     `omadia-job-<id>` names and this daemon's label). A resource whose id is
+ *     `idaria-job-<id>` names and this daemon's label). A resource whose id is
  *     still tracked — live OR mid-create — is never touched (lesson (a): a
  *     provisioning job's resources exist before its record lands in `#jobs`).
  *

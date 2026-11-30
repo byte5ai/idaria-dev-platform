@@ -511,12 +511,12 @@ function registerJobEventsRoute(router: Router, deps: DevPlatformRouterDeps): vo
 // ---------------------------------------------------------------------------
 
 /** A human-readable, id-free branch label for the brief header. The authoritative
- *  `omadia/job-<id8>-<slug>` branch is pinned by the worker unit before provision;
+ *  `idaria/job-<id8>-<slug>` branch is pinned by the worker unit before provision;
  *  this is only the instructional text the agent reads. */
 function provisionalBranchName(kind: DevJobKind, body: Record<string, unknown>): string {
   const issue = asIntOrNull(body['issueNumber']);
   const slug = issue !== null ? `issue-${String(issue)}` : slugify(asString(body['brief'])) || kind;
-  return `omadia/job-${slug}`.slice(0, 80);
+  return `idaria/job-${slug}`.slice(0, 80);
 }
 
 function slugify(text: string): string {

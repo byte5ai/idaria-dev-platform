@@ -21,7 +21,7 @@ export function devPlatformTestConfig(
     wallClockMs: 600_000,
     heartbeatTimeoutMs: 600_000,
     maxConcurrentJobs: 1,
-    commitAuthor: 'omadia-dev <dev-platform@omadia.ai>',
+    commitAuthor: 'idaria-dev <dev-platform@idaria.ai>',
     subscriptionModeEnabled: false,
     workspaceDir: '/tmp/dev-platform-test',
     unsafeLocal: false,

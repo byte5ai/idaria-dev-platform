@@ -23,12 +23,12 @@ import {
   verifyRunnerImage,
 } from '../src/imageVerify.mjs';
 
-const IMAGE = 'ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:' + '1'.repeat(64);
+const IMAGE = 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:' + '1'.repeat(64);
 /**
  * A pinned identity DELIBERATELY unrelated to this project's own signer.
  *
  * This fixture used to be core's own signer
- * (`byte5ai/omadia/.github/workflows/publish-images.yml@refs/tags/v1.2.3`). When
+ * (`byte5ai/idaria/.github/workflows/publish-images.yml@refs/tags/v1.2.3`). When
  * `resolveCertificateIdentity` learned (0.3.2) to WIDEN a pin on either
  * transition signer into `--certificate-identity-regexp`, that fixture stopped
  * exercising the exact-match path this file is about — every argv assertion
@@ -41,7 +41,7 @@ const IMAGE = 'ghcr.io/byte5ai/omadia-dev-platform-runner@sha256:' + '1'.repeat(
  * about the decision core rather than about identity policy. Identity policy
  * lives in `certificateIdentity.test.mjs`.
  */
-const IDENTITY = 'https://github.com/acme/omadia-fork/.github/workflows/sign.yml@refs/tags/v1.2.3';
+const IDENTITY = 'https://github.com/acme/idaria-fork/.github/workflows/sign.yml@refs/tags/v1.2.3';
 const ISSUER = 'https://token.actions.githubusercontent.com';
 
 /** A cosign exec fake: records the argv it was called with and returns `result`. */

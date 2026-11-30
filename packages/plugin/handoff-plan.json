@@ -1,6 +1,6 @@
 {
-  "pluginId": "@omadia/dev-platform",
-  "ledger": "plg_omadia_dev_platform_migrations",
+  "pluginId": "@idaria/dev-platform",
+  "ledger": "plg_idaria_dev_platform_migrations",
   "migrationsDir": "migrations",
   "entries": [
     {

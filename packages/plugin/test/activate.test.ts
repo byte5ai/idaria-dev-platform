@@ -126,7 +126,7 @@ function makeCtx(over: {
   if (!over.noPool && !('graphPool' in caps)) caps['graphPool'] = fakePool();
 
   const ctx: DevPlatformPluginContext = {
-    agentId: '@omadia/dev-platform',
+    agentId: '@idaria/dev-platform',
     secrets: {
       get: async () => undefined,
       keys: async () => [],
@@ -144,7 +144,7 @@ function makeCtx(over: {
         rec.optionalLookups.push({ name: n, via: 'get' });
         if (!DECLARED_CAPABILITIES.has(n)) {
           throw new Error(
-            `ServiceNotDeclaredError: @omadia/dev-platform did not declare ${n}`,
+            `ServiceNotDeclaredError: @idaria/dev-platform did not declare ${n}`,
           );
         }
         return caps[n] as T | undefined;
@@ -160,7 +160,7 @@ function makeCtx(over: {
               rec.optionalLookups.push({ name: n, via: 'getOptional' });
               if (!DECLARED_CAPABILITIES.has(n)) {
                 throw new Error(
-                  `ServiceNotDeclaredError: @omadia/dev-platform did not declare ${n}`,
+                  `ServiceNotDeclaredError: @idaria/dev-platform did not declare ${n}`,
                 );
               }
               return caps[n] as T | undefined;
@@ -171,11 +171,11 @@ function makeCtx(over: {
       ? {}
       : {
           sql: {
-            ledger: 'plg_omadia_dev_platform_migrations',
+            ledger: 'plg_idaria_dev_platform_migrations',
             runMigrations: async () => {
               rec.migrationsRun += 1;
               rec.order.push('runMigrations');
-              return { applied: [], skipped: [], ledger: 'plg_omadia_dev_platform_migrations', durationMs: 1 };
+              return { applied: [], skipped: [], ledger: 'plg_idaria_dev_platform_migrations', durationMs: 1 };
             },
             ...(over.noSeedLedger
               ? {}
@@ -199,7 +199,7 @@ function makeCtx(over: {
                       skippedNoWitness: declined,
                       alreadySeeded: [],
                       donorRecorded: opts.entries.map((e) => e.filename),
-                      ledger: 'plg_omadia_dev_platform_migrations',
+                      ledger: 'plg_idaria_dev_platform_migrations',
                       donorLedger: '_multi_orchestrator_migrations',
                       dryRun: opts.dryRun ?? false,
                       durationMs: 1,

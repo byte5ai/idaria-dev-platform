@@ -1,13 +1,13 @@
 # Overlay: the dev platform (epic #470) — isolated per-job runner containers.
 #
 #   docker compose \
-#     -f /path/to/omadia/docker-compose.yaml \
-#     -f /path/to/omadia-dev-platform/docker-compose.dev-platform.yaml up -d
+#     -f /path/to/idaria/docker-compose.yaml \
+#     -f /path/to/idaria-dev-platform/docker-compose.dev-platform.yaml up -d
 #
 # The overlay lives in THIS repo, beside the sidecars it builds (epic #470 P4).
 # Compose resolves each service's `build.context` relative to the file that
 # declares it, so `context: sidecars/…` below resolves here even when the base
-# `docker-compose.yaml` comes from an omadia core checkout somewhere else.
+# `docker-compose.yaml` comes from an idaria core checkout somewhere else.
 # In production nothing is built at all — the images come from GHCR, signed
 # (see docs/SUPPLY_CHAIN.md).
 #
@@ -23,7 +23,7 @@
 #
 #   dev-runner-daemon  the ONLY holder of docker credentials. Sits on dev-control
 #                      (to be called by the middleware, and to call it back) and
-#                      dev-engine (to reach dind). NOT on `omadia`: nothing else in
+#                      dev-engine (to reach dind). NOT on `idaria`: nothing else in
 #                      the stack may reach its control API.
 #   dev-dind           the nested engine. `privileged: true` — the only service in
 #                      the whole compose stack that is. Therefore it sits on
@@ -63,7 +63,7 @@ services:
       # container (i.e. the implement phase; analyze/plan/clarify run without
       # one). Same source var as the daemon's own DEV_RUNNER_IMAGES below, so
       # both sides always agree on which image a job runs.
-      DEV_RUNNER_DEFAULT_IMAGE: ${DEV_RUNNER_IMAGE:-ghcr.io/byte5ai/omadia-dev-platform-runner:latest}
+      DEV_RUNNER_DEFAULT_IMAGE: ${DEV_RUNNER_IMAGE:-ghcr.io/byte5ai/idaria-dev-platform-runner:latest}
       # The LLM proxy's model allowlist (spec §5, wireDevPlatform.ts). An empty
       # list is a deliberate fail-closed default (config.ts: "always mounted;
       # an empty allowlist ⇒ it answers 500 'no LLM policy'"), so this is a
@@ -92,7 +92,7 @@ services:
       DOCKER_HOST: ''
       DOCKER_TLS_VERIFY: ''
       DOCKER_CERT_PATH: ''
-    networks: [omadia, dev-control]
+    networks: [idaria, dev-control]
     # No `volumes:` entry for /var/run/docker.sock, and no DOCKER_HOST. Both are
     # asserted absent by test/devplatform-docker/composeTopology.test.ts — the
     # single most important property of this file.
@@ -104,7 +104,7 @@ services:
   dev-runner-daemon:
     build:
       context: sidecars/dev-runner-daemon
-    image: omadia-dev-runner-daemon:local
+    image: idaria-dev-runner-daemon:local
     restart: unless-stopped
     command: ['node', 'src/daemon.mjs']
     environment:
@@ -131,12 +131,12 @@ services:
 
       # Policy source. The daemon fetches each job's policy ITSELF; it never takes
       # one from its caller.
-      OMADIA_INTERNAL_API_URL: http://middleware:8080
+      IDARIA_INTERNAL_API_URL: http://middleware:8080
 
       # The image allowlist is the boundary a compromised middleware cannot cross:
       # it may name a job, never an image. The daemon REFUSES TO BOOT without it.
-      DEV_RUNNER_ALLOWED_IMAGES: ${DEV_RUNNER_ALLOWED_IMAGES:-ghcr.io/byte5ai/omadia-dev-platform-runner}
-      DEV_RUNNER_IMAGES: ${DEV_RUNNER_IMAGE:-ghcr.io/byte5ai/omadia-dev-platform-runner:latest}
+      DEV_RUNNER_ALLOWED_IMAGES: ${DEV_RUNNER_ALLOWED_IMAGES:-ghcr.io/byte5ai/idaria-dev-platform-runner}
+      DEV_RUNNER_IMAGES: ${DEV_RUNNER_IMAGE:-ghcr.io/byte5ai/idaria-dev-platform-runner:latest}
       # Digest-pinned by default (true) — the comment above used to be the ONLY
       # place this knob existed; the var was never actually forwarded into the
       # container, so `env.DEV_RUNNER_REQUIRE_DIGEST` was always undefined and
@@ -170,7 +170,7 @@ services:
       # (middleware-reachable), so phone-home traffic must go THROUGH it, not
       # around it. The proxy's own egress policy (egressPolicy.mjs) already
       # special-cases exactly this: a request whose host+port equals
-      # OMADIA_INTERNAL_API_URL (this same dev-egress-proxy's own env, set to
+      # IDARIA_INTERNAL_API_URL (this same dev-egress-proxy's own env, set to
       # http://middleware:8080) is allowed regardless of path -- so listing
       # "middleware" here to bypass the proxy doesn't skip an unnecessary hop,
       # it routes phone-home into a dead end: `getaddrinfo ENOTFOUND middleware`
@@ -189,7 +189,7 @@ services:
       # Pinned so the daemon's dev-engine address is deterministic across recreates.
       dev-engine:
         ipv4_address: 172.28.6.3
-    # No `ports:` — the daemon is unreachable from the host and from `omadia`.
+    # No `ports:` — the daemon is unreachable from the host and from `idaria`.
     depends_on:
       dev-dind:
         condition: service_healthy
@@ -213,7 +213,7 @@ services:
     # ALWAYS doomed — this only makes the failure deterministic, closing the
     # timing window that re-triggers npm's own ExitHandler race (npm/cli#9751).
     # Zero capability change to the job container itself.
-    image: omadia-dev-dind:local
+    image: idaria-dev-dind:local
     build:
       context: sidecars/dev-dind
     restart: unless-stopped
@@ -255,7 +255,7 @@ services:
     # the proxy never inherits the daemon's docker credentials.
     build:
       context: sidecars/dev-runner-daemon
-    image: omadia-dev-runner-daemon:local
+    image: idaria-dev-runner-daemon:local
     restart: unless-stopped
     command: ['node', 'src/proxy.mjs']
     environment:
@@ -265,7 +265,7 @@ services:
       # The one deliberate internal destination: the middleware's LLM proxy. Every
       # other internal address is refused, including an allowlisted name that
       # resolves to one (the rebinding defence).
-      OMADIA_INTERNAL_API_URL: http://middleware:8080
+      IDARIA_INTERNAL_API_URL: http://middleware:8080
     networks:
       dev-egress:
         # Pinned: job containers are created by dind, not compose, so they cannot
@@ -281,7 +281,7 @@ services:
       # but that left the proxy itself with no path out either, so every job's
       # egress request failed DNS resolution before the allowlist/CONNECT logic
       # ever ran (`getaddrinfo EAI_AGAIN github.com` from inside this very
-      # container). The proxy deliberately does NOT join `omadia` for this --
+      # container). The proxy deliberately does NOT join `idaria` for this --
       # sharing the app's own network would make it reachable from (and able to
       # reach) middleware/web-ui laterally, which the whole point of a separate
       # egress plane exists to avoid -- so this is a THIRD, dedicated network
@@ -323,7 +323,7 @@ networks:
       config:
         - subnet: 172.28.5.0/24
   # The proxy's real path to the internet — deliberately NOT internal, and
-  # deliberately NOT `omadia` (see the service comment above). No pinned
+  # deliberately NOT `idaria` (see the service comment above). No pinned
   # subnet/address: dev-egress-proxy is this network's only member, and
   # nothing else ever needs to address it here.
   dev-egress-external:

@@ -9,7 +9,7 @@
  *
  *   data plane  (:3128, on `dev-egress`)  — CONNECT tunnels + absolute-form plain
  *     HTTP from job containers. Proxy-Authorization: Basic <jobId>:<proxyToken>.
- *   control plane (:3129, on `omadia`, bearer-authed) — the daemon PUTs/DELETEs a
+ *   control plane (:3129, on `idaria`, bearer-authed) — the daemon PUTs/DELETEs a
  *     job's effective allowlist + one-time proxy token here BEFORE the container
  *     starts. The proxy NEVER takes an allowlist from the job (lesson (d)).
  *
@@ -270,7 +270,7 @@ export function createProxy(deps) {
       emit({ jobId, verb: 'CONNECT', host, port, decision: 'deny', reason: decision.reason });
       if (decision.status === 407) {
         writeConnectStatus(clientSocket, 407, 'Proxy Authentication Required', {
-          'Proxy-Authenticate': 'Basic realm="omadia-dev-egress"',
+          'Proxy-Authenticate': 'Basic realm="idaria-dev-egress"',
         });
       } else {
         writeConnectStatus(clientSocket, decision.status, 'Forbidden');
@@ -409,7 +409,7 @@ export function createProxy(deps) {
     const jobId = auth?.jobId ?? 'unknown';
     if (decision.decision === 'deny') {
       emit({ jobId, verb: req.method ?? 'GET', host, port, decision: 'deny', reason: decision.reason });
-      if (decision.status === 407) res.setHeader('proxy-authenticate', 'Basic realm="omadia-dev-egress"');
+      if (decision.status === 407) res.setHeader('proxy-authenticate', 'Basic realm="idaria-dev-egress"');
       sendJson(res, decision.status, { code: `proxy.${decision.reason}`, message: 'egress denied' });
       return;
     }
@@ -672,7 +672,7 @@ function sendJson(res, status, payload) {
 
 /**
  * Wire the proxy from the environment and start both planes. Data plane binds all
- * interfaces on `dev-egress`; control plane binds the `omadia` interface. Refuses
+ * interfaces on `dev-egress`; control plane binds the `idaria` interface. Refuses
  * to start without a valid daemon token (control-plane auth) — spec §8 secure
  * defaults.
  *
@@ -680,7 +680,7 @@ function sendJson(res, status, payload) {
  */
 export async function main(env = process.env) {
   const tokens = parseDaemonTokens(env.DEV_RUNNER_DAEMON_TOKEN);
-  const internalUrl = env.OMADIA_INTERNAL_API_URL;
+  const internalUrl = env.IDARIA_INTERNAL_API_URL;
   let internalHost;
   let internalPort;
   if (internalUrl) {

@@ -30,7 +30,7 @@ function repo(over: Partial<DevRepo> = {}): DevRepo {
   return {
     id: 'r1',
     owner: 'byte5ai',
-    name: 'omadia',
+    name: 'idaria',
     credentialKind: 'pat',
     trackerKind: null,
     trackerConfig: {},
@@ -71,7 +71,7 @@ void describe('createTrackerResolver', () => {
       resolveCapability: () => provider,
       makeGithubTracker: async () => null,
     })(repo({ trackerKind: 'jira', trackerConfig: { project: 'PROJ' } }));
-    assert.deepEqual(seen, { repoId: 'r1', owner: 'byte5ai', name: 'omadia', config: { project: 'PROJ' } });
+    assert.deepEqual(seen, { repoId: 'r1', owner: 'byte5ai', name: 'idaria', config: { project: 'PROJ' } });
   });
 
   void it('SKIPS a repo whose declared kind has no provider, rather than polling GitHub instead', async () => {

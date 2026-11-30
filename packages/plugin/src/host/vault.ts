@@ -39,7 +39,7 @@ export interface SecretVault {
 }
 
 /** The slice of `PluginContext['secrets']` this adapter needs. Declared
- *  structurally so `@omadia/plugin-api` stays a type-only peer and the adapter is
+ *  structurally so `@idaria/plugin-api` stays a type-only peer and the adapter is
  *  testable with a plain object. */
 export interface PluginSecretsAccessor {
   get(key: string): Promise<string | undefined>;

@@ -64,6 +64,6 @@ describe('devplatform/jobToken', () => {
   });
 
   it('sha256Hex is stable and matches node crypto', () => {
-    assert.equal(sha256Hex('omadia'), createHash('sha256').update('omadia', 'utf8').digest('hex'));
+    assert.equal(sha256Hex('idaria'), createHash('sha256').update('idaria', 'utf8').digest('hex'));
   });
 });

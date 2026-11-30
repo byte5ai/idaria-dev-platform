@@ -37,7 +37,7 @@ export interface AgentRunOptions {
    * wire `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` even when a caller
    * supplies them — in W0 the token is a long-lived middleware secret, so it
    * crosses into the child ONLY under the jail acknowledgment
-   * (`OMADIA_LLM_ENV_ALLOWED=true`, see `ShimEnv.llmEnvAllowed`). W1's
+   * (`IDARIA_LLM_ENV_ALLOWED=true`, see `ShimEnv.llmEnvAllowed`). W1's
    * per-job proxy tokens replace this.
    */
   llmEnvAllowed?: boolean;
@@ -55,7 +55,7 @@ export interface AgentRunOptions {
   promptOverride?: string;
   /**
    * W2 — extra environment for the child, merged over the allowlisted base env
-   * (e.g. `OMADIA_PHASE_ARTIFACT`, the file a phase writes its JSON artifact to).
+   * (e.g. `IDARIA_PHASE_ARTIFACT`, the file a phase writes its JSON artifact to).
    * Merged last, but the HOME/LLM-auth invariants in `buildAgentEnv` are set on
    * the base and callers pass only non-secret routing here.
    */

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `@omadia/dev-platform`. The version that matters is
+All notable changes to `@idaria/dev-platform`. The version that matters is
 `packages/plugin/manifest.yaml` — the hub reads the manifest, and `npm run
 package` aborts if it disagrees with `packages/plugin/package.json`.
 
@@ -9,11 +9,71 @@ project versions the ARTIFACT, not the repository: a release is a ZIP an
 operator can install, so anything that does not change the ZIP does not get a
 version.
 
+## 0.5.0 — unreleased
+
+The product is now called idaria (byte5ai/idaria ADR-0362, hard cut). Needs
+idaria core with `@idaria/plugin-api` 1.114.0, the first kernel under the new
+name; `compat.core` is `>=1.114.0 <2.0`.
+
+### Changed
+
+<!-- rebrand-keep:start -->
+- **Plugin id `@omadia/dev-platform` → `@idaria/dev-platform`**, workspace
+  packages `@omadia/dev-platform-plugin-api`, `@omadia/dev-runner-shim`,
+  `@omadia/dev-platform-ui`, `@omadia/dev-runner-daemon` → `@idaria/…`.
+- **SQL ledger `plg_omadia_dev_platform_migrations` →
+  `plg_idaria_dev_platform_migrations`** (manifest and `handoff-plan.json`).
+  The `dev_*` tables keep their names. The nine migration files are unchanged,
+  byte for byte, so their checksums are too.
+- **Runner contract renamed on both sides:** every `OMADIA_*` variable the
+  plugin and the daemon hand a job (`OMADIA_JOB_ID`, `OMADIA_JOB_TOKEN`,
+  `OMADIA_JOB_BASE_URL`, `OMADIA_WORKSPACE`, `OMADIA_CLI_BIN`,
+  `OMADIA_LLM_ENV_ALLOWED`, `OMADIA_ANTHROPIC_*`, `OMADIA_PIPELINE_MODE`,
+  `OMADIA_PHASE_ARTIFACT`, …) is `IDARIA_*`, and the numstat marker is
+  `===IDARIA-DEV-RUNNER-NUMSTAT-V1===`. **A runner image built before 0.5.0
+  cannot run a 0.5.0 job**: the image is now
+  `ghcr.io/byte5ai/idaria-dev-platform-runner`, published by
+  `release-runner-image.yml` and signed by
+  `byte5ai/idaria-dev-platform`'s workflow identity. The daemon reads
+  `IDARIA_INTERNAL_API_URL` (was `OMADIA_INTERNAL_API_URL`).
+- **New jobs push `idaria/job-…` branches**; only that prefix may be created.
+  Branches of earlier jobs stay as they are in your repositories.
+- **Docker resources carry `ai.idaria.dev.*` labels and `idaria-job-<id>`
+  names; Fly machines carry `idaria_job_id` / `idaria_lease_expires_at`
+  metadata.** Drain running jobs before upgrading: the new daemon and the Fly
+  reaper do not see resources created under the old labels.
+- Default trigger label for newly registered repositories is `idaria-dev`
+  (core migration 0126 sets the column default); registered repositories keep
+  the label they store, which is also their GitHub issue label. The GitHub App
+  created by the manifest flow is named `idaria-dev`; existing Apps keep theirs.
+  Default commit author `idaria dev platform <dev-platform@idaria.ai>`.
+<!-- rebrand-keep:end -->
+
+### Kept on purpose
+
+<!-- rebrand-keep:start -->
+- The `/*__OMADIA_SQL_BEGIN__*/` sentinels inside `migrations/*.js`: they are
+  bytes of already-applied files whose sha256 the plugin ledger stores.
+- The `<!-- omadia-dev job=… -->` marker in tracker comments: the idempotency
+  key the pre-post scan matches against comments already on GitHub.
+<!-- rebrand-keep:end -->
+
+### Fixed
+
+- Chat tool handlers are typed `NativeTextToolHandler`, so the plugin
+  type-checks against plugin-api 1.86.0 and later.
+- **A new repository gets the trigger label `idaria-dev` written explicitly.**
+  `createRepo` used to leave `trigger_label` to the column default, which the
+  frozen migration `0027` still sets to the old brand; only core's own
+  migration `0126` moves it. On a database this plugin migrated itself every
+  new repo got the old label and every labelled webhook was dropped. Existing
+  rows keep the label they store.
+
 ## 0.4.0 — unreleased
 
-Needs omadia core with plugin-api 1.78.0 (byte5ai/omadia#2140); published only
-after that kernel runs in production. Refs byte5ai/omadia#2053,
-byte5ai/omadia#2042.
+Needs idaria core with plugin-api 1.78.0 (byte5ai/idaria#2140); published only
+after that kernel runs in production. Refs byte5ai/idaria#2053,
+byte5ai/idaria#2042.
 
 ### Changed
 
@@ -57,7 +117,7 @@ byte5ai/omadia#2042.
 ### Fixed
 
 - **Every view but the start view showed "Unknown route"**
-  ([byte5ai/omadia#1466](https://github.com/byte5ai/omadia/issues/1466)). The
+  ([byte5ai/idaria#1466](https://github.com/byte5ai/idaria/issues/1466)). The
   screens were ported from core's `app/admin/dev-platform/…` pages and kept
   navigating to `/admin/dev-platform…`, which the plugin's hash router has
   never known. Tab switches, "Add repository", repository settings, opening a
@@ -77,12 +137,12 @@ byte5ai/omadia#2042.
 ### Fixed
 
 - **A theme, palette or language switch in the shell no longer reloads the
-  Dev Platform** ([byte5ai/omadia#1480](https://github.com/byte5ai/omadia/issues/1480)).
+  Dev Platform** ([byte5ai/idaria#1480](https://github.com/byte5ai/idaria/issues/1480)).
   Core's host page re-keyed the iframe on every change, so the SPA started
   over on the hub screen and the operator lost the open job, a half-filled
   wizard and the scroll position. With core's new appearance channel the SPA
-  posts `omadia:plugin-ui:ready` to its parent and applies each
-  `omadia:plugin-ui:appearance` message in place: `data-theme`,
+  posts `idaria:plugin-ui:ready` to its parent and applies each
+  `idaria:plugin-ui:appearance` message in place: `data-theme`,
   `data-palette` and `lang` on `<html>`, and the locale through the i18n
   provider, without leaving the current hash route. Messages are only accepted
   from the parent window on this origin and are validated like the query
@@ -97,9 +157,9 @@ checked, and a window that had stopped being temporary.
 ### Fixed
 
 - **`npm run package` now gates on a green build**
-  ([#11](https://github.com/byte5ai/omadia-dev-platform/issues/11)). It used to
+  ([#11](https://github.com/byte5ai/idaria-dev-platform/issues/11)). It used to
   stage whatever `dist/` and `ui/` happened to contain. During the 0.3.1
-  acceptance run that produced `omadia-dev-platform-0.3.1.zip` at **142,081
+  acceptance run that produced `idaria-dev-platform-0.3.1.zip` at **142,081
   bytes instead of 537,065**, from a `tsc` that had FAILED: `dist/` had been
   deleted, the stale `*.tsbuildinfo` beside it told the compiler there was
   nothing to do, and the archive came out with no UI bundle and otherwise
@@ -146,7 +206,7 @@ checked, and a window that had stopped being temporary.
   `resolveCertificateIdentity` are deleted. The default is now
 
   ```
-  ^https://github\.com/byte5ai/omadia-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
+  ^https://github\.com/byte5ai/idaria-dev-platform/\.github/workflows/release-runner-image\.yml@refs/(?:heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$
   ```
 
   renamed `DEFAULT_TRANSITION_IDENTITY_REGEXP` → `DEFAULT_IDENTITY_REGEXP`,
@@ -168,7 +228,7 @@ checked, and a window that had stopped being temporary.
 ### ⚠️ Operator action — only if you pinned core's identity
 
 A daemon whose `DEV_IMAGE_COSIGN_IDENTITY` still names
-`byte5ai/omadia/.github/workflows/publish-images.yml` was widened for it
+`byte5ai/idaria/.github/workflows/publish-images.yml` was widened for it
 automatically in 0.3.2 and 0.3.3, with a warning at every boot. From 0.3.4 it is
 not: that daemon will **refuse to start** on a newly published image, with an
 `ImageVerificationError` naming the image. The fix is one variable —
@@ -182,7 +242,7 @@ was granting a retired publisher standing authority nobody re-confirmed.
 ## 0.3.3 — 2026-08-21
 
 Documentation only — no plugin code changed. Core PR
-[byte5ai/omadia#824](https://github.com/byte5ai/omadia/pull/824) (epic #470 C16)
+[byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824) (epic #470 C16)
 gave the two operator grants a UI and one API route, so every place this plugin
 told an operator to write an `INSERT` by hand and restart the middleware was
 saying something that is no longer true. The artifact is re-cut because the
@@ -234,7 +294,7 @@ of the ZIP.
   the run red on the exact flow it exists to prove.
 
 - **`compat.core` is unchanged** at `>=1.5 <2.0`. #824 changed no
-  `@omadia/plugin-api` type, so there is no version to name and nothing to
+  `@idaria/plugin-api` type, so there is no version to name and nothing to
   raise: it changed how an operator *answers* the permissions, not what this
   manifest declares. The manifest comment now records that, next to the C11 and
   C15 entries, so the next person does not have to re-derive it.
@@ -262,12 +322,12 @@ told to pin has a new name.
 
 ### Changed
 
-- **The runner image is `ghcr.io/byte5ai/omadia-dev-platform-runner`** (was
-  `ghcr.io/byte5ai/omadia-dev-runner`), and it builds on every runner-relevant
+- **The runner image is `ghcr.io/byte5ai/idaria-dev-platform-runner`** (was
+  `ghcr.io/byte5ai/idaria-dev-runner`), and it builds on every runner-relevant
   push to `main` (`:main`, `:sha-<short>`) and on every `v*` tag (`:<version>`,
   `:latest`). Previously it built never.
 
-  The old package was created by — and therefore owned by — `byte5ai/omadia`.
+  The old package was created by — and therefore owned by — `byte5ai/idaria`.
   GitHub scopes a container package to its creating repository, so this repo's
   `packages: write` token was necessary and **not sufficient**: the package also
   had to grant this repository write access, an org-level action nobody had
@@ -300,8 +360,8 @@ told to pin has a new name.
 ## 0.3.1 — 2026-08-21
 
 Declares the ledger handoff in the manifest so the KERNEL performs it, closing
-gap G7 of the 2026-08-21 acceptance run (core issue byte5ai/omadia#814, epic
-#470 C15). Requires `@omadia/plugin-api` **1.6.0**; older cores ignore the new
+gap G7 of the 2026-08-21 acceptance run (core issue byte5ai/idaria#814, epic
+#470 C15). Requires `@idaria/plugin-api` **1.6.0**; older cores ignore the new
 key and keep the previous behaviour.
 
 ### Fixed
@@ -345,7 +405,7 @@ key and keep the previous behaviour.
 ### Documentation
 
 The hub does not store `manifest.yaml`, it PROJECTS it: `parsePublish`
-(`omadia-hub/lib/manifest.ts:113-231`) keeps a fixed set of fields and discards
+(`idaria-hub/lib/manifest.ts:113-231`) keeps a fixed set of fields and discards
 the rest — including `optional_requires` and every comment in the file. So the
 four capabilities this plugin is written to survive the absence of, and the
 degradation it takes for each, were invisible to anyone deciding whether to
@@ -358,12 +418,12 @@ install it.
   behind English and is back at parity.
 - **Every `setup.fields` entry carries `label` and `help` as `{ en, de }` maps**
   — the shape core normalises through `manifestLocalized.normalizeLocalized`
-  (byte5ai/omadia#602). 21 fields, both locales.
+  (byte5ai/idaria#602). 21 fields, both locales.
 - **`identity.description`** rewritten for the storefront card, and
   `categories` extended with `automation` and `github`; the hub builds its
   category selector from the union of published plugins' categories, so these
   are browse paths rather than tags.
-- **A header comment recording the kept/stripped split** with `omadia-hub`
+- **A header comment recording the kept/stripped split** with `idaria-hub`
   file:line references, so the next operator-facing block does not get added
   somewhere that is discarded at publish time.
 - **`docs/OPERATOR-GUIDE.md`** (new) — install, the two operator grants,
@@ -379,7 +439,7 @@ install it.
 
 ### Changed (documentation pass)
 
-- **`compat.core` `>=1.0 <2.0` → `>=1.5 <2.0`.** `@omadia/plugin-api` 1.5.0 is
+- **`compat.core` `>=1.0 <2.0` → `>=1.5 <2.0`.** `@idaria/plugin-api` 1.5.0 is
   the first core carrying C4, C6, C7, C9 and C11 — the surface this plugin
   cannot activate without. Core never semver-compares `compat_core`
   (`manifestLoader.ts:503`, `registryClient.ts:415` only carry the string
@@ -389,16 +449,16 @@ install it.
 
 ## 0.3.0 — 2026-08-21
 
-Verification pass against omadia core `origin/main` (`9feb3ad3`), the first core
+Verification pass against idaria core `origin/main` (`9feb3ad3`), the first core
 that carries the whole C9–C11 contract surface: `optional_requires`,
 `ctx.services.getOptional`, `pluginUi` nav entries, core migrations at boot, and
-`ctx.sql.seedLedger` with the read-only witness fence. `@omadia/plugin-api` is
+`ctx.sql.seedLedger` with the read-only witness fence. `@idaria/plugin-api` is
 **1.5.0**.
 
 ### Fixed
 
 - **The plugin could not activate against core `main` at all.** The nav entry
-  hand-built a percent-encoded `href` (`/plugin-ui/%40omadia%2Fdev-platform`),
+  hand-built a percent-encoded `href` (`/plugin-ui/%40idaria%2Fdev-platform`),
   which is the one spelling core's `HREF_SEGMENT` refuses — and #798
   deliberately kept that rule strict rather than widening it. `registerNav`
   threw, the throw propagated out of `activateInner`, and activation failed.
@@ -438,14 +498,14 @@ that carries the whole C9–C11 contract surface: `optional_requires`,
   C11 fence: each is a single `SELECT` returning one boolean row, built from
   `to_regclass`, `information_schema.columns` or a `pg_constraint` join — no
   casts that throw on a missing relation, no multi-statement strings, no writes.
-- `permissions.sql.ledger` is `plg_omadia_dev_platform_migrations`, inside the
+- `permissions.sql.ledger` is `plg_idaria_dev_platform_migrations`, inside the
   `plg_<sanitized-id>_` namespace the kernel enforces.
 
 ## 0.2.0 — 2026-08-20
 
-The extraction itself. The Dev Platform moved out of omadia core into this
+The extraction itself. The Dev Platform moved out of idaria core into this
 repository — plugin tree, operator SPA, runner sidecars and the migration
-handoff (epic byte5ai/omadia#470, phases P2–P5 plus C11). Core stayed live and
+handoff (epic byte5ai/idaria#470, phases P2–P5 plus C11). Core stayed live and
 unchanged throughout; this release is the copy that proves the destination
 works, not the deletion of the origin. See `docs/ACCEPTANCE-RUN-2026-08-20.md`
 for the run that closed it: **71 PASS / 0 FAIL / 2 BLOCKED** against
@@ -509,8 +569,8 @@ for the run that closed it: **71 PASS / 0 FAIL / 2 BLOCKED** against
 
 ### Reported upstream
 
-Six core gaps found by the acceptance run and filed against omadia:
-byte5ai/omadia#794, #795, #796, #797, #798, plus C12's static `publicPaths`
+Six core gaps found by the acceptance run and filed against idaria:
+byte5ai/idaria#794, #795, #796, #797, #798, plus C12's static `publicPaths`
 literals. None was plugin-side and none blocked staging.
 
 ## 0.1.0 — 2026-08-20
@@ -528,7 +588,7 @@ a mistake cost nothing.
 
 - npm workspaces layout: `packages/plugin-api` (types-only),
   `packages/plugin`, `packages/ui`. Conventions follow
-  `omadia-integration-odoo`: ESM, `tsc` build, the `@omadia/plugin-api` sibling
+  `idaria-integration-odoo`: ESM, `tsc` build, the `@idaria/plugin-api` sibling
   linked by `file:` with a `"*"` peer, and a `build-zip.mjs` that emits a flat
   `out/<id>-<version>.zip`.
 - `identity.kind: "extension"`, decided rather than defaulted.
@@ -539,7 +599,7 @@ a mistake cost nothing.
   drift, identity drift, a non-activatable kind, an uncommented permissions
   block, a missing locale and a missing build artifact each fail the build or
   the suite.
-- CI that checks out this repo and `byte5ai/omadia` side by side, builds only
+- CI that checks out this repo and `byte5ai/idaria` side by side, builds only
   `middleware/packages/plugin-api` from the sibling, then runs `npm ci`,
   typecheck, build, test and package, and uploads the ZIP.
 

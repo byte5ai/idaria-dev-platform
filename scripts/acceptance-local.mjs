@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * acceptance-local.mjs — drive `specs/470-dev-platform-plugin/acceptance.md`
- * §2 and §3 against a RUNNING omadia core, and print a PASS/FAIL/BLOCKED table.
+ * §2 and §3 against a RUNNING idaria core, and print a PASS/FAIL/BLOCKED table.
  *
- * Epic byte5ai/omadia#470 P5. This is the "smoke suite in the plugin repo that
+ * Epic byte5ai/idaria#470 P5. This is the "smoke suite in the plugin repo that
  * walks §2.1–§2.4 against a running stack" that acceptance.md §4.1 names as the
  * strongest cheap improvement over a hand-worked checklist.
  *
@@ -12,7 +12,7 @@
  * Env (all optional except where noted):
  *   BASE_URL      default http://127.0.0.1:4100
  *   ADMIN_EMAIL   default admin@byte5.de
- *   ADMIN_PASSWORD default omadia-local-dev-1
+ *   ADMIN_PASSWORD default idaria-local-dev-1
  *   PLUGIN_ZIP    default packages/plugin/out/<name>-<version>.zip
  *   DATABASE_URL  optional; enables the DB-backed rows (ledger, table counts,
  *                 and the pre-C16 SQL grant INSERT). Without it those rows
@@ -25,7 +25,7 @@
  * a missing one. Re-running it is the normal case, not a special case.
  *
  * THE TWO GRANTS follow whichever surface the core under test ships. With core
- * C16 (byte5ai/omadia#824) that is the unified
+ * C16 (byte5ai/idaria#824) that is the unified
  * `PUT …/installed/:id/grants` — the route the install wizard's Permissions
  * step and the plugin page's Grants panel both call — driven AFTER install, in
  * the operator's real order. Without it the run falls back to the pre-#824
@@ -46,12 +46,12 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = (process.env['BASE_URL'] ?? 'http://127.0.0.1:4100').replace(/\/$/, '');
 const EMAIL = process.env['ADMIN_EMAIL'] ?? 'admin@byte5.de';
-const PASSWORD = process.env['ADMIN_PASSWORD'] ?? 'omadia-local-dev-1';
+const PASSWORD = process.env['ADMIN_PASSWORD'] ?? 'idaria-local-dev-1';
 const PHASE = process.env['PHASE'] ?? 'install';
 
-const PLUGIN_ID = '@omadia/dev-platform';
-const PID = encodeURIComponent(PLUGIN_ID); // %40omadia%2Fdev-platform
-const LEDGER = 'plg_omadia_dev_platform_migrations';
+const PLUGIN_ID = '@idaria/dev-platform';
+const PID = encodeURIComponent(PLUGIN_ID); // %40idaria%2Fdev-platform
+const LEDGER = 'plg_idaria_dev_platform_migrations';
 const ADMIN = '/api/v1/admin/dev-platform';
 const RUNNER = '/api/v1/dev-runner';
 
@@ -213,7 +213,7 @@ async function upload(zipPath) {
 
 // --- the two operator grants -----------------------------------------------
 //
-// Core C16 (byte5ai/omadia#824) gave both permissions ONE route and a UI that
+// Core C16 (byte5ai/idaria#824) gave both permissions ONE route and a UI that
 // calls it. That route is what a real operator's clicks reach, so it is what
 // this harness drives — the point of an acceptance run is to walk the path the
 // operator walks, not a private shortcut only the harness knows.
@@ -393,7 +393,7 @@ async function verifyInstalled() {
   // SPA — the ENCODED id is the only form that works
   const spa = await status(`/p/${PID}/ui/`);
   expectStatus('§2.7', `SPA served at /p/${PID}/ui/`, spa, [200]);
-  const raw = await status('/p/@omadia/dev-platform/ui/');
+  const raw = await status('/p/@idaria/dev-platform/ui/');
   if (raw === 404) pass('§2.7', 'unencoded id does NOT serve (encoded is canonical)', 'HTTP 404 as expected');
   else fail('§2.7', 'unencoded id does NOT serve (encoded is canonical)', `HTTP ${raw}`);
 

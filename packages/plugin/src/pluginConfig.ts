@@ -79,11 +79,11 @@ export type SetupFieldKey = (typeof SETUP_FIELD_KEYS)[number];
  *  the behaviour core shipped. */
 const DEFAULTS = {
   cliBin: 'claude',
-  commitAuthor: 'omadia dev platform <dev-platform@omadia.ai>',
+  commitAuthor: 'idaria dev platform <dev-platform@idaria.ai>',
   maxConcurrentJobs: 2,
   wallClockMs: 45 * 60 * 1000,
   heartbeatTimeoutMs: 5 * 60 * 1000,
-  workspaceDir: '/tmp/omadia-dev-platform',
+  workspaceDir: '/tmp/idaria-dev-platform',
   defaultBudgetCostUsd: 5,
   maxOutputTokens: 8192,
   maxModelCallsPerJob: 2000,
@@ -128,7 +128,7 @@ export class DevPlatformActivationRefused extends Error {
   public readonly refusals: readonly string[];
   constructor(refusals: readonly string[]) {
     super(
-      `@omadia/dev-platform refuses to activate:\n${refusals.map((r) => `  - ${r}`).join('\n')}`,
+      `@idaria/dev-platform refuses to activate:\n${refusals.map((r) => `  - ${r}`).join('\n')}`,
     );
     this.name = 'DevPlatformActivationRefused';
     this.refusals = refusals;

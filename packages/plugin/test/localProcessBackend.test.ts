@@ -21,7 +21,7 @@ import { RunnerBackendError, type DevJobProvisionContext } from '../src/runnerBa
  *   - refuses runs_tests repos and non-admin sources at its own boundary
  *   - builds the shim env as an ALLOWLIST (no Vault path, no DATABASE_URL,
  *     no CLAUDE_CONFIG_DIR, never the parent HOME)
- *   - sets OMADIA_LLM_ENV_ALLOWED=true iff the acknowledgment is present
+ *   - sets IDARIA_LLM_ENV_ALLOWED=true iff the acknowledgment is present
  *   - terminate escalates SIGTERM → SIGKILL and removes the workspace
  *   - reap kills orphan pids (via the pid file) and removes leftover dirs
  */
@@ -139,7 +139,7 @@ async function makeBackend(
   over: Partial<LocalProcessBackendOptions> = {},
   spawnOpts: { fail?: boolean; unrefThrows?: boolean; immortal?: boolean } = {},
 ) {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'omadia-lpb-test-'));
+  const root = await mkdtemp(path.join(os.tmpdir(), 'idaria-lpb-test-'));
   tmpRoots.push(root);
   const procs = new FakeProcs();
   const spawnCalls: SpawnCall[] = [];
@@ -148,7 +148,7 @@ async function makeBackend(
     unsafeLocalAck: true,
     localUid: 4242,
     workspaceDir: root,
-    shimEntry: '/opt/omadia/dev-runner-shim/dist/src/index.js',
+    shimEntry: '/opt/idaria/dev-runner-shim/dist/src/index.js',
     cliBin: 'claude',
     killGraceMs: 60,
     pollIntervalMs: 5,
@@ -258,10 +258,10 @@ describe('devplatform/localProcessBackend', () => {
     // forward — a scrub-list would have to know these names; an allowlist
     // never sees them.
     const pollution: Record<string, string> = {
-      DATABASE_URL: 'postgres://secret@db/omadia',
+      DATABASE_URL: 'postgres://secret@db/idaria',
       CLAUDE_CONFIG_DIR: '/home/operator/.claude',
       VAULT_KEY: 'base64-master-key',
-      DEV_PLATFORM_VAULT_DIR: '/var/lib/omadia/vault',
+      DEV_PLATFORM_VAULT_DIR: '/var/lib/idaria/vault',
       ANTHROPIC_API_KEY: 'sk-ant-secret',
     };
     const saved = new Map<string, string | undefined>();
@@ -283,20 +283,20 @@ describe('devplatform/localProcessBackend', () => {
       assert.equal(spawnCalls.length, 1);
       const call = spawnCalls[0]!;
       assert.equal(call.command, process.execPath);
-      assert.deepEqual(call.args, ['/opt/omadia/dev-runner-shim/dist/src/index.js']);
+      assert.deepEqual(call.args, ['/opt/idaria/dev-runner-shim/dist/src/index.js']);
       assert.equal(call.options.detached, true, 'own process group');
       assert.equal(call.options.uid, 4242, 'runs as the jail uid');
 
       const env = call.options.env!;
-      // The five OMADIA_* shim inputs + the gate (protocol.ts readShimEnv).
-      assert.equal(env['OMADIA_JOB_BASE_URL'], input.baseUrl);
-      assert.equal(env['OMADIA_JOB_ID'], input.jobId);
-      assert.equal(env['OMADIA_JOB_TOKEN'], input.jobToken);
-      assert.equal(env['OMADIA_WORKSPACE'], handle.id);
-      assert.equal(env['OMADIA_CLI_BIN'], 'claude');
-      assert.equal(env['OMADIA_LLM_ENV_ALLOWED'], 'true');
-      assert.equal(env['OMADIA_ANTHROPIC_BASE_URL'], 'http://127.0.0.1:9999');
-      assert.equal(env['OMADIA_ANTHROPIC_AUTH_TOKEN'], 'proxy-token');
+      // The five IDARIA_* shim inputs + the gate (protocol.ts readShimEnv).
+      assert.equal(env['IDARIA_JOB_BASE_URL'], input.baseUrl);
+      assert.equal(env['IDARIA_JOB_ID'], input.jobId);
+      assert.equal(env['IDARIA_JOB_TOKEN'], input.jobToken);
+      assert.equal(env['IDARIA_WORKSPACE'], handle.id);
+      assert.equal(env['IDARIA_CLI_BIN'], 'claude');
+      assert.equal(env['IDARIA_LLM_ENV_ALLOWED'], 'true');
+      assert.equal(env['IDARIA_ANTHROPIC_BASE_URL'], 'http://127.0.0.1:9999');
+      assert.equal(env['IDARIA_ANTHROPIC_AUTH_TOKEN'], 'proxy-token');
       // Job-scoped HOME — never the parent HOME.
       assert.equal(env['HOME'], handle.id);
       assert.notEqual(env['HOME'], process.env['HOME']);
@@ -310,14 +310,14 @@ describe('devplatform/localProcessBackend', () => {
         'HOME',
         'LANG',
         'TERM',
-        'OMADIA_JOB_BASE_URL',
-        'OMADIA_JOB_ID',
-        'OMADIA_JOB_TOKEN',
-        'OMADIA_WORKSPACE',
-        'OMADIA_CLI_BIN',
-        'OMADIA_LLM_ENV_ALLOWED',
-        'OMADIA_ANTHROPIC_BASE_URL',
-        'OMADIA_ANTHROPIC_AUTH_TOKEN',
+        'IDARIA_JOB_BASE_URL',
+        'IDARIA_JOB_ID',
+        'IDARIA_JOB_TOKEN',
+        'IDARIA_WORKSPACE',
+        'IDARIA_CLI_BIN',
+        'IDARIA_LLM_ENV_ALLOWED',
+        'IDARIA_ANTHROPIC_BASE_URL',
+        'IDARIA_ANTHROPIC_AUTH_TOKEN',
       ]);
       for (const key of Object.keys(env)) {
         assert.ok(allowed.has(key), `unexpected env key crossed the allowlist: ${key}`);
@@ -334,7 +334,7 @@ describe('devplatform/localProcessBackend', () => {
     }
   });
 
-  it('sets OMADIA_LLM_ENV_ALLOWED=true if and only if the unsafe-local acknowledgment is present', () => {
+  it('sets IDARIA_LLM_ENV_ALLOWED=true if and only if the unsafe-local acknowledgment is present', () => {
     const base = {
       input: { jobId: 'j', jobToken: 't', baseUrl: 'http://127.0.0.1:3000' },
       workspace: '/tmp/ws',
@@ -343,16 +343,16 @@ describe('devplatform/localProcessBackend', () => {
       parentEnv: { PATH: '/usr/bin', HOME: '/home/operator' },
     };
     const withAck = buildShimEnv({ ...base, unsafeLocalAck: true });
-    assert.equal(withAck['OMADIA_LLM_ENV_ALLOWED'], 'true');
-    assert.equal(withAck['OMADIA_ANTHROPIC_AUTH_TOKEN'], 'tok');
+    assert.equal(withAck['IDARIA_LLM_ENV_ALLOWED'], 'true');
+    assert.equal(withAck['IDARIA_ANTHROPIC_AUTH_TOKEN'], 'tok');
 
     // Without the acknowledgment the key is OMITTED (not 'false'), and the
     // LLM credential pair never enters the env either — the shim would refuse
     // to wire ANTHROPIC_* into the child CLI, and there is nothing to leak.
     const withoutAck = buildShimEnv({ ...base, unsafeLocalAck: false });
-    assert.equal('OMADIA_LLM_ENV_ALLOWED' in withoutAck, false);
-    assert.equal('OMADIA_ANTHROPIC_BASE_URL' in withoutAck, false);
-    assert.equal('OMADIA_ANTHROPIC_AUTH_TOKEN' in withoutAck, false);
+    assert.equal('IDARIA_LLM_ENV_ALLOWED' in withoutAck, false);
+    assert.equal('IDARIA_ANTHROPIC_BASE_URL' in withoutAck, false);
+    assert.equal('IDARIA_ANTHROPIC_AUTH_TOKEN' in withoutAck, false);
   });
 
   it('terminate escalates SIGTERM → SIGKILL on a stubborn shim and removes the workspace', async () => {

@@ -8,7 +8,7 @@
  *   1. The env ALLOWLIST is the control, not a scrub-list (spec §1). The shim
  *      child env is constructed from nothing (`buildShimEnv`): PATH/LANG/TERM
  *      for tooling, a job-scoped HOME (NEVER the parent HOME — that holds the
- *      operator's real `~/.claude`), the five `OMADIA_*` shim inputs, and the
+ *      operator's real `~/.claude`), the five `IDARIA_*` shim inputs, and the
  *      gated LLM passthrough. `VAULT_KEY`, `DATABASE_URL`,
  *      `CLAUDE_CONFIG_DIR`, cloud credentials — none of it can leak because
  *      none of it is ever added.
@@ -18,7 +18,7 @@
  *      backend refuses any repo with `runs_tests = true` and any source other
  *      than `admin`, mirroring the route-level check as a boundary, not a
  *      message.
- *   4. `OMADIA_LLM_ENV_ALLOWED=true` (the shim's gate for wiring
+ *   4. `IDARIA_LLM_ENV_ALLOWED=true` (the shim's gate for wiring
  *      `ANTHROPIC_*` into the CLI, see `ShimEnv.llmEnvAllowed` in
  *      `packages/dev-runner-shim/src/protocol.ts`) is set if and only if the
  *      operator acknowledged the jail with `DEV_PLATFORM_UNSAFE_LOCAL=true` —
@@ -90,11 +90,11 @@ export interface LocalProcessBackendOptions {
   shimEntry: string;
   /** Node binary that runs the shim. Default: this process's own. */
   nodeBin?: string;
-  /** `DEV_PLATFORM_CLI_BIN` → `OMADIA_CLI_BIN`. Default `claude`. */
+  /** `DEV_PLATFORM_CLI_BIN` → `IDARIA_CLI_BIN`. Default `claude`. */
   cliBin?: string;
   /**
-   * W0 LLM passthrough → `OMADIA_ANTHROPIC_*`. The shim wires these into the
-   * CLI only under the `OMADIA_LLM_ENV_ALLOWED` gate; W1's per-job proxy
+   * W0 LLM passthrough → `IDARIA_ANTHROPIC_*`. The shim wires these into the
+   * CLI only under the `IDARIA_LLM_ENV_ALLOWED` gate; W1's per-job proxy
    * tokens replace this entirely.
    */
   llm?: { anthropicBaseUrl?: string; anthropicAuthToken?: string };
@@ -128,20 +128,20 @@ export function buildShimEnv(args: {
     HOME: args.workspace,
     LANG: parent['LANG'] ?? 'C.UTF-8',
     ...(parent['TERM'] ? { TERM: parent['TERM'] } : {}),
-    OMADIA_JOB_BASE_URL: args.input.baseUrl,
-    OMADIA_JOB_ID: args.input.jobId,
-    OMADIA_JOB_TOKEN: args.input.jobToken,
-    OMADIA_WORKSPACE: args.workspace,
-    OMADIA_CLI_BIN: args.cliBin,
+    IDARIA_JOB_BASE_URL: args.input.baseUrl,
+    IDARIA_JOB_ID: args.input.jobId,
+    IDARIA_JOB_TOKEN: args.input.jobToken,
+    IDARIA_WORKSPACE: args.workspace,
+    IDARIA_CLI_BIN: args.cliBin,
   };
   // The gate, if and ONLY if the jail acknowledgment is present. Anything
   // other than the literal 'true' keeps the shim from wiring ANTHROPIC_* into
   // the child CLI (ShimEnv.llmEnvAllowed), so the key is simply omitted
   // otherwise — there is no 'false' value to typo around.
   if (args.unsafeLocalAck === true) {
-    env['OMADIA_LLM_ENV_ALLOWED'] = 'true';
-    if (args.llm?.anthropicBaseUrl) env['OMADIA_ANTHROPIC_BASE_URL'] = args.llm.anthropicBaseUrl;
-    if (args.llm?.anthropicAuthToken) env['OMADIA_ANTHROPIC_AUTH_TOKEN'] = args.llm.anthropicAuthToken;
+    env['IDARIA_LLM_ENV_ALLOWED'] = 'true';
+    if (args.llm?.anthropicBaseUrl) env['IDARIA_ANTHROPIC_BASE_URL'] = args.llm.anthropicBaseUrl;
+    if (args.llm?.anthropicAuthToken) env['IDARIA_ANTHROPIC_AUTH_TOKEN'] = args.llm.anthropicAuthToken;
   }
   return env;
 }

@@ -39,7 +39,7 @@ const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
 
 const MARK = 'pg-tracker-poller';
 // #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `OMADIA_CORE_DIR` names. The helper owns that lookup.
+// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 function mkTicket(number: number, updatedAt: string, extra: Partial<Ticket> = {}): Ticket {
@@ -47,7 +47,7 @@ function mkTicket(number: number, updatedAt: string, extra: Partial<Ticket> = {}
     number,
     title: `Ticket ${String(number)}`,
     body: 'do the thing',
-    labels: ['omadia-dev'],
+    labels: ['idaria-dev'],
     htmlUrl: '',
     authorLogin: 'reporter',
     updatedAt,

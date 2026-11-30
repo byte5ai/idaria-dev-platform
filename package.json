@@ -1,18 +1,18 @@
 {
-  "name": "omadia-dev-platform",
+  "name": "idaria-dev-platform",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The Omadia Dev Platform, extracted from omadia core as an installable plugin (epic byte5ai/omadia#470).",
+  "description": "The idaria Dev Platform, extracted from idaria core as an installable plugin (epic byte5ai/idaria#470).",
   "license": "MIT",
   "//workspaces": "`sidecars/dev-runner-daemon` is a workspace member even though it is not under `packages/`: it is a deployable container, not a library, and it must never be mistaken for something the plugin ZIP ships. Being a member is still what gives it ONE typescript, ONE @types/node and one lockfile for the whole repo.",
   "workspaces": [
     "packages/*",
     "sidecars/dev-runner-daemon"
   ],
-  "//typecheck": "packages/plugin resolves @omadia/dev-platform-plugin-api through its emitted .d.ts, so the API package is BUILT before anything is type-checked. You cannot type-check against declarations that do not exist yet.",
+  "//typecheck": "packages/plugin resolves @idaria/dev-platform-plugin-api through its emitted .d.ts, so the API package is BUILT before anything is type-checked. You cannot type-check against declarations that do not exist yet.",
   "scripts": {
-    "//build-order": "runner-shim BEFORE plugin: `test/goldenFixture.e2e.test.ts` imports `@omadia/dev-runner-shim` by package name, which resolves to its emitted `dist/src/index.js`. Build the plugin first and that suite dies on a module that does not exist yet.",
+    "//build-order": "runner-shim BEFORE plugin: `test/goldenFixture.e2e.test.ts` imports `@idaria/dev-runner-shim` by package name, which resolves to its emitted `dist/src/index.js`. Build the plugin first and that suite dies on a module that does not exist yet.",
     "build": "npm run build -w packages/plugin-api && npm run build -w packages/runner-shim && npm run build -w packages/plugin && npm run build -w packages/ui",
     "typecheck": "npm run build -w packages/plugin-api && npm run typecheck --workspaces --if-present",
     "test": "npm run test -w packages/plugin && npm run test -w packages/runner-shim && npm run test -w sidecars/dev-runner-daemon && npm run test -w packages/ui",
@@ -27,15 +27,15 @@
     "typescript": "^6.0.2",
     "@types/node": "^25.6.0",
     "esbuild": "^0.25.0",
-    "@omadia/plugin-api": "file:../odoo-bot/middleware/packages/plugin-api"
+    "@idaria/plugin-api": "file:../odoo-bot/middleware/packages/plugin-api"
   },
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://github.com/byte5ai/omadia-dev-platform",
+  "homepage": "https://github.com/byte5ai/idaria-dev-platform",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-dev-platform.git"
+    "url": "https://github.com/byte5ai/idaria-dev-platform.git"
   },
   "allowScripts": {
     "esbuild@0.25.12": true

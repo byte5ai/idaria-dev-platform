@@ -1029,7 +1029,7 @@ function makeProbeRepoAccess(
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'omadia-dev-platform',
+        'User-Agent': 'idaria-dev-platform',
       },
     });
     if (!res.ok) return { ok: false, defaultBranch: 'main' };

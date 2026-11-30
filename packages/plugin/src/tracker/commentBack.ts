@@ -13,7 +13,7 @@
  *      (job_id, comment_kind), inserted BEFORE the HTTP POST. A retry after a
  *      recorded post is a no-op.
  *   2. For the inverted window (posted, then crashed before recording), every
- *      body embeds `<!-- omadia-dev job=<uuid> kind=<kind> -->`; before posting we
+ *      body embeds the HTML-comment marker from `commentMarker()`; before posting we
  *      list recent comments and skip on a marker match.
  */
 
@@ -28,7 +28,11 @@ export interface CommentTarget {
 
 /** Build the HTML-comment marker that survives round-tripping through GitHub. */
 export function commentMarker(jobId: string, kind: CommentKind): string {
+  // rebrand-keep:start — idempotency key of comments already posted on GitHub
+  // issues: the pre-post scan matches it, so renaming it would double-post the
+  // comment of a job that crashed between POST and record. Kept under idaria.
   return `<!-- omadia-dev job=${jobId} kind=${kind} -->`;
+  // rebrand-keep:end
 }
 
 export interface ClarifyContent {
@@ -38,7 +42,7 @@ export interface ClarifyContent {
 }
 
 export function buildClarifyBody(jobId: string, c: ClarifyContent): string {
-  const lines: string[] = [commentMarker(jobId, 'clarify'), '', '**omadia dev platform — plan awaiting approval**', ''];
+  const lines: string[] = [commentMarker(jobId, 'clarify'), '', '**idaria dev platform — plan awaiting approval**', ''];
   lines.push(c.planSummary.trim(), '');
   if (c.questions.length > 0) {
     lines.push('**Open questions:**');
@@ -60,7 +64,7 @@ export function buildPrBody(jobId: string, c: PrContent): string {
   return [
     commentMarker(jobId, 'pr'),
     '',
-    `**omadia dev platform — pull request opened**`,
+    `**idaria dev platform — pull request opened**`,
     '',
     c.summary.trim(),
     '',
@@ -74,7 +78,7 @@ export function buildFailedBody(jobId: string): string {
   return [
     commentMarker(jobId, 'failed'),
     '',
-    `**omadia dev platform — job did not complete**`,
+    `**idaria dev platform — job did not complete**`,
     '',
     `The job (\`${jobId}\`) ended without opening a pull request. An operator has the details.`,
   ].join('\n');

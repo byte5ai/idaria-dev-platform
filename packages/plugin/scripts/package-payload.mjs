@@ -2,10 +2,10 @@
 /**
  * package-payload.mjs — what a shippable plugin archive must and must not contain.
  *
- * Split out of `build-zip.mjs` (issue byte5ai/omadia-dev-platform#11) so the
+ * Split out of `build-zip.mjs` (issue byte5ai/idaria-dev-platform#11) so the
  * assertions can be exercised against FIXTURES. The bug this file exists for is
  * not one a reviewer can see: `npm run package` produced
- * `omadia-dev-platform-0.3.1.zip` at 142,081 bytes instead of 537,065 after a
+ * `idaria-dev-platform-0.3.1.zip` at 142,081 bytes instead of 537,065 after a
  * `tsc` that had failed — UI bundle absent, and otherwise indistinguishable from
  * a valid artifact. It installed. It activated. It 404'd.
  *

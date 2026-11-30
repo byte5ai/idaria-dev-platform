@@ -1,5 +1,5 @@
 /**
- * SEAM — was the `@omadia/usage-telemetry` workspace package.
+ * SEAM — was the `@idaria/usage-telemetry` workspace package.
  *
  * Three units reach for it: `llmProxy.ts` (`recordUsage`),
  * `llmProxyAccounting.ts` (`computeCostUsd`, `recordUsage`, `UsageTokens`) and
