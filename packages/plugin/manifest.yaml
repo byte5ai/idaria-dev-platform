@@ -52,7 +52,7 @@ identity:
   id: "@idaria/dev-platform"
   name: "Dev Platform"
   kind: "system-module"
-  version: "0.5.0"
+  version: "0.5.1"
   domain: "dev-platform"
   description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives an LLM through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own operator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system module: its model access goes through the kernel's model gateway (operatorJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from idaria core into its own installable plugin (epic byte5ai/idaria#470)."
   authors:
