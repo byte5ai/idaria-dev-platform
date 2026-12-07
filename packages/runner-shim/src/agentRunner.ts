@@ -146,6 +146,16 @@ export function runAgent(opts: AgentRunOptions): AgentRunHandle {
 }
 
 /**
+ * The CLI's per-request API timeout (`API_TIMEOUT_MS`, default 600 s) while it
+ * talks to the LLM proxy. The proxy meters a billable response BEFORE it sends
+ * the first byte (budget enforcement, spec §5), so the CLI waits for headers as
+ * long as the whole generation takes; a long response at the `max_tokens` clamp
+ * can take longer than 600 s, and the CLI would abort and retry a call that was
+ * already billed (issue #19). 30 min stays inside the job wall clock.
+ */
+export const CLI_API_TIMEOUT_MS = 30 * 60 * 1000;
+
+/**
  * The env allowlist (spec §5 step 4). Only what the CLI genuinely needs, plus
  * the proxy routing. Deliberately NOT a scrub-list: nothing about the parent
  * environment is trusted to be absent, so we start empty and add.
@@ -171,7 +181,10 @@ export function buildAgentEnv(
   // so it is wired ONLY under the jail acknowledgment; in W1 the caller hands
   // in a per-job proxy token and sets the gate itself.
   if (opts.llmEnvAllowed === true) {
-    if (opts.proxyBaseUrl) env['ANTHROPIC_BASE_URL'] = opts.proxyBaseUrl;
+    if (opts.proxyBaseUrl) {
+      env['ANTHROPIC_BASE_URL'] = opts.proxyBaseUrl;
+      env['API_TIMEOUT_MS'] = String(CLI_API_TIMEOUT_MS);
+    }
     if (opts.proxyToken) env['ANTHROPIC_AUTH_TOKEN'] = opts.proxyToken;
     // Same reason gitOps.ts's runGit() forwards these to git: the job's
     // isolated network has no route to `ANTHROPIC_BASE_URL` (the middleware)

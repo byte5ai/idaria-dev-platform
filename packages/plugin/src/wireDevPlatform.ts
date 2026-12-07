@@ -68,8 +68,10 @@ const DEV_PLATFORM_VAULT_AGENT = 'core:dev-platform';
  *  API call by the FlyMachinesBackend — never held on the instance. */
 const FLY_DEPLOY_TOKEN_VAULT_KEY = 'fly/deploy_token';
 /** Default LLM `max_tokens` clamp when the wiring does not supply one (W4 #2 —
- *  the budget hook still bounds overshoot in the test-seam path). */
-const DEFAULT_LLM_MAX_OUTPUT_TOKENS = 8192;
+ *  the budget hook still bounds overshoot in the test-seam path). Sized for
+ *  thinking plus the reply: thinking counts toward `max_tokens`, so 8192 cut
+ *  long agentic turns off mid-thought (issue #19). */
+const DEFAULT_LLM_MAX_OUTPUT_TOKENS = 32_000;
 /** Default per-job LLM cost budget (USD) fallback for the test-seam path; the real
  *  boot always threads `DEV_JOB_DEFAULT_BUDGET_USD`. */
 const DEFAULT_JOB_BUDGET_USD = 5;

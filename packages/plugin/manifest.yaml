@@ -715,9 +715,9 @@ setup:
         en: "Max output tokens per call"
         de: "Maximale Output-Tokens pro Call"
       help:
-        en: "Clamp on max_tokens. Bounds how far a single response can overshoot the budget before enforcement sees it — the budget is checked between calls, so one very large response is the blind spot this closes."
-        de: "Begrenzt max_tokens. Bestimmt, wie weit eine einzelne Antwort das Budget überschreiten kann, bevor die Durchsetzung greift — geprüft wird zwischen den Calls, eine einzelne sehr große Antwort ist genau der blinde Fleck, den dieser Wert schließt."
-      default: "8192"
+        en: "Clamp on max_tokens, thinking included (it counts toward max_tokens). Bounds how far a single response can overshoot the budget before enforcement sees it — the budget is checked between calls, so one very large response is the blind spot this closes."
+        de: "Begrenzt max_tokens, Thinking eingeschlossen (es zählt mit). Bestimmt, wie weit eine einzelne Antwort das Budget überschreiten kann, bevor die Durchsetzung greift — geprüft wird zwischen den Calls, eine einzelne sehr große Antwort ist genau der blinde Fleck, den dieser Wert schließt."
+      default: "32000"
       required: false
 
     # --- data lifecycle -----------------------------------------------------
