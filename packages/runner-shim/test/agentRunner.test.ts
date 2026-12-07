@@ -11,7 +11,7 @@ import { mkdtemp, rm, writeFile, chmod } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { runAgent, buildAgentEnv } from '../src/agentRunner.js';
+import { runAgent, buildAgentEnv, CLI_API_TIMEOUT_MS } from '../src/agentRunner.js';
 import type { DevJobSpec, RunnerEvent } from '../src/protocol.js';
 
 function spec(over: Partial<DevJobSpec> = {}): DevJobSpec {
@@ -131,6 +131,19 @@ describe('buildAgentEnv — allowlist, not scrub', () => {
     const allowed = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy', proxyToken: 'bearer', llmEnvAllowed: true });
     assert.equal(allowed['ANTHROPIC_BASE_URL'], 'http://proxy', 'proxy base url wired (NOT scrubbed)');
     assert.equal(allowed['ANTHROPIC_AUTH_TOKEN'], 'bearer');
+  });
+
+  it('raises the CLI API timeout only when the LLM proxy is wired (issue #19)', () => {
+    // The proxy holds the headers until the response is metered, so the CLI
+    // must wait longer than its 600 s default for a long, clamp-sized answer.
+    const proxied = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy', proxyToken: 'bearer', llmEnvAllowed: true });
+    assert.equal(proxied['API_TIMEOUT_MS'], String(CLI_API_TIMEOUT_MS));
+    assert.ok(CLI_API_TIMEOUT_MS > 600_000, 'longer than the CLI default');
+
+    const noProxy = buildAgentEnv({ cwd: '/tmp/x', llmEnvAllowed: true });
+    assert.equal(noProxy['API_TIMEOUT_MS'], undefined, 'not set without the proxy');
+    const denied = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy' });
+    assert.equal(denied['API_TIMEOUT_MS'], undefined, 'not set without the LLM gate');
   });
 
   it('forwards HTTP_PROXY/NO_PROXY + NODE_USE_ENV_PROXY into the CLI child, same reason gitOps.ts forwards them to git', () => {

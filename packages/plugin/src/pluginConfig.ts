@@ -85,7 +85,7 @@ const DEFAULTS = {
   heartbeatTimeoutMs: 5 * 60 * 1000,
   workspaceDir: '/tmp/idaria-dev-platform',
   defaultBudgetCostUsd: 5,
-  maxOutputTokens: 8192,
+  maxOutputTokens: 32_000, // thinking counts toward max_tokens
   maxModelCallsPerJob: 2000,
   eventRetentionDays: 30,
   auditRetentionDays: 365,

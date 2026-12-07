@@ -47,7 +47,7 @@ import {
 import { recordUsage as defaultRecordUsage } from './host/usageTelemetry.js';
 import { DevJobOperatorJobEndedError, terminalOutcome, type DevJobOperatorJobs } from './llmOperatorJobs.js';
 import { StreamRedactor, redactCredentials } from './llmProxyRedaction.js';
-import { applyUsage, drainSse, newUsage, type UsageAccumulator } from './llmProxyUsage.js';
+import { applyJsonBody, drainSse, newUsage, settleUsage, type UsageAccumulator } from './llmProxyUsage.js';
 import { isTerminalDevJobStatus, type DevJobStatus } from './types.js';
 
 // ---------------------------------------------------------------------------
@@ -333,12 +333,21 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     //    post-hoc-metered response can overshoot the cap by at most one bounded
     //    request (spec §5). The proxy canonicalises the body (step 6), so this
     //    clamp is guaranteed to reach upstream.
+    //    An extended-thinking `budget_tokens` must stay below `max_tokens`, so it
+    //    shrinks with the clamp (issue #19); otherwise a clamped call answers 400.
     if (budget?.maxOutputTokens !== undefined) {
       const ceiling = budget.maxOutputTokens;
       const requested = parsedObj['max_tokens'];
-      parsedObj['max_tokens'] =
-        typeof requested === 'number' && requested > 0 ? Math.min(requested, ceiling) : ceiling;
+      const requestedMax = typeof requested === 'number' && requested > 0 ? requested : undefined;
+      const clampedMax = requestedMax === undefined ? ceiling : Math.min(requestedMax, ceiling);
+      parsedObj['max_tokens'] = clampedMax;
+      if ('thinking' in parsedObj) {
+        parsedObj['thinking'] = clampThinkingBudget(parsedObj['thinking'], requestedMax, clampedMax);
+      }
     }
+    // The output ceiling the provider was given: what an aborted response is billed at.
+    const forwardedMax = parsedObj['max_tokens'];
+    const maxTokens = typeof forwardedMax === 'number' && forwardedMax > 0 ? forwardedMax : undefined;
 
     // 5. The kernel's model gateway is the only way to a model. A kernel
     //    without it (older than plugin-api 1.78.0, or this plugin not running
@@ -379,6 +388,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
       res,
       job,
       model,
+      maxTokens,
       forward: () =>
         modelPassthrough.forwardAnthropicMessages({
           job: operatorJob,
@@ -388,6 +398,40 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
           signal: clientGone.signal,
         }),
       operatorJob,
+    });
+  }
+
+  /** The usage to bill: an incomplete response is billed at `max_tokens` output. */
+  function settled(job: LlmProxyJob, acc: UsageAccumulator, maxTokens: number | undefined): UsageAccumulator {
+    const usage = settleUsage(acc, maxTokens);
+    if (usage.outputTokens !== acc.outputTokens) {
+      const inputNote = acc.seen ? '' : ' (no message_start: input unknown, billed as 0)';
+      log(
+        `[dev-llm] incomplete response for job ${job.id}: output billed at max_tokens ${String(usage.outputTokens)} (reported ${String(acc.outputTokens)})${inputNote}`,
+      );
+    }
+    return usage;
+  }
+
+  /** The runner hung up before the upstream answered: the request may already be
+   *  generating (a non-streamed call sends its headers only at the end), so it
+   *  is billed like any incomplete response. Nobody is left to answer. */
+  async function billAbandoned(job: LlmProxyJob, model: string, maxTokens: number | undefined): Promise<void> {
+    const usage = settled(job, newUsage(), maxTokens);
+    if (!usage.seen) return;
+    if (budget === undefined) {
+      await meterUsage(job, model, usage, true);
+      return;
+    }
+    await budget.meter({
+      jobId: job.id,
+      model,
+      usage: {
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        cacheReadTokens: usage.cacheReadTokens,
+        cacheCreationTokens: usage.cacheCreationTokens,
+      },
     });
   }
 
@@ -416,10 +460,11 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     res: Response;
     job: LlmProxyJob;
     model: string;
+    maxTokens: number | undefined;
     forward: () => Promise<globalThis.Response>;
     operatorJob: OperatorJob;
   }): Promise<void> {
-    const { res, job, model, forward, operatorJob } = args;
+    const { res, job, model, maxTokens, forward, operatorJob } = args;
 
     // Retry loop: a 5xx or a connect error may be retried ONCE — but only here,
     // BEFORE any byte reaches the client. Once streaming starts, this loop is
@@ -439,7 +484,11 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
           fail(res, 410, 'dev.model_call_refused.cancelled', 'the operator job of this dev job was cancelled or reached its deadline');
           return;
         }
-        if (res.destroyed) return; // the runner hung up; nobody to answer
+        if (res.destroyed) {
+          // The runner hung up; nobody to answer, but the call may be billed.
+          await billAbandoned(job, model, maxTokens);
+          return;
+        }
         if (attempt === 0) continue; // one retry on a connect-level failure
         fail(res, 502, 'devplatform.upstream_unreachable', 'LLM provider is unreachable');
         log(`[dev-llm] upstream unreachable for job ${job.id}: ${errText(err)}`);
@@ -501,6 +550,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         res,
         job,
         model,
+        maxTokens,
         body: upstream.body as AsyncIterable<Uint8Array>,
         isSse,
         copyStatusHeaders,
@@ -531,6 +581,8 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         const safe = redactor.push(buf);
         if (safe.length > 0) await writeChunk(res, safe);
       }
+      // A clean end may leave a last event without its blank line (message_stop).
+      if (isSse) drainSse(acc, sseBuffer + '\n\n');
       const tail = redactor.flush();
       if (tail.length > 0) await writeChunk(res, tail);
     } catch (err) {
@@ -547,17 +599,10 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
       }
     }
 
-    if (!isSse && jsonBuffer.length > 0) {
-      try {
-        const parsed = JSON.parse(jsonBuffer) as Record<string, unknown>;
-        applyUsage(acc, parsed['usage']);
-      } catch {
-        /* non-JSON / partial body — nothing to meter */
-      }
-    }
+    if (!isSse) applyJsonBody(acc, jsonBuffer);
 
     res.end();
-    await meterUsage(job, model, acc, truncated);
+    await meterUsage(job, model, settled(job, acc, maxTokens), truncated);
   }
 
   async function meterUsage(
@@ -612,18 +657,21 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
    *     still billed for this one request — the accepted single-request overshoot.
    *   - under budget ⇒ the redacted body is delivered verbatim.
    *
-   * A mid-stream upstream disconnect meters the partial usage and delivers the
-   * partial bytes when not over budget (matching the W1 truncation contract).
+   * A response that ends before its final usage (runner hung up, upstream reset,
+   * buffer ceiling) is billed at the forwarded `max_tokens` for output
+   * (`settleUsage`, issue #19) and delivers the partial bytes when not over
+   * budget (matching the W1 truncation contract).
    */
   async function proxyMeteredEnforced(args: {
     res: Response;
     job: LlmProxyJob;
     model: string;
+    maxTokens: number | undefined;
     body: AsyncIterable<Uint8Array>;
     isSse: boolean;
     copyStatusHeaders: () => void;
   }): Promise<void> {
-    const { res, job, model, body, isSse, copyStatusHeaders } = args;
+    const { res, job, model, maxTokens, body, isSse, copyStatusHeaders } = args;
     const acc = newUsage();
     const decoder = new TextDecoder();
     let sseBuffer = '';
@@ -654,6 +702,9 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         const safe = redactor.push(buf);
         if (safe.length > 0) chunks.push(safe);
       }
+      // A clean end may leave a last event without its blank line (message_stop).
+      // Not after the buffer-ceiling `break`: that response is incomplete.
+      if (isSse && !truncated) drainSse(acc, sseBuffer + '\n\n');
       const tail = redactor.flush();
       if (tail.length > 0) chunks.push(tail);
     } catch (err) {
@@ -667,28 +718,22 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
       }
     }
 
-    if (!isSse && jsonBuffer.length > 0) {
-      try {
-        const parsed = JSON.parse(jsonBuffer) as Record<string, unknown>;
-        applyUsage(acc, parsed['usage']);
-      } catch {
-        /* non-JSON / partial body — nothing to meter */
-      }
-    }
+    if (!isSse) applyJsonBody(acc, jsonBuffer);
+    const usage = settled(job, acc, maxTokens);
 
     // Meter + enforce (post-hoc, but BEFORE the response is committed). The hook
     // never throws into the proxy; a metering failure fails OPEN (delivers the
     // response) rather than 402-ing a legitimate call.
     let decision: LlmProxyBudgetDecision = { exceeded: false };
-    if (acc.seen) {
+    if (usage.seen) {
       decision = await budget!.meter({
         jobId: job.id,
         model,
         usage: {
-          inputTokens: acc.inputTokens,
-          outputTokens: acc.outputTokens,
-          cacheReadTokens: acc.cacheReadTokens,
-          cacheCreationTokens: acc.cacheCreationTokens,
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          cacheReadTokens: usage.cacheReadTokens,
+          cacheCreationTokens: usage.cacheCreationTokens,
         },
       });
     }
@@ -742,6 +787,36 @@ function buildForwardHeaders(req: Request): Record<string, string> {
   // The body is the canonical JSON re-serialisation (step 7), whatever the client claimed.
   out['content-type'] = 'application/json';
   return out;
+}
+
+/** The smallest `budget_tokens` the Messages API accepts for extended thinking. */
+const MIN_THINKING_BUDGET_TOKENS = 1024;
+
+/**
+ * Keep an extended-thinking `budget_tokens` below the clamped `max_tokens` (the
+ * API refuses a budget at or above it). A clamp scales the budget by the same
+ * ratio as `max_tokens`, so the answer keeps its share of the output; it never
+ * raises the budget, and never drops it under the API minimum when the original
+ * was above it; a clamp too small for any valid budget disables thinking. Anything that is not `{ type: 'enabled', budget_tokens: n }`
+ * (adaptive thinking, disabled, malformed) passes through untouched.
+ */
+export function clampThinkingBudget(thinking: unknown, requestedMax: number | undefined, clampedMax: number): unknown {
+  if (!thinking || typeof thinking !== 'object' || Array.isArray(thinking)) return thinking;
+  const t = thinking as Record<string, unknown>;
+  const budgetTokens = t['budget_tokens'];
+  if (t['type'] !== 'enabled' || typeof budgetTokens !== 'number' || budgetTokens <= 0) return thinking;
+  // No valid budget fits under a clamp this small: run the call without thinking
+  // rather than have the API refuse it.
+  if (clampedMax - 1 < MIN_THINKING_BUDGET_TOKENS && budgetTokens >= MIN_THINKING_BUDGET_TOKENS) {
+    return { type: 'disabled' };
+  }
+  let next = budgetTokens;
+  if (requestedMax !== undefined && requestedMax > clampedMax) {
+    next = Math.floor((budgetTokens * clampedMax) / requestedMax);
+  }
+  next = Math.min(next, clampedMax - 1);
+  next = Math.max(next, Math.min(MIN_THINKING_BUDGET_TOKENS, budgetTokens, clampedMax - 1));
+  return next === budgetTokens ? thinking : { ...t, budget_tokens: next };
 }
 
 function errText(err: unknown): string {

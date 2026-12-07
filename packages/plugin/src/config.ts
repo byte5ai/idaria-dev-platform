@@ -50,11 +50,11 @@ export interface DevPlatformFlyConfig {
 
 /** LLM-proxy policy (spec §6b). */
 export interface DevPlatformLlmConfig {
-  /** `DEV_PLATFORM_LLM_ALLOWED_MODELS`, already split. Empty ⇒ the proxy 500s. */
+  /** `llm_allowed_models` setup field, already split. Empty ⇒ the proxy 500s. */
   allowedModels?: readonly string[] | undefined;
-  /** `DEV_JOB_DEFAULT_BUDGET_USD`. */
+  /** `llm_default_budget_usd` setup field. */
   defaultBudgetCostUsd?: number | undefined;
-  /** `DEV_JOB_MAX_OUTPUT_TOKENS` — the `max_tokens` clamp ceiling. */
+  /** `llm_max_output_tokens` setup field — the `max_tokens` clamp ceiling. */
   maxOutputTokens?: number | undefined;
   /** `llm_max_model_calls` — the kernel operator job's model-call budget per dev job. */
   maxModelCallsPerJob?: number | undefined;
