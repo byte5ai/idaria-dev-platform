@@ -59,9 +59,18 @@ export const CACHE_READ_MULTIPLIER = 0.1;
 /** 5-minute cache-write tokens bill at this multiple of the base input rate. */
 export const CACHE_WRITE_MULTIPLIER = 1.25;
 
+/** Point release priced below its family. Used by BOTH tables: the exact entry
+ *  prices the bare id, the family keyword prices its dated snapshots. */
+const OPUS_5_5: ModelPrice = { inputPerMTok: 4, outputPerMTok: 20, cachedInputPerMTok: 0.2 };
+
 /** Exact-id price table. Falls through to family matching for anything else. */
 const EXACT_PRICES: Readonly<Record<string, ModelPrice>> = {
   // --- Anthropic (input_tokens excludes cached; multiplier-based cache) ------
+  // Opus 5.5 prices BELOW the opus family ($5/$25) and reads cache at 0.05x,
+  // not the 0.1x multiplier — hence the absolute cached rate. Cache writes need
+  // no field: CACHE_WRITE_MULTIPLIER x $4 is the published $5/MTok write rate.
+  // Same values as core's harness-usage-telemetry pricing.ts.
+  'claude-opus-5-5': OPUS_5_5,
   'claude-opus-5': { inputPerMTok: 5, outputPerMTok: 25 },
   'claude-opus-4-8': { inputPerMTok: 5, outputPerMTok: 25 },
   'claude-opus-4-7': { inputPerMTok: 5, outputPerMTok: 25 },
@@ -92,6 +101,7 @@ const EXACT_PRICES: Readonly<Record<string, ModelPrice>> = {
 /** Family-keyword fallback for dated snapshots / future point releases.
  *  Ordered most-specific-first (substring match): nano/mini before base. */
 const FAMILY_PRICES: ReadonlyArray<readonly [keyword: string, price: ModelPrice]> = [
+  ['opus-5-5', OPUS_5_5],
   ['opus', { inputPerMTok: 5, outputPerMTok: 25 }],
   ['sonnet', { inputPerMTok: 3, outputPerMTok: 15 }],
   ['haiku', { inputPerMTok: 1, outputPerMTok: 5 }],

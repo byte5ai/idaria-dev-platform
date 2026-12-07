@@ -63,8 +63,8 @@ export interface DevJobSpec {
 //
 // The runner runs each phase as a FRESH headless CLI session; the MIDDLEWARE,
 // never the runner, decides transitions. These types mirror
-// `middleware/src/devplatform/{types.ts,pipeline/{phaseEngine,phasePrompts,
-// reviewLoop}.ts}` (the source of truth) — the same deliberate duplication as
+// `middleware/src/devplatform/{types.ts,pipeline/{phaseEngine,reviewLoop}.ts}`
+// (the source of truth) — the same deliberate duplication as
 // `RUNNER_PROTOCOL_VERSION`: this package must not import middleware code
 // (untrusted-adjacent, a separate bundle), so the contract is restated here and
 // kept honest by the protocol-version gate + tests.
@@ -115,7 +115,7 @@ export interface GateQuestion {
   text: string;
 }
 
-/** An operator answer collected at the gate (mirror of `phasePrompts.OperatorAnswer`). */
+/** An operator answer collected at the gate. */
 export interface OperatorAnswer {
   questionId: string;
   text: string;
@@ -176,7 +176,7 @@ export interface PhaseResultBody {
  * `{ next: { phase, spec } }` (directive carries the next phase spec), but the
  * shipped engine returns `{ directive: 'next', phase }` and carries NO spec. The
  * shipped shape is authoritative, so the shim builds each phase session locally
- * from `phasePrompts` + the artifacts it holds. If the middleware later chooses
+ * from its own `phasePrompts.ts` + the artifacts it holds. If the middleware later chooses
  * to carry the spec on the directive, drop the local prompt copy and read it
  * from here instead.
  */
