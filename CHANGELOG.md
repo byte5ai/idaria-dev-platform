@@ -11,6 +11,15 @@ version.
 
 ## 0.5.2 — unreleased
 
+### Build (ADR 0405)
+
+- `@idaria/plugin-api` 1.120.0 comes from npm; building needs no idaria checkout
+  and `npm run link:core` is gone. `npm run package` fails if that version and
+  the `compat.core` lower bound differ.
+- `compat.core` is now `>=1.120.0 <2.0`, so this release installs only on idaria
+  core v0.271.1 or newer. idaria.byte5.net runs v0.267: publish to the Hub only
+  after its next deploy.
+
 ### Changed
 
 - **The default `max_tokens` clamp is 32000** (was 8192, #19). Thinking counts

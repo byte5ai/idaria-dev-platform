@@ -71,7 +71,7 @@ identity:
     - "github"
 
 compat:
-  # `>=1.114.0` names @idaria/plugin-api 1.114.0, the first kernel under the
+  # History of the floor: `>=1.114.0` named @idaria/plugin-api 1.114.0, the first kernel under the
   # idaria name: a plugin built against `@idaria/*` ids does not load on an
   # older kernel, which still exposes the previous ids. It contains 1.78.0 (byte5ai/idaria#2140, spec 2042
   # S3a): the kernel that knows the `system-module` kind and publishes the
@@ -86,7 +86,11 @@ compat:
   # NOTE, so nobody mistakes this for a gate: core does not semver-compare it at
   # install. It is a declaration to the operator, so it must be honest rather
   # than permissive.
-  core: ">=1.114.0 <2.0"
+  #
+  # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8); 1.120.0 is
+  # the first version on npm. (Earlier lower bound: 1.114.0.) `npm run package`
+  # fails if the two differ.
+  core: ">=1.120.0 <2.0"
   node: ">=20"
 
 lifecycle:
@@ -249,7 +253,7 @@ setup:
 
       ### Before you install
 
-      **idaria core with plugin-api 1.114.0 or newer.** This is a *system
+      **idaria core with plugin-api 1.120.0 or newer.** This is a *system
       module*: its model access goes through the kernel's model gateway
       (`operatorJobs@1` + `modelPassthrough@1`), and it holds no model-provider
       key. An older core does not load the kind and has no gateway.
@@ -430,7 +434,7 @@ setup:
 
       ### Vor der Installation
 
-      **idaria Core mit plugin-api 1.114.0 oder neuer.** Das Plugin ist ein
+      **idaria Core mit plugin-api 1.120.0 oder neuer.** Das Plugin ist ein
       *Systemmodul*: Sein Modellzugang läuft über das Modell-Gateway des Kernels
       (`operatorJobs@1` + `modelPassthrough@1`), und es hält keinen Key eines
       Modell-Providers. Älterer Core lädt die Art nicht und hat kein Gateway.

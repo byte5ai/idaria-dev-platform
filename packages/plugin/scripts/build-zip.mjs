@@ -175,6 +175,20 @@ if (manifestVersion !== pkg.version) {
   );
 }
 
+// --- SDK version = compat.core floor (ADR 0405) ----------------------------
+const sdkVersion = pkg.devDependencies?.['@idaria/plugin-api'];
+if (!/^\d+\.\d+\.\d+$/.test(sdkVersion ?? '')) {
+  throw new Error(`package.json: devDependencies["@idaria/plugin-api"] must be an exact x.y.z version, got ${JSON.stringify(sdkVersion)}`);
+}
+const coreRange = manifestText.match(/^compat:[ \t]*(?:#[^\r\n]*)?\r?\n(?:[ \t]*(?:#[^\r\n]*)?\r?\n|[ \t]+[^\r\n]*\r?\n)*?[ \t]+core:[ \t]*["']?([^"'\r\n]+)/m)?.[1];
+if (coreRange === undefined) throw new Error('manifest.yaml: compat.core not found (expected a `core:` line inside the top-level `compat:` block)');
+const floor = coreRange.match(/^>=\s*(\d+)\.(\d+)(?:\.(\d+))?(?:\s|$)/);
+if (!floor) throw new Error(`manifest.yaml: compat.core must start with ">=x.y.z", got ${JSON.stringify(coreRange)}`);
+const floorVersion = `${floor[1]}.${floor[2]}.${floor[3] ?? '0'}`;
+if (floorVersion !== sdkVersion) {
+  throw new Error(`SDK drift: the build uses @idaria/plugin-api ${sdkVersion}, but compat.core promises hosts from ${floorVersion}. Make them equal (ADR 0405 §8): raise both to use a newer API.`);
+}
+
 // --- identity drift guard --------------------------------------------------
 // Same class of bug, one field over. The hub keys a plugin by `identity.id`;
 // npm keys it by `name`. If they diverge, an upgrade silently installs a second
@@ -314,11 +328,8 @@ for (const rel of [...OPTIONAL_FILES, ...OPTIONAL_DIRS]) {
 
 // --- package.json, without devDependencies ---------------------------------
 // devDependencies are meaningless inside a published artifact — nothing ever
-// installs them from a plugin ZIP — and in this repo they point at a sibling
-// checkout (`file:../odoo-bot/middleware/...`) and at workspace siblings.
-// Shipping those paths would embed one machine's directory layout in a public
-// artifact, and any host that did run an install against it would fail on a
-// path that exists nowhere but here.
+// installs them from a plugin ZIP, and in this repo they name workspace
+// siblings that exist nowhere but here (ADR 0405 §7).
 const shipped = { ...pkg };
 delete shipped.devDependencies;
 delete shipped.scripts;

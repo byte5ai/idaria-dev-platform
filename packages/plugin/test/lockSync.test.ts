@@ -7,12 +7,7 @@
  * it. So the drift is invisible to every command this repository runs, and the
  * public lockfile claims a version the plugin has not been since #8.
  *
- * The obvious repair is the one that must not be used. `npm install
- * --package-lock-only` fixes `packages/plugin` and, in the same pass, rewrites
- * the `../odoo-bot/middleware/packages/plugin-api` entry from whatever core
- * checkout happens to sit next to this repo on the developer's disk — 0.1.0 as
- * committed, 1.6.0 on the machine that found the bug. That is machine state,
- * and it would land in a public lockfile.
+ * `npm install --package-lock-only` can move more than the drifted field.
  *
  * Hence a checker rather than a regeneration: it reads, it never writes, and
  * the fix it prints is a hand edit of one field.
@@ -309,7 +304,7 @@ describe('assertLockInSync', () => {
         assert.match(
           msg,
           /do NOT run `npm install --package-lock-only`/,
-          'forbids the regeneration that would leak the local core checkout',
+          'forbids a regeneration that touches more than the drifted fields',
         );
         assert.match(msg, /"version": "0\.3\.4"/, 'shows the exact replacement field');
         return true;
@@ -358,19 +353,15 @@ describe('this repository', () => {
     assert.ok(checkAt < npmCiAt, 'the lockfile check must come before npm ci');
   });
 
-  it('still records the core checkout external exactly as committed', () => {
-    // Not a version this repo controls — a value that must survive every future
-    // lockfile edit. If a regeneration ever runs on a developer machine, this is
-    // the assertion that catches the machine state on the way in.
+  it('takes @idaria/plugin-api from the registry, with nothing outside the repo', () => {
+    // ADR 0405: a `../` key would be a core checkout creeping back into the lockfile.
     const lock = JSON.parse(readFileSync(join(repoRoot, 'package-lock.json'), 'utf8')) as {
-      packages: Record<string, { version?: string }>;
+      packages: Record<string, { resolved?: string }>;
     };
-    const external = lock.packages['../odoo-bot/middleware/packages/plugin-api'];
-    assert.ok(external, 'the external entry must stay in the lockfile');
-    assert.equal(
-      external.version,
-      '0.1.0',
-      'core plugin-api as committed, not as checked out locally',
+    assert.deepEqual(Object.keys(lock.packages).filter((k) => k.startsWith('../')), []);
+    assert.match(
+      lock.packages['node_modules/@idaria/plugin-api']?.resolved ?? '',
+      /^https:\/\/registry\.npmjs\.org\//,
     );
   });
 });

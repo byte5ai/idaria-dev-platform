@@ -17,22 +17,8 @@
  *
  * ## Why this is a CHECK and not a regeneration
  *
- * The one-command repair is the one that must never run here. `npm install
- * --package-lock-only` would fix `packages/plugin` and, in the same pass,
- * rewrite
- *
- *     "../odoo-bot/middleware/packages/plugin-api"
- *
- * from whatever core checkout happens to sit next to this repo on the machine
- * it runs on. That entry is committed as 0.1.0; the developer who found #16 had
- * 1.6.0 on disk, and a later one had 1.10.0. None of those numbers describe this
- * repository — they describe a laptop. npm has no way to know that the `file:`
- * target is somebody's working tree rather than a pinned dependency, so the only
- * safe tool is one that cannot write at all.
- *
- * So: this script READS. When it finds drift it prints the exact field to edit
- * by hand, and says why the obvious shortcut is forbidden. Two lines of JSON,
- * no regeneration, no machine state.
+ * A check that cannot write cannot smuggle anything into the lockfile. When it
+ * finds drift it prints the exact field to edit by hand: two lines of JSON.
  *
  * ## What it does NOT check
  *
@@ -79,11 +65,8 @@ function expandPattern(rootDir, pattern) {
 
   // Containment is a HARD invariant, not a property of today's pattern list. A
   // member that resolves outside the repo has no committed package.json to agree
-  // with — it is a working tree on someone's disk. `package.json` already carries
-  // a `file:../odoo-bot/...` dep (see scripts/link-core.mjs); the day that path
-  // reaches `workspaces`, an unguarded checker would assert the developer's local
-  // core version against the committed one and red every release. That is the
-  // exact machine-state coupling this whole change exists to keep out.
+  // with — it is a working tree on someone's disk, and an unguarded checker would
+  // assert that machine's version against the committed one.
   const insideRepo = (dir) => {
     const abs = resolve(rootDir, dir);
     const rel = relative(rootDir, abs);
@@ -202,13 +185,9 @@ export function formatLockDrift(drift) {
   }
 
   lines.push('Fix it BY HAND — do NOT run `npm install --package-lock-only`.');
+  lines.push('It can move more than the drifted fields.');
   lines.push('');
   lines.push(
-    'That command repairs these entries and, in the same pass, rewrites the',
-    '"../odoo-bot/middleware/packages/plugin-api" entry from whatever core checkout',
-    'sits next to this repo on YOUR machine. That version describes a laptop, not',
-    'this repository, and it must never land in a public lockfile (issue #16).',
-    '',
     'Open package-lock.json, find these keys under "packages", and set:',
     '',
   );

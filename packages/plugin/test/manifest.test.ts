@@ -86,8 +86,8 @@ void describe('manifest', () => {
     assert.equal(scalar(2, 'kind'), 'system-module');
   });
 
-  void it('compat.core names the first idaria kernel, which has the model gateway (plugin-api 1.114.0)', () => {
-    assert.equal(scalar(2, 'core'), '>=1.114.0 <2.0');
+  void it('compat.core equals the @idaria/plugin-api version the plugin is built against (ADR 0405)', () => {
+    assert.equal(scalar(2, 'core'), '>=1.120.0 <2.0');
   });
 
   void it('holds no model-provider host and no provider-key setting', () => {

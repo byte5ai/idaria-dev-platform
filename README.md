@@ -128,46 +128,15 @@ wrapping directory. `dist`, `migrations` and `ui` are **required** directories
 and `handoff-plan.json` a required file: each was once omitted, and each
 produced an artifact that installed cleanly and then failed at activation.
 
-## The sibling-checkout dependency
+## The SDK dependency
 
-The plugin types itself against `@idaria/plugin-api`, a **private workspace
-package inside idaria core**. It is on no registry, so this repo links it from a
-sibling checkout, exactly as the other byte5 plugin repos do:
+`npm ci` is the whole build setup: `@idaria/plugin-api` comes from npm, pinned
+exactly in `packages/plugin/package.json` (ADR 0405). That version is also the
+lower bound of `compat.core`; `npm run package` fails if they differ. Every
+import is `import type`, so the shipped ZIP has no runtime dependency on it.
 
-```
-~/sources/
-  odoo-bot/               ← a checkout of byte5ai/idaria
-  idaria-dev-platform/    ← this repo
-```
-
-Two consequences worth knowing before the first confusing error:
-
-1. **The sibling must be built.** `middleware/packages/plugin-api/dist/` is
-   gitignored in core, and `tsconfig.json` here resolves the package through its
-   emitted `.d.ts`:
-
-   ```bash
-   cd ../odoo-bot/middleware
-   npm install --no-workspaces typescript @types/node
-   ./node_modules/.bin/tsc -p packages/plugin-api
-   ```
-
-   Run it from `middleware`, not from `packages/plugin-api`: that directory sits
-   inside an npm **workspace root**, so an install started there is hijacked to
-   the root and leaves the package's own `node_modules` empty. And invoke the
-   compiler by path — a bare `npx tsc` does not fail when TypeScript is missing,
-   it downloads an unrelated abandoned `tsc` package instead. Both cost a red CI
-   run already.
-2. **The dependency is types-only.** Every import is `import type` and vanishes
-   from the emitted JavaScript, so the shipped ZIP has no runtime dependency on
-   core's package. `npm run package` strips `devDependencies` for exactly this
-   reason: those `file:` paths describe one machine's directory layout and must
-   never reach a published artifact.
-
-To build against an unmerged core branch, use `IDARIA_CORE_DIR` with
-`npm run link:core` rather than editing the committed `file:` path — see
-[CONTRIBUTING.md](./CONTRIBUTING.md). CI reproduces the layout by checking out
-both repositories side by side.
+A core checkout is only needed for the Postgres suites (core's base migrations)
+and `codegen:migrations`; see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Testing
 
