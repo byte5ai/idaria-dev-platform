@@ -544,13 +544,17 @@ describe('policyClient — transport safety (real fetch/server)', () => {
       middlewareUrl: base,
       daemonToken: 'x'.repeat(40),
       allowedImages: [REPO],
-      timeoutMs: 100,
+      // Long enough that connect + request always land first, even on a loaded
+      // runner; the assertion below is about WHO ended the call, not how fast.
+      timeoutMs: 1_000,
     });
     await assert.rejects(client.fetchJobPolicy(JOB_ID), (err) => {
       assert.ok(err instanceof PolicyLookupError, `expected PolicyLookupError, got ${err}`);
       assert.equal(err.code, 'daemon.policy_unreachable');
       // The client's OWN deadline ended it — not a server close or an undici timeout.
-      assert.match(err.message, /exceeded 100ms/);
+      assert.match(err.message, /exceeded 1000ms/);
+      // Headers had arrived, so the status is kept: the daemon answers 502.
+      assert.equal(err.status, 200);
       return true;
     });
     assert.ok(bodyStarted, 'the server must have started the body, so the deadline covered the body read');
@@ -591,6 +595,7 @@ describe('policyClient — the deadline holds when fetch ignores the abort (issu
       assert.ok(err instanceof PolicyLookupError, `expected PolicyLookupError, got ${err}`);
       assert.equal(err.code, 'daemon.policy_unreachable');
       assert.match(err.message, /exceeded 50ms/);
+      assert.equal(err.status, 200);
       return true;
     });
     assert.equal(seen.aborted, true, 'the request must still be aborted so its socket is released');
@@ -604,7 +609,13 @@ describe('policyClient — the deadline holds when fetch ignores the abort (issu
       fetchImpl: () => new Promise(() => {}),
       timeoutMs: 50,
     });
-    await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.policy_unreachable');
+    await assert.rejects(client.fetchJobPolicy(JOB_ID), (err) => {
+      assert.ok(err instanceof PolicyLookupError, `expected PolicyLookupError, got ${err}`);
+      assert.equal(err.code, 'daemon.policy_unreachable');
+      // No headers ever arrived: status 0, which the daemon answers as 503.
+      assert.equal(err.status, 0);
+      return true;
+    });
   });
 });
 

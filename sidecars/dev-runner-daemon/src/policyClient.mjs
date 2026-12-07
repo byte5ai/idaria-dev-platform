@@ -741,6 +741,10 @@ export function createPolicyClient(deps) {
       // anyway so nothing malformed could ever alter the request path.
       const url = `${base}/api/v1/dev-runner/internal/job-policy/${encodeURIComponent(jobId)}`;
       const controller = new AbortController();
+      // The HTTP status once headers arrived, 0 before. A timeout keeps the
+      // status the old abort path reported, so the daemon still maps a stalled
+      // BODY to 502 policy_lookup_failed and a stalled connect to 503.
+      let headerStatus = 0;
       /** @returns {Promise<{ res: Response, raw: string }>} */
       const exchange = async () => {
         /** @type {Response} */
@@ -762,6 +766,7 @@ export function createPolicyClient(deps) {
           const reason = err instanceof Error ? err.message : String(err);
           throw new PolicyLookupError(0, 'daemon.policy_unreachable', `job-policy lookup failed: ${reason}`);
         }
+        if (typeof res.status === 'number') headerStatus = res.status;
         try {
           return { res, raw: await readCappedBody(res, maxBodyBytes, controller) };
         } catch (err) {
@@ -791,7 +796,7 @@ export function createPolicyClient(deps) {
       } catch (err) {
         if (err instanceof PolicyLookupError) throw err;
         const reason = err instanceof Error ? err.message : String(err);
-        throw new PolicyLookupError(0, 'daemon.policy_unreachable', `job-policy lookup timed out: ${reason}`);
+        throw new PolicyLookupError(headerStatus, 'daemon.policy_unreachable', reason);
       }
 
       if (!res.ok) {
