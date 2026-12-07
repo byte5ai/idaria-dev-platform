@@ -404,13 +404,35 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
   /** The usage to bill: an incomplete response is billed at `max_tokens` output. */
   function settled(job: LlmProxyJob, acc: UsageAccumulator, maxTokens: number | undefined): UsageAccumulator {
     const usage = settleUsage(acc, maxTokens);
-    if (!acc.complete && usage.seen) {
+    if (usage.outputTokens !== acc.outputTokens) {
       const inputNote = acc.seen ? '' : ' (no message_start: input unknown, billed as 0)';
       log(
-        `[dev-llm] incomplete response for job ${job.id}: output billed at max_tokens ${String(usage.outputTokens)}${inputNote}`,
+        `[dev-llm] incomplete response for job ${job.id}: output billed at max_tokens ${String(usage.outputTokens)} (reported ${String(acc.outputTokens)})${inputNote}`,
       );
     }
     return usage;
+  }
+
+  /** The runner hung up before the upstream answered: the request may already be
+   *  generating (a non-streamed call sends its headers only at the end), so it
+   *  is billed like any incomplete response. Nobody is left to answer. */
+  async function billAbandoned(job: LlmProxyJob, model: string, maxTokens: number | undefined): Promise<void> {
+    const usage = settled(job, newUsage(), maxTokens);
+    if (!usage.seen) return;
+    if (budget === undefined) {
+      await meterUsage(job, model, usage, true);
+      return;
+    }
+    await budget.meter({
+      jobId: job.id,
+      model,
+      usage: {
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        cacheReadTokens: usage.cacheReadTokens,
+        cacheCreationTokens: usage.cacheCreationTokens,
+      },
+    });
   }
 
   /** End a terminal dev job's operator job, without holding up the answer. */
@@ -462,7 +484,11 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
           fail(res, 410, 'dev.model_call_refused.cancelled', 'the operator job of this dev job was cancelled or reached its deadline');
           return;
         }
-        if (res.destroyed) return; // the runner hung up; nobody to answer
+        if (res.destroyed) {
+          // The runner hung up; nobody to answer, but the call may be billed.
+          await billAbandoned(job, model, maxTokens);
+          return;
+        }
         if (attempt === 0) continue; // one retry on a connect-level failure
         fail(res, 502, 'devplatform.upstream_unreachable', 'LLM provider is unreachable');
         log(`[dev-llm] upstream unreachable for job ${job.id}: ${errText(err)}`);
@@ -555,6 +581,8 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         const safe = redactor.push(buf);
         if (safe.length > 0) await writeChunk(res, safe);
       }
+      // A clean end may leave a last event without its blank line (message_stop).
+      if (isSse) drainSse(acc, sseBuffer + '\n\n');
       const tail = redactor.flush();
       if (tail.length > 0) await writeChunk(res, tail);
     } catch (err) {
@@ -674,6 +702,9 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         const safe = redactor.push(buf);
         if (safe.length > 0) chunks.push(safe);
       }
+      // A clean end may leave a last event without its blank line (message_stop).
+      // Not after the buffer-ceiling `break`: that response is incomplete.
+      if (isSse && !truncated) drainSse(acc, sseBuffer + '\n\n');
       const tail = redactor.flush();
       if (tail.length > 0) chunks.push(tail);
     } catch (err) {
@@ -766,7 +797,7 @@ const MIN_THINKING_BUDGET_TOKENS = 1024;
  * API refuses a budget at or above it). A clamp scales the budget by the same
  * ratio as `max_tokens`, so the answer keeps its share of the output; it never
  * raises the budget, and never drops it under the API minimum when the original
- * was above it. Anything that is not `{ type: 'enabled', budget_tokens: n }`
+ * was above it; a clamp too small for any valid budget disables thinking. Anything that is not `{ type: 'enabled', budget_tokens: n }`
  * (adaptive thinking, disabled, malformed) passes through untouched.
  */
 export function clampThinkingBudget(thinking: unknown, requestedMax: number | undefined, clampedMax: number): unknown {
@@ -774,6 +805,11 @@ export function clampThinkingBudget(thinking: unknown, requestedMax: number | un
   const t = thinking as Record<string, unknown>;
   const budgetTokens = t['budget_tokens'];
   if (t['type'] !== 'enabled' || typeof budgetTokens !== 'number' || budgetTokens <= 0) return thinking;
+  // No valid budget fits under a clamp this small: run the call without thinking
+  // rather than have the API refuse it.
+  if (clampedMax - 1 < MIN_THINKING_BUDGET_TOKENS && budgetTokens >= MIN_THINKING_BUDGET_TOKENS) {
+    return { type: 'disabled' };
+  }
   let next = budgetTokens;
   if (requestedMax !== undefined && requestedMax > clampedMax) {
     next = Math.floor((budgetTokens * clampedMax) / requestedMax);

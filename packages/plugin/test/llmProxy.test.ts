@@ -1100,6 +1100,45 @@ describe('llmProxy — an incomplete response is billed at max_tokens (issue #19
     ]);
   });
 
+  it('W4: a runner that hangs up before the upstream answers is billed at max_tokens', async () => {
+    // A non-streamed call sends its headers only when generation is done, so the
+    // runner can give up while the provider is still generating.
+    const budget = recordingBudget(16_000);
+    const forwarded = deferred<void>();
+    fx = await makeFixture({
+      upstream: (call) =>
+        new Promise<Response>((_resolve, reject) => {
+          forwarded.resolve();
+          call.signal?.addEventListener('abort', () => reject(new Error('This operation was aborted')), { once: true });
+        }),
+      proxyOverrides: { budget: budget.hook },
+    });
+    const client = new AbortController();
+    const req = fetch(`${fx.base}/llm/v1/messages`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...authed },
+      body: JSON.stringify({ ...OK_BODY, stream: false, max_tokens: 16_000 }),
+      signal: client.signal,
+    }).catch(() => undefined);
+    await forwarded.promise;
+    client.abort();
+    await req;
+    await budget.metered.promise;
+    assert.equal(fx.calls.length, 1, 'an abandoned call is not retried');
+    assert.deepEqual(budget.calls.map((c) => c.usage), [
+      { inputTokens: 0, outputTokens: 16_000, cacheReadTokens: 0, cacheCreationTokens: 0 },
+    ]);
+  });
+
+  it('W4: a complete stream whose last event lacks the blank line is still complete', async () => {
+    const budget = recordingBudget(32_000);
+    const unterminated = FULL_SSE.slice(0, -2);
+    fx = await makeFixture({ upstream: () => sseResponse(unterminated), proxyOverrides: { budget: budget.hook } });
+    const res = await post(fx.base, { ...OK_BODY, max_tokens: 32_000 }, authed);
+    await res.text();
+    assert.deepEqual(budget.calls.map((c) => c.usage.outputTokens), [20]);
+  });
+
   it('W1 (no budget hook): a truncated stream records max_tokens as output too', async () => {
     fx = await makeFixture({ upstream: () => sseResponse(FULL_SSE, { truncateAfterBytes: SSE_START.length }) });
     const res = await post(fx.base, { ...OK_BODY, max_tokens: 4_000 }, authed);
@@ -1152,6 +1191,9 @@ describe('clampThinkingBudget', () => {
       type: 'enabled',
       budget_tokens: 1_024,
     });
+  });
+  it('disables thinking when the clamp leaves no room for the API minimum', () => {
+    assert.deepEqual(clampThinkingBudget({ type: 'enabled', budget_tokens: 4_000 }, 8_000, 1_000), { type: 'disabled' });
   });
   it('never raises a budget', () => {
     const t = { type: 'enabled', budget_tokens: 500 };

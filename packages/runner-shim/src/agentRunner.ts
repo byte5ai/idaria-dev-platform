@@ -151,7 +151,9 @@ export function runAgent(opts: AgentRunOptions): AgentRunHandle {
  * the first byte (budget enforcement, spec §5), so the CLI waits for headers as
  * long as the whole generation takes; a long response at the `max_tokens` clamp
  * can take longer than 600 s, and the CLI would abort and retry a call that was
- * already billed (issue #19). 30 min stays inside the job wall clock.
+ * already billed (issue #19). 30 min stays inside the job wall clock. It is
+ * one link of the chain: the daemon's egress proxy and the CLI's own idle limit
+ * can still end a long silent wait earlier.
  */
 export const CLI_API_TIMEOUT_MS = 30 * 60 * 1000;
 

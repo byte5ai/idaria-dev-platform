@@ -715,8 +715,8 @@ setup:
         en: "Max output tokens per call"
         de: "Maximale Output-Tokens pro Call"
       help:
-        en: "Clamp on max_tokens for every model call, thinking included (it counts toward max_tokens). Bounds the output share of how far the budget can be overshot, per call in flight: the budget is checked after each response, so every call running in parallel can still finish once. A call that is aborted before its final usage arrives is billed at this value for output."
-        de: "Begrenzt max_tokens jedes Modell-Calls, Thinking eingeschlossen (es zählt zu max_tokens). Bestimmt den Output-Anteil, um den das Budget überschritten werden kann, je parallelem Aufruf: geprüft wird nach jeder Antwort, jeder gerade laufende Call kann also noch einmal fertig werden. Ein Call, der vor seinen endgültigen Verbrauchszahlen abbricht, wird beim Output mit diesem Wert abgerechnet."
+        en: "Clamp on max_tokens for every model call, thinking included (it counts toward max_tokens). Bounds the output share of how far the budget can be overshot, per call in flight: the budget is checked after each response, so every call running in parallel can still finish once. A call that is aborted before its final usage arrives is billed for output at the max_tokens it was sent with, so at most this value."
+        de: "Begrenzt max_tokens jedes Modell-Calls, Thinking eingeschlossen (es zählt zu max_tokens). Bestimmt den Output-Anteil, um den das Budget überschritten werden kann, je parallelem Aufruf: geprüft wird nach jeder Antwort, jeder gerade laufende Call kann also noch einmal fertig werden. Ein Call, der vor seinen endgültigen Verbrauchszahlen abbricht, wird beim Output mit dem max_tokens abgerechnet, mit dem er gesendet wurde, also höchstens mit diesem Wert."
       default: "32000"
       required: false
 

@@ -21,20 +21,26 @@ version.
 ### Fixed
 
 - **A response that ends before its final usage is billed at `max_tokens`**
-  for output (#19). When the runner hung up, the upstream reset, or the buffer
-  ceiling cut a response, the proxy used to bill the output it had seen so far,
-  often 1 token from `message_start`, although the provider kept generating
-  until the abort reached it. Now it bills the forwarded `max_tokens` (or the
-  reported count if higher), so the output estimate never favours the budget. Input stays
-  as reported; a stream cut before `message_start` bills 0 input and logs it.
+  for output (#19). When the runner hung up, the upstream reset, the stream
+  ended on an `error` event, or the buffer ceiling cut a response, the proxy
+  used to bill the output it had seen so far, often 1 token from
+  `message_start`, although the provider kept generating until the abort
+  reached it. Now it bills the `max_tokens` the call was sent with (or the
+  reported count if higher), so the output estimate never favours the budget.
+  The same holds for a runner that hangs up before the upstream answered.
+  Input stays as reported; without a `message_start` it is billed as 0 and
+  logged. The estimate also reaches the usage ledger, so an aborted call shows
+  its upper bound there, not a measurement.
 - **An extended-thinking `budget_tokens` shrinks with the clamp** (#19). It must
   stay below `max_tokens`; a clamped call used to answer 400. It now scales by
-  the clamp's ratio and never drops below the API minimum of 1024.
-- **The runner gives the `claude` CLI a 30-minute API timeout** (#19). The proxy
-  meters a response before it sends the first byte, so the CLI waits for the
-  whole generation; at its 600 s default it aborted long answers and retried a
-  call that was already billed. Ships with the runner image, which the merge
-  rebuilds.
+  the clamp's ratio and never drops below the API minimum of 1024; a clamp too
+  small for that runs the call without thinking.
+- **The runner raises the `claude` CLI's API timeout to 30 minutes** (#19,
+  `API_TIMEOUT_MS`, default 600 s). The proxy meters a response before it sends
+  the first byte, so the CLI waits for the whole generation before it sees
+  headers. Ships with the runner image, which the merge rebuilds. This is one
+  link of the chain: other timeouts on the way (the CLI's own idle limit, the
+  runner daemon's egress proxy) can still end a long silent wait earlier.
 
 ### Operator notes
 
