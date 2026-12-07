@@ -130,6 +130,15 @@ void describe('S6 — usage telemetry', () => {
     assert.equal(cost, price.inputPerMTok);
   });
 
+  void it('prices Opus 5.5 below the opus family, with its 0.05x cache read (#20)', () => {
+    const usage = { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheReadTokens: 1_000_000, cacheCreationTokens: 0 };
+    // $4 in + $20 out + $0.20 cache read; the opus family fallback would bill $5 + $25 + $0.50.
+    assert.equal(computeCostUsd('claude-opus-5-5', usage), 24.2);
+    // A dated snapshot resolves through the family keyword, not the $5/$25 opus row.
+    assert.equal(computeCostUsd('claude-opus-5-5-20261101', usage), 24.2);
+    assert.equal(computeCostUsd('claude-opus-5', usage), 30.5);
+  });
+
   void it('drops ledger rows loudly-once when no host capability is installed', () => {
     __resetUsageRecorderForTests();
     const row = { source: 'dev-platform', model: 'claude-opus-4-8', inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheCreationTokens: 0 };

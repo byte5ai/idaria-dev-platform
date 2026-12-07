@@ -9,7 +9,28 @@ project versions the ARTIFACT, not the repository: a release is a ZIP an
 operator can install, so anything that does not change the ZIP does not get a
 version.
 
-## 0.5.0 — unreleased
+## 0.5.1 — unreleased
+
+### Fixed
+
+- **`claude-opus-5-5` is priced** at $4/$20 per MTok with $0.20 cache reads
+  (#20), the same values as core's price table. It used to fall through to the
+  opus family ($5/$25), over-billing Opus 5.5 jobs by about 25 % and ending
+  them on budget early. **To run Opus 5.5 jobs, add `claude-opus-5-5` to the
+  `llm_allowed_models` setup field**; the plugin reads its allowlist only from
+  there.
+- **The runner daemon's job-policy lookup enforces its own deadline** (#23).
+  A middleware that sent one body byte and stalled could hold the lookup for
+  about 300 s instead of the 10 s timeout; the deadline no longer depends on
+  fetch honouring the abort signal. A stall before headers still answers 503,
+  a stalled body 502.
+
+### Removed
+
+- The unused plugin-side `pipeline/phasePrompts.ts` (#20). The runner shim's
+  copy is the one that reaches the model; it now carries the prompt tests.
+
+## 0.5.0 — 2026-11-30
 
 The product is now called idaria (byte5ai/idaria ADR-0362, hard cut). Needs
 idaria core with `@idaria/plugin-api` 1.114.0, the first kernel under the new
