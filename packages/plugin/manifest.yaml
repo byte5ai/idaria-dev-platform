@@ -86,7 +86,11 @@ compat:
   # NOTE, so nobody mistakes this for a gate: core does not semver-compare it at
   # install. It is a declaration to the operator, so it must be honest rather
   # than permissive.
-  core: ">=1.114.0 <2.0"
+  #
+  # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8); 1.120.0 is
+  # the first version on npm. (Earlier lower bound: 1.114.0.) `npm run package`
+  # fails if the two differ.
+  core: ">=1.120.0 <2.0"
   node: ">=20"
 
 lifecycle:

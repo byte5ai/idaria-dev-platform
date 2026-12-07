@@ -2,56 +2,28 @@
 
 ## Setup
 
-Node 22 (`nvm use 22.22.3`). Clone [byte5ai/idaria][idaria] as a sibling
-directory named `odoo-bot`, build its plugin-api once, then install here:
+Node 22 (`nvm use 22.22.3`), then:
 
 ```bash
-# from `middleware`, NOT from `packages/plugin-api` — that directory is inside
-# an npm workspace root and an install started there is hijacked to the root.
-cd ../odoo-bot/middleware
-npm install --no-workspaces typescript @types/node
-./node_modules/.bin/tsc -p packages/plugin-api   # `npx tsc` silently installs the WRONG tsc
-cd -
-npm install
+npm ci
 ```
 
-[idaria]: https://github.com/byte5ai/idaria
+`@idaria/plugin-api` comes from npm, pinned exactly in
+`packages/plugin/package.json` (ADR 0405). That version is also the lower bound
+of `compat.core` in `packages/plugin/manifest.yaml`; `npm run package` fails if
+they differ, so raise both together.
 
-### Building against an unmerged core branch — `IDARIA_CORE_DIR`
+### Where a core checkout is still needed — `IDARIA_CORE_DIR`
 
-The committed default in `package.json` is
-`file:../odoo-bot/middleware/packages/plugin-api`, and it stays that way: it is
-what CI and every normal checkout use, and it is the pattern
-`omadia-byte5-plugins` has run in production for six plugins
-(`implementation.md` D1). **Do not edit it** — a `file:` path pointing at a
-throwaway worktree is one machine's directory layout committed to a public
-repository.
-
-Contract work happens on unmerged core branches, though, so the override is a
-symlink instead:
-
-```bash
-# e.g. a worktree with #470 C6 + C7 merged
-git -C ../odoo-bot worktree add /tmp/odoo-bot-470-api origin/feat/470-c6-session-auth-raw-body
-git -C /tmp/odoo-bot-470-api merge origin/feat/470-c7-sql-permission-plugin-migrations
-(cd /tmp/odoo-bot-470-api/middleware && npm install && npm run build)
-
-IDARIA_CORE_DIR=/tmp/odoo-bot-470-api npm run link:core
-```
-
-`scripts/link-core.mjs` points `node_modules/@idaria/plugin-api` at that
-checkout. `node_modules/` is gitignored, so nothing it writes can be committed.
-It verifies the target is **built** — `tsc` resolves the package through its
-emitted `dist/index.d.ts`, and a source-only checkout produces a wall of "cannot
-find module" errors that say nothing about the real cause.
-
-`IDARIA_CORE_DIR` is read by three things, all defaulting to `../odoo-bot`:
+Not for building. Two things read files of [byte5ai/idaria][idaria] that are not
+part of the SDK (default `../odoo-bot`):
 
 | Consumer | Uses it for |
 |---|---|
-| `scripts/link-core.mjs` | the `@idaria/plugin-api` symlink |
 | `packages/plugin/scripts/codegen-migrations.mjs` | reading core's `.sql` originals |
 | `packages/plugin/test/_helpers/coreSchema.ts` | core's base migrations, for the pg suites |
+
+[idaria]: https://github.com/byte5ai/idaria
 
 ## Before opening a PR
 
@@ -161,13 +133,9 @@ The lockfile is the one you have to edit **by hand**:
 "packages/plugin": { "version": "0.3.4", ... }
 ```
 
-Do **not** run `npm install --package-lock-only`. It repairs the member entry and,
-in the same pass, rewrites `"../odoo-bot/middleware/packages/plugin-api"` from
-whichever core checkout happens to sit next to this repo on your machine. That
-number describes a laptop, not this repository, and it must never land in a
-public lockfile. `npm ci` needs no regeneration after a hand edit — the dependency
-tree does not move when a member version does, which is exactly why the drift went
-unnoticed for three releases ([#16][issue16]).
+Edit the field by hand: `npm ci` needs no regeneration after that, because the
+dependency tree does not move when a member version does, which is exactly why
+the drift went unnoticed for three releases ([#16][issue16]).
 
 ## Publishing
 

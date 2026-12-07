@@ -6,30 +6,21 @@ on:
   workflow_dispatch:
     inputs:
       core_ref:
-        description: 'byte5ai/idaria ref to build @idaria/plugin-api from'
+        description: 'byte5ai/idaria ref supplying base migrations and compose file'
         required: false
         default: 'main'
 
 permissions:
   contents: read
 
-# The `file:../odoo-bot/middleware/packages/plugin-api` dependency needs idaria
-# core NEXT TO this repo. actions/checkout can only write inside the workspace,
-# so BOTH repos are checked out into subdirectories of it and every step that
-# touches this repo sets `working-directory`. Checking this repo out at the
-# workspace root instead would put `../odoo-bot` outside the workspace, where
-# checkout cannot place it.
+# `@idaria/plugin-api` comes from npm (ADR 0405). idaria core is still checked
+# out next to this repo, sparsely, for files that are not part of the SDK: its
+# base migrations (the pg suites build on them) and docker-compose.yaml
+# (composeTopology). actions/checkout can only write inside the workspace, so
+# both repos live in subdirectories of it.
 #
-# IDARIA_CORE_REF pins which core ref supplies `@idaria/plugin-api`. It is
-# `main`, and `test/coreApiSurface.test.ts` is what keeps that honest: this
-# package imports exactly two type names from core's contract package, both on
-# `main` since long before epic #470, and the plugin context is declared
-# structurally rather than imported. So the C6/C7 additions (`ctx.sql`, the
-# route `auth`/`body` options) are describable here while those branches are
-# still open, and nothing has to be vendored or marked TEMP.
-#
-# Override it to build against a contract branch:
-#   gh workflow run ci.yml -f core_ref=feat/470-c6-session-auth-raw-body
+# IDARIA_CORE_REF pins which core ref supplies those files:
+#   gh workflow run ci.yml -f core_ref=<ref>
 env:
   SELF: idaria-dev-platform
   CORE: odoo-bot
@@ -67,53 +58,18 @@ jobs:
           path: idaria-dev-platform
 
       # byte5ai/idaria is public, so the default GITHUB_TOKEN can read it.
-      # Only plugin-api is ever built from this checkout — the rest of core is
-      # not installed, not built and not tested here.
-      - name: Checkout idaria core (sibling — provides @idaria/plugin-api)
+      # Cone mode: root files (docker-compose.yaml) plus the base migrations.
+      - name: Checkout idaria core (base migrations, compose file)
         uses: actions/checkout@v4
         with:
           repository: byte5ai/idaria
           ref: ${{ env.IDARIA_CORE_REF }}
           path: odoo-bot
+          sparse-checkout: middleware/migrations
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      # `middleware/packages/plugin-api/dist/` is gitignored in core, and this
-      # repo's tsconfig resolves the package through its emitted .d.ts — so the
-      # sibling has to be built, not merely present.
-      #
-      # Two traps live in this step, both of which have already cost a red run:
-      #
-      #  1. `middleware/package.json` is an npm WORKSPACE ROOT (`packages/*`).
-      #     An `npm install` run from inside `packages/plugin-api` is hijacked
-      #     by it and installs to the workspace root instead, leaving
-      #     `packages/plugin-api/node_modules` empty. Hence: install from
-      #     `middleware` with `--no-workspaces`, which also stops npm from
-      #     installing all of core's other packages.
-      #  2. `npx tsc` does NOT fail when TypeScript is absent — it silently
-      #     downloads the unrelated `tsc` package from npm (an abandoned
-      #     placeholder) and exits 1 with a confusing message. Always invoke the
-      #     compiler by explicit path.
-      #
-      # plugin-api has no dependencies of its own: typescript + @types/node are
-      # the whole toolchain, which is why core's middleware is never installed.
-      #
-      #  3. `--legacy-peer-deps`: even with `--no-workspaces`, npm 10.9's
-      #     arborist still walks the peer-dependency web of core's OWN tree
-      #     when building the ideal tree, and since core moved to vite 8 /
-      #     vitest 4.1 that walk dies inside `#loadPeerSet` with
-      #     "Cannot read properties of null (reading 'edgesOut')" — before a
-      #     single byte of typescript is installed. Nothing here needs peer
-      #     resolution (two leaf packages), so skipping it is the whole fix.
-      - name: Build @idaria/plugin-api from the sibling checkout
-        working-directory: odoo-bot/middleware
-        run: |
-          npm install --ignore-scripts --no-save --no-package-lock --no-workspaces \
-            --legacy-peer-deps typescript@^6.0.2 @types/node@^25.6.0
-          ./node_modules/.bin/tsc -p packages/plugin-api
-          test -f packages/plugin-api/dist/index.d.ts
 
       # BEFORE `npm ci`, and deliberately so: `npm ci` exits 0 on a lockfile
       # whose workspace member versions are wrong, because it reconstructs the
