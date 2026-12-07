@@ -520,22 +520,6 @@ describe('policyClient — transport safety (real fetch/server)', () => {
     await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.policy_too_large');
   });
 
-  it('fails fast on a slow body that never completes (the abort spans the body read)', async () => {
-    const base = await start((req, res) => {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.write('{'); // one byte, then hang forever
-    });
-    const client = createPolicyClient({
-      middlewareUrl: base,
-      daemonToken: 'x'.repeat(40),
-      allowedImages: [REPO],
-      timeoutMs: 100,
-    });
-    const started = Date.now();
-    await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.policy_unreachable');
-    assert.ok(Date.now() - started < 5_000, 'must fail fast, not hang on the dribbled body');
-  });
-
   it('reads a normal body under the cap and clamps its policy', async () => {
     const base = await start((req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });
@@ -544,6 +528,83 @@ describe('policyClient — transport safety (real fetch/server)', () => {
     const client = createPolicyClient({ middlewareUrl: base, daemonToken: 'x'.repeat(40), allowedImages: [REPO] });
     const policy = await client.fetchJobPolicy(JOB_ID);
     assert.equal(policy.image, `${REPO}@${DIGEST}`);
+  });
+
+  // Hang guard, not a timing bet: a healthy run settles in ~timeoutMs; the
+  // `timeout` only turns a regression into a named failure instead of a
+  // 5-minute stall (issue #23: the old wall-clock assert failed at 300.7 s).
+  it('fails fast on a slow body that never completes (the deadline spans the body read)', { timeout: 30_000 }, async () => {
+    let bodyStarted = false;
+    const base = await start((req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.write('{'); // one byte, then hang forever
+      bodyStarted = true;
+    });
+    const client = createPolicyClient({
+      middlewareUrl: base,
+      daemonToken: 'x'.repeat(40),
+      allowedImages: [REPO],
+      timeoutMs: 100,
+    });
+    await assert.rejects(client.fetchJobPolicy(JOB_ID), (err) => {
+      assert.ok(err instanceof PolicyLookupError, `expected PolicyLookupError, got ${err}`);
+      assert.equal(err.code, 'daemon.policy_unreachable');
+      // The client's OWN deadline ended it — not a server close or an undici timeout.
+      assert.match(err.message, /exceeded 100ms/);
+      return true;
+    });
+    assert.ok(bodyStarted, 'the server must have started the body, so the deadline covered the body read');
+  });
+});
+
+// --- the deadline does not depend on fetch honouring the abort --------------
+
+describe('policyClient — the deadline holds when fetch ignores the abort (issue #23)', () => {
+  /** A fetch that resolves headers, then serves a body whose read never settles —
+   *  not even after the signal aborts. Records whether the abort was sent. */
+  function stallingBodyFetch() {
+    const seen = { aborted: false };
+    /** @type {typeof fetch} */
+    const fetchImpl = async (_url, init) => {
+      init?.signal?.addEventListener('abort', () => {
+        seen.aborted = true;
+      });
+      return /** @type {Response} */ (/** @type {unknown} */ ({
+        ok: true,
+        status: 200,
+        body: { getReader: () => ({ read: () => new Promise(() => {}), cancel: async () => {}, releaseLock() {} }) },
+      }));
+    };
+    return { fetchImpl, seen };
+  }
+
+  it('rejects a stalled body read at the deadline and still aborts the request', { timeout: 30_000 }, async () => {
+    const { fetchImpl, seen } = stallingBodyFetch();
+    const client = createPolicyClient({
+      middlewareUrl: 'http://middleware:8080',
+      daemonToken: 'x'.repeat(40),
+      allowedImages: [REPO],
+      fetchImpl,
+      timeoutMs: 50,
+    });
+    await assert.rejects(client.fetchJobPolicy(JOB_ID), (err) => {
+      assert.ok(err instanceof PolicyLookupError, `expected PolicyLookupError, got ${err}`);
+      assert.equal(err.code, 'daemon.policy_unreachable');
+      assert.match(err.message, /exceeded 50ms/);
+      return true;
+    });
+    assert.equal(seen.aborted, true, 'the request must still be aborted so its socket is released');
+  });
+
+  it('rejects a fetch that never answers and ignores the abort', { timeout: 30_000 }, async () => {
+    const client = createPolicyClient({
+      middlewareUrl: 'http://middleware:8080',
+      daemonToken: 'x'.repeat(40),
+      allowedImages: [REPO],
+      fetchImpl: () => new Promise(() => {}),
+      timeoutMs: 50,
+    });
+    await rejectsWithCode(client.fetchJobPolicy(JOB_ID), 'daemon.policy_unreachable');
   });
 });
 

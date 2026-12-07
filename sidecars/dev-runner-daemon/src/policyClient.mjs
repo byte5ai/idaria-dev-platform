@@ -43,12 +43,13 @@
  * (`devRunnerJobPolicyRoute.ts` — `{ jobId, image, env, egressAllowlist }`)
  * with a local zod schema; a malformed or truncated policy is refused rather
  * than fed to container creation. The body read is BOUNDED (byte cap) and
- * TIMED (the abort signal stays armed across the whole request, headers AND
- * body), so a peer that dribbles or floods the body fails fast.
+ * TIMED (one deadline spans the whole exchange, headers AND body), so a peer
+ * that dribbles or floods the body fails fast.
  */
 
 import { z } from 'zod';
 
+import { withDeadline } from './deadline.mjs';
 import { classifyEgressEntry } from './netClassify.mjs';
 
 /** The exact UUID form `dev_jobs.id` takes. The requested jobId is already
@@ -86,7 +87,7 @@ const MAX_EGRESS_ENTRIES = 256;
 const DEFAULT_MAX_BODY_BYTES = 256 * 1024;
 
 /** Default per-lookup timeout (spec §5 connect budget). Covers headers AND the
- *  body read — the signal stays armed until the body is fully consumed. */
+ *  body read — one deadline spans the whole exchange. */
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 /**
@@ -740,10 +741,8 @@ export function createPolicyClient(deps) {
       // anyway so nothing malformed could ever alter the request path.
       const url = `${base}/api/v1/dev-runner/internal/job-policy/${encodeURIComponent(jobId)}`;
       const controller = new AbortController();
-      // ONE timer covers the whole exchange — headers AND the body read — so a
-      // peer that answers headers fast then dribbles the body still fails fast.
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
+      /** @returns {Promise<{ res: Response, raw: string }>} */
+      const exchange = async () => {
         /** @type {Response} */
         let res;
         try {
@@ -763,10 +762,8 @@ export function createPolicyClient(deps) {
           const reason = err instanceof Error ? err.message : String(err);
           throw new PolicyLookupError(0, 'daemon.policy_unreachable', `job-policy lookup failed: ${reason}`);
         }
-
-        let raw;
         try {
-          raw = await readCappedBody(res, maxBodyBytes, controller);
+          return { res, raw: await readCappedBody(res, maxBodyBytes, controller) };
         } catch (err) {
           if (err instanceof PolicyLookupError) throw err;
           const reason = err instanceof Error ? err.message : String(err);
@@ -776,75 +773,92 @@ export function createPolicyClient(deps) {
             `job-policy body read failed: ${reason}`,
           );
         }
+      };
 
-        if (!res.ok) {
-          // Surface the middleware's own error code when it sent one, so a caller
-          // can distinguish "no such job" (404) from an auth/derivation failure.
-          let code = 'daemon.policy_lookup_failed';
-          try {
-            const body = /** @type {{ code?: unknown }} */ (JSON.parse(raw));
-            if (typeof body?.code === 'string') code = body.code;
-          } catch {
-            // Non-JSON error body — keep the generic code.
-          }
-          throw new PolicyLookupError(res.status, code, `job-policy lookup returned HTTP ${res.status}`);
-        }
-
-        /** @type {unknown} */
-        let body;
-        try {
-          body = JSON.parse(raw);
-        } catch {
-          throw new PolicyLookupError(res.status, 'daemon.policy_malformed', 'job-policy response was not JSON');
-        }
-        const parsed = JobPolicyResponseSchema.safeParse(body);
-        if (!parsed.success) {
-          throw new PolicyLookupError(
-            res.status,
-            'daemon.policy_malformed',
-            'job-policy response failed schema validation',
-          );
-        }
-
-        // The response's echoed jobId must equal the one we requested (review low
-        // finding). The daemon pins IDARIA_JOB_ID to its own request id regardless,
-        // but a policy for a DIFFERENT job is a confused or hostile middleware —
-        // refuse it outright rather than trust it anywhere.
-        if (parsed.data.jobId !== jobId) {
-          throw new PolicyLookupError(
-            res.status,
-            'daemon.policy_job_mismatch',
-            'job-policy response is for a different jobId than requested',
-          );
-        }
-
-        // Daemon-side clamp on the UNTRUSTED upstream policy: an unlisted image, a
-        // floating tag, a reserved env key, or an invalid egress entry is refused
-        // here, before the policy can reach createJobContainer (round-3 + round-4
-        // high findings).
-        assertPolicyImage(parsed.data.image, allowedImages, requireDigest, res.status);
-        assertPolicyEnv(parsed.data.env, res.status);
-        const egressAllowlist = assertPolicyEgress(parsed.data.egressAllowlist, res.status);
-        // Inject the daemon-owned identity/location/CLI/proxy keys on top of the
-        // clamped policy env. assertPolicyEnv has already refused a policy that
-        // tried to supply any of them, so a hostile middleware can neither name
-        // the CLI binary, redirect the runner's phone-home target, nor route its
-        // egress through an attacker proxy.
-        return {
-          ...parsed.data,
-          egressAllowlist,
-          env: injectDaemonOwnedEnv(parsed.data.env, jobId, {
-            jobBaseUrl,
-            workspace,
-            cliBin,
-            egressProxyUrl,
-            noProxy,
-            proxyToken: opts.proxyToken,
-          }),
-        };
-      } finally {
-        clearTimeout(timer);
+      // ONE deadline covers the whole exchange — headers AND the body read — and
+      // it is enforced HERE, not delegated to fetch. Passing the signal to fetch
+      // is not enough on its own: in CI (issue #23) a lookup against a peer that
+      // sent one body byte stayed pending after a 100 ms abort and was released
+      // only after ~300.7 s, i.e. by undici's own 300 s timeout. withDeadline
+      // releases the caller at `timeoutMs` whatever fetch does with the signal,
+      // and still aborts the request so the socket is torn down.
+      /** @type {Response} */
+      let res;
+      /** @type {string} */
+      let raw;
+      try {
+        ({ res, raw } = await withDeadline(exchange(), timeoutMs, 'job-policy lookup', () => controller.abort()));
+      } catch (err) {
+        if (err instanceof PolicyLookupError) throw err;
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new PolicyLookupError(0, 'daemon.policy_unreachable', `job-policy lookup timed out: ${reason}`);
       }
+
+      if (!res.ok) {
+        // Surface the middleware's own error code when it sent one, so a caller
+        // can distinguish "no such job" (404) from an auth/derivation failure.
+        let code = 'daemon.policy_lookup_failed';
+        try {
+          const body = /** @type {{ code?: unknown }} */ (JSON.parse(raw));
+          if (typeof body?.code === 'string') code = body.code;
+        } catch {
+          // Non-JSON error body — keep the generic code.
+        }
+        throw new PolicyLookupError(res.status, code, `job-policy lookup returned HTTP ${res.status}`);
+      }
+
+      /** @type {unknown} */
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        throw new PolicyLookupError(res.status, 'daemon.policy_malformed', 'job-policy response was not JSON');
+      }
+      const parsed = JobPolicyResponseSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new PolicyLookupError(
+          res.status,
+          'daemon.policy_malformed',
+          'job-policy response failed schema validation',
+        );
+      }
+
+      // The response's echoed jobId must equal the one we requested (review low
+      // finding). The daemon pins IDARIA_JOB_ID to its own request id regardless,
+      // but a policy for a DIFFERENT job is a confused or hostile middleware —
+      // refuse it outright rather than trust it anywhere.
+      if (parsed.data.jobId !== jobId) {
+        throw new PolicyLookupError(
+          res.status,
+          'daemon.policy_job_mismatch',
+          'job-policy response is for a different jobId than requested',
+        );
+      }
+
+      // Daemon-side clamp on the UNTRUSTED upstream policy: an unlisted image, a
+      // floating tag, a reserved env key, or an invalid egress entry is refused
+      // here, before the policy can reach createJobContainer (round-3 + round-4
+      // high findings).
+      assertPolicyImage(parsed.data.image, allowedImages, requireDigest, res.status);
+      assertPolicyEnv(parsed.data.env, res.status);
+      const egressAllowlist = assertPolicyEgress(parsed.data.egressAllowlist, res.status);
+      // Inject the daemon-owned identity/location/CLI/proxy keys on top of the
+      // clamped policy env. assertPolicyEnv has already refused a policy that
+      // tried to supply any of them, so a hostile middleware can neither name
+      // the CLI binary, redirect the runner's phone-home target, nor route its
+      // egress through an attacker proxy.
+      return {
+        ...parsed.data,
+        egressAllowlist,
+        env: injectDaemonOwnedEnv(parsed.data.env, jobId, {
+          jobBaseUrl,
+          workspace,
+          cliBin,
+          egressProxyUrl,
+          noProxy,
+          proxyToken: opts.proxyToken,
+        }),
+      };
     },
   };
 }
