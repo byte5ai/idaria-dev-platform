@@ -7,12 +7,7 @@
  * it. So the drift is invisible to every command this repository runs, and the
  * public lockfile claims a version the plugin has not been since #8.
  *
- * The obvious repair is the one that must not be used. `npm install
- * --package-lock-only` fixes `packages/plugin` and, in the same pass, rewrites
- * the `../odoo-bot/middleware/packages/plugin-api` entry from whatever core
- * checkout happens to sit next to this repo on the developer's disk — 0.1.0 as
- * committed, 1.6.0 on the machine that found the bug. That is machine state,
- * and it would land in a public lockfile.
+ * `npm install --package-lock-only` can move more than the drifted field.
  *
  * Hence a checker rather than a regeneration: it reads, it never writes, and
  * the fix it prints is a hand edit of one field.
