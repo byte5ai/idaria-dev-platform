@@ -17,7 +17,7 @@ version.
   and `npm run link:core` is gone. `npm run package` fails if that version and
   the `compat.core` lower bound differ.
 - `compat.core` is now `>=1.120.0 <2.0`, so this release installs only on idaria
-  core v0.271.1 or newer. idaria.byte5.net runs v0.267: publish to the Hub only
+  core v0.271.1 or newer. idaria.byte5.net runs v0.267: publish to the idaria Hub only
   after its next deploy.
 
 ### Changed
@@ -38,6 +38,8 @@ version.
   `conductorRoles@1`, the `llm_*` setup keys, `docs/OPERATOR-GUIDE.md`, the
   compose service `middleware`. The old anchor `#4-the-two-operator-grants`
   of the guide still resolves.
+  The operator web interface is called idaria Admin (README, guide, plugin
+  README, the clarify comment a job posts on its issue).
 
 ### Fixed
 

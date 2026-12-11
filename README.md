@@ -183,11 +183,11 @@ It is idempotent and its exit code equals the FAIL count. Recorded runs:
   from. Publishing is a `POST` of the ZIP to `/api/publish`. Before publishing,
   read the live `registry/index.json` — the idaria Hub has been ahead of a repo's
   `main` before, and a higher version number is not proof of newer content.
-- **Via direct upload:** upload the ZIP in the idaria admin UI.
+- **Via direct upload:** upload the ZIP in idaria Admin.
 
 **Two grants are required after install** and neither is implied by installing
-— the SQL permission and the public-path consents. Both are answered in the
-admin UI: a **Permissions** step in the install wizard, and a **Permissions**
+— the SQL permission and the public-path consents. Both are answered in
+idaria Admin: a **Permissions** step in the install wizard, and a **Permissions**
 panel on the plugin page for changing your mind later. They take effect in
 process, so no restart is involved. Details, the automation route, and the
 hand-INSERT procedure for cores older than

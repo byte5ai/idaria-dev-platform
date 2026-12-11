@@ -50,7 +50,7 @@ without them the plugin does not work.
    session (each still authenticated: a per-job bearer token, a webhook HMAC,
    and a signed state token).
 
-**Both are answered in the admin UI.** The install wizard shows a
+**Both are answered in idaria Admin.** The install wizard shows a
 **Permissions** step after configuration; **Grant & activate** records the
 consent and activates in the same request, and **Skip** grants nothing without
 losing the install. Afterwards, the plugin page has a **Permissions** panel

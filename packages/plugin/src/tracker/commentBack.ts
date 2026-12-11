@@ -50,7 +50,7 @@ export function buildClarifyBody(jobId: string, c: ClarifyContent): string {
   } else {
     lines.push('_No open questions — the plan is awaiting approval._');
   }
-  lines.push('', `Answer and approve in the admin UI: ${c.gateUrl}`);
+  lines.push('', `Answer and approve in idaria Admin: ${c.gateUrl}`);
   return lines.join('\n');
 }
 

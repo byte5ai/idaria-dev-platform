@@ -50,7 +50,7 @@ provide it, install is refused with HTTP 409 `install.missing_capability`.
 `https://hub.idaria.ai`, then install **Dev Platform** from
 **Admin → Plugins → Store**.
 
-**From a ZIP.** Build it yourself and upload in the admin UI:
+**From a ZIP.** Build it yourself and upload in idaria Admin:
 
 ```bash
 npm ci && npm run build
@@ -72,7 +72,7 @@ directory.
 ## 4. The two administrator grants
 
 The manifest *asks*; a human has to *agree*. Neither grant is implied by
-installing — but both are now answered in the admin UI, in the install wizard
+installing — but both are now answered in idaria Admin, in the install wizard
 or on the plugin page, and neither needs a kernel restart.
 
 > **Does your kernel have this?** The consent surface arrived with kernel PR
