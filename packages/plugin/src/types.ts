@@ -16,7 +16,7 @@
 import type { DiffPolicyOverrides } from './policy/diffPolicyEngine.js';
 
 /**
- * Phone-home wire-protocol version. Bumped whenever the runner <-> middleware
+ * Phone-home wire-protocol version. Bumped whenever the runner <-> kernel
  * contract changes; the shim aborts loudly on a mismatch (spec §5). Baked into
  * both the shim bundle and every `DevJobSpec`.
  */
@@ -119,7 +119,7 @@ export const DEV_JOB_EVENT_TYPES = [
   'gate',
   'phase',
   'approval',
-  // W4 (spec §5): the once-per-job LLM-budget warn-line crossing, emitted by the
+  // W4 (spec §5): the once-per-job model-budget warn-line crossing, emitted by the
   // proxy budget hook. The `dev_job_events.type` column has no DB CHECK (open by
   // design, validated here), so this is an additive, forward-compatible enum entry.
   'budget_warning',
@@ -218,8 +218,8 @@ export interface DevJobSpec {
 
 export type DevPipelineMode = 'gated' | 'collapsed';
 
-/** An operator answer collected at the gate. */
-export interface DevOperatorAnswer {
+/** An administrator answer collected at the gate. */
+export interface DevAdminAnswer {
   questionId: string;
   text: string;
 }
@@ -240,7 +240,7 @@ export interface DevReviewFinding {
 export interface DevPhaseContext {
   phase: DevJobPhase;
   plan?: string;
-  answers?: DevOperatorAnswer[];
+  answers?: DevAdminAnswer[];
   priorFindings?: DevReviewFinding[];
   attempt?: number;
 }
@@ -317,16 +317,16 @@ export interface DevRepo {
   /** Tri-state: true/false/null — null means "could not verify" (spec §6). */
   branchProtectionOk: boolean | null;
   branchProtectionCheckedAt: string | null;
-  /** W2 gate principal: the role key whose holders approve the plan gate, or
+  /** W2 gate principal: the group key whose members approve the plan gate, or
    *  null = only the job creator approves (spec §5). */
-  approverRoleKey: string | null;
+  approverGroupKey: string | null;
   /** W2 gate deadline as an ISO-8601 duration (`0023` default `'P7D'`). */
   gateDeadlineIso: string;
   /** W2 bootstrap (dep-install) command; null = auto-detect at runtime. */
   bootstrapCommand: string | null;
   /** W2 test command; null = agent-detected during analyze. */
   testCommand: string | null;
-  /** W3 operator diff-policy overrides (`dev_repos.policy_overrides`, 0024).
+  /** W3 administrator diff-policy overrides (`dev_repos.policy_overrides`, 0024).
    *  Empty object = code defaults; can never remove a `deny` rule. */
   policyOverrides: DiffPolicyOverrides;
   /** W4 webhook trigger config (`0027`). The label whose application fires a job

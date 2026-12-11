@@ -8,19 +8,19 @@
  *     provider: Pick<GitHubDeviceFlowProvider, 'requestDeviceCode' | 'pollAccessToken' | 'fetchUserLogin'>;
  *     store: DeviceFlowStore;
  *
- * Core's issue-reporting subsystem owns the concrete provider and it is not a
+ * The kernel's issue-reporting subsystem owns the concrete provider and it is not a
  * capability. The dev platform never constructed either object — `index.ts` did,
  * and passed them in through `deps.deviceFlow`. So the port keeps that INJECTION
  * POINT and declares the shapes here.
  *
  * The split is by coupling, not by size:
  *
- *   - `DeviceFlowStore` is an in-memory map with no core coupling whatsoever, so
+ *   - `DeviceFlowStore` is an in-memory map with no kernel coupling whatsoever, so
  *     it is reimplemented in full and byte-for-byte in behaviour (including
  *     `isTooSoon`'s 0.8 slack factor, which the routes depend on). Without it
  *     the `deviceFlow` dep could never be satisfied on this side at all.
  *   - `GitHubDeviceFlowProvider` stays an INTERFACE. The concrete one holds
- *     core's OAuth client id and its own fetch policy; reimplementing it would
+ *     the kernel's OAuth client id and its own fetch policy; reimplementing it would
  *     be inventing a second GitHub OAuth client, not porting one.
  *
  * Consequence, recorded rather than hidden: device-flow onboarding is DORMANT in
@@ -30,14 +30,14 @@
  * used this at all. See SEAMS.md → S5.
  */
 
-/** GitHub's device-authorization response. Field names match core's
+/** GitHub's device-authorization response. Field names match the kernel's
  *  `DeviceCodeRequest` exactly — the routes destructure them. */
 export interface DeviceCodeRequest {
   /** Server-only secret half — used to poll, never sent to the browser. */
   deviceCode: string;
-  /** Short code the operator types on the verification page. */
+  /** Short code the administrator types on the verification page. */
   userCode: string;
-  /** Page the operator opens (https://github.com/login/device). */
+  /** Page the administrator opens (https://github.com/login/device). */
   verificationUri: string;
   /** Seconds until the code expires. */
   expiresIn: number;
@@ -79,10 +79,10 @@ export interface DeviceFlowStoreOptions {
 }
 
 /**
- * In-flight device flows, keyed by the operator's session `sub`. Holds the
+ * In-flight device flows, keyed by the administrator's session `sub`. Holds the
  * server-only `device_code` (never sent to the browser) plus the poll interval
- * and an absolute expiry. One active flow per operator, so the map is bounded by
- * the operator count; expiry is lazy (checked on `get`), so no timers.
+ * and an absolute expiry. One active flow per administrator, so the map is bounded by
+ * the administrator count; expiry is lazy (checked on `get`), so no timers.
  */
 export class DeviceFlowStore {
   private readonly entries = new Map<string, DeviceFlow>();
@@ -114,7 +114,7 @@ export class DeviceFlowStore {
   }
 
   /** True when the caller is polling faster than the advertised interval. The
-   *  0.8 slack is core's, and it is load-bearing: an exact comparison rejects a
+   *  0.8 slack is the kernel's, and it is load-bearing: an exact comparison rejects a
    *  well-behaved client whose timer fires a millisecond early. */
   isTooSoon(sub: string): boolean {
     const flow = this.entries.get(sub);

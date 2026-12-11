@@ -2,12 +2,12 @@
  * The four wire paths are #470 invariants (plan.md §7).
  *
  * Deployed runner images phone home to LITERAL URLs, and the GitHub App an
- * operator registered posts to a literal webhook URL. A rename bricks in-flight
+ * administrator registered posts to a literal webhook URL. A rename bricks in-flight
  * jobs with no compile-time signal anywhere — the runner simply gets a 404 and
  * the job sits until its wall clock expires.
  *
  * `RUNNER_PROTOCOL_VERSION` is in the same class: it is the handshake between
- * this middleware and a separately-deployed shim, so bumping it here without
+ * this kernel and a separately-deployed shim, so bumping it here without
  * shipping a matching image silently rejects every existing runner.
  */
 
@@ -18,7 +18,7 @@ import { PUBLIC_PATHS, WIRE_PATHS } from '../src/plugin.js';
 import { RUNNER_PROTOCOL_VERSION } from '../src/types.js';
 
 void describe('wire paths (#470 invariant)', () => {
-  void it('are exactly the four core served', () => {
+  void it('are exactly the four the kernel served', () => {
     assert.equal(WIRE_PATHS.runner, '/api/v1/dev-runner');
     assert.equal(WIRE_PATHS.admin, '/api/v1/admin/dev-platform');
     assert.equal(WIRE_PATHS.githubAppPublic, '/api/v1/dev-platform');
@@ -39,7 +39,7 @@ void describe('wire paths (#470 invariant)', () => {
     for (const p of PUBLIC_PATHS) {
       assert.ok(
         !WIRE_PATHS.admin.startsWith(p),
-        `public path '${p}' is a prefix of the admin surface — that unauthenticates every operator route`,
+        `public path '${p}' is a prefix of the admin surface — that unauthenticates every administrator route`,
       );
     }
   });

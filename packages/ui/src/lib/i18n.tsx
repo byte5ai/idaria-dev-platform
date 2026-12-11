@@ -17,7 +17,7 @@
  * ## ICU is deliberately absent
  *
  * Interpolation is plain `{name}` substitution. There is no ICU parser here,
- * and that is a decision rather than a shortcut: core's own `t.rich` ICU
+ * and that is a decision rather than a shortcut: the kernel's own `t.rich` ICU
  * handling produced a bug that reached a customer at seventeen call sites, and
  * an ICU implementation written for 300 keys would be a second, less-tested
  * one. The three ICU plurals in the source messages were de-sugared at

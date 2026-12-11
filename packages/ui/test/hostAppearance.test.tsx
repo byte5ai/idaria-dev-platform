@@ -2,7 +2,7 @@
  * Live appearance from the host page (byte5ai/idaria#1480).
  *
  * Every theme, palette or language switch in the shell used to reload this
- * document, losing the operator's open screen. Core now keeps the frame for a
+ * document, losing the administrator's open screen. The kernel now keeps the frame for a
  * bundle that announces `ready` and posts the change instead. These tests pin
  * the bundle half: who is heard, what is accepted, and that a locale change
  * re-renders in place.
@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe('readAppearanceMessage', () => {
-  it('accepts the shape core sends', () => {
+  it('accepts the shape the kernel sends', () => {
     expect(
       readAppearanceMessage({ type: APPEARANCE_MESSAGE, theme: 'dark', palette: 'ember', locale: 'de' }),
     ).toEqual({ theme: 'dark', palette: 'ember', locale: 'de' });

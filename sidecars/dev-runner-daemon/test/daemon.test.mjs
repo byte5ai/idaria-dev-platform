@@ -34,7 +34,7 @@ const OTHER_TOKEN = 'rotated-daemon-token-11111111111111111';
 const JOB_ID = '11111111-1111-4111-8111-111111111111';
 const JOB_ID_2 = '22222222-2222-4222-8222-222222222222';
 
-/** A policy as the middleware's job-policy endpoint returns it. */
+/** A policy as the kernel's job-policy endpoint returns it. */
 function samplePolicy(jobId = JOB_ID) {
   return {
     jobId,
@@ -329,7 +329,7 @@ describe('dev-runner-daemon — POST /v1/jobs', () => {
     assert.equal((await res.json()).code, 'daemon.protocol_mismatch');
   });
 
-  it('surfaces a middleware "job not found" as 404', async () => {
+  it('surfaces a kernel "job not found" as 404', async () => {
     const policyClient = {
       calls: [],
       async fetchJobPolicy(jobId) {

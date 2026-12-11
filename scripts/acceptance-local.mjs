@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * acceptance-local.mjs — drive `specs/470-dev-platform-plugin/acceptance.md`
- * §2 and §3 against a RUNNING idaria core, and print a PASS/FAIL/BLOCKED table.
+ * §2 and §3 against a RUNNING idaria kernel, and print a PASS/FAIL/BLOCKED table.
  *
  * Epic byte5ai/idaria#470 P5. This is the "smoke suite in the plugin repo that
  * walks §2.1–§2.4 against a running stack" that acceptance.md §4.1 names as the
@@ -17,18 +17,18 @@
  *   DATABASE_URL  optional; enables the DB-backed rows (ledger, table counts,
  *                 and the pre-C16 SQL grant INSERT). Without it those rows
  *                 report BLOCKED rather than silently passing. Not needed for
- *                 the grants themselves on a core with the C16 route.
+ *                 the grants themselves on a kernel with the C16 route.
  *   PHASE         `install` (default: full install→probe→uninstall→reinstall)
  *                 or `probe` (assume already installed; probe only)
  *
  * IDEMPOTENT. It uninstalls a previous install before installing, and tolerates
  * a missing one. Re-running it is the normal case, not a special case.
  *
- * THE TWO GRANTS follow whichever surface the core under test ships. With core
+ * THE TWO GRANTS follow whichever surface the kernel under test ships. With the kernel
  * C16 (byte5ai/idaria#824) that is the unified
  * `PUT …/installed/:id/grants` — the route the install wizard's Permissions
  * step and the plugin page's Grants panel both call — driven AFTER install, in
- * the operator's real order. Without it the run falls back to the pre-#824
+ * the administrator's real order. Without it the run falls back to the pre-#824
  * pair: a hand INSERT into `plugin_sql_grants` before activation, plus the
  * `…/public-paths` route after. The report names which one ran, because
  * "granted" over two different mechanisms is two different claims.
@@ -130,7 +130,7 @@ async function db(sql, params = []) {
 const NIL = '00000000-0000-0000-0000-000000000000';
 
 const ENDPOINTS = [
-  // 2.1 operator REST — jobs
+  // 2.1 administrator REST — jobs
   ['2.1', 'GET  /jobs', 'GET', `${ADMIN}/jobs`, [200]],
   ['2.1', 'GET  /jobs?status=queued', 'GET', `${ADMIN}/jobs?status=queued`, [200]],
   ['2.1', 'POST /jobs (invalid body → validation, not 500)', 'POST', `${ADMIN}/jobs`, [400, 422], {}],
@@ -211,16 +211,16 @@ async function upload(zipPath) {
   return { status: res.status, body };
 }
 
-// --- the two operator grants -----------------------------------------------
+// --- the two administrator grants -----------------------------------------------
 //
-// Core C16 (byte5ai/idaria#824) gave both permissions ONE route and a UI that
-// calls it. That route is what a real operator's clicks reach, so it is what
+// The kernel C16 (byte5ai/idaria#824) gave both permissions ONE route and a UI that
+// calls it. That route is what a real administrator's clicks reach, so it is what
 // this harness drives — the point of an acceptance run is to walk the path the
-// operator walks, not a private shortcut only the harness knows.
+// administrator walks, not a private shortcut only the harness knows.
 //
-// It cannot simply assume the route though. This plugin outlives the core
+// It cannot simply assume the route though. This plugin outlives the kernel
 // release it was written against, and the pre-C16 procedure (a hand INSERT plus
-// the `/public-paths` route) is still the only one an older core offers. So:
+// the `/public-paths` route) is still the only one an older kernel offers. So:
 // probe once, prefer the unified route, fall back otherwise — and SAY which one
 // ran, because "granted" over two different mechanisms is two different claims
 // about the system under test.
@@ -232,9 +232,9 @@ const DECLARED_PUBLIC_PATHS = ['/api/v1/dev-runner', '/api/webhooks/github', '/a
 let hasUnifiedGrants;
 
 /**
- * Does this core ship the C16 route? Answered ONLY in the affirmative here.
+ * Does this kernel ship the C16 route? Answered ONLY in the affirmative here.
  *
- * A missing route and a not-installed plugin both answer 404, and core's 404
+ * A missing route and a not-installed plugin both answer 404, and the kernel's 404
  * body is not stable enough to tell them apart. This probe runs before the
  * clean slate, when the previous run's install may or may not still be there,
  * so a 404 proves nothing and is deliberately not recorded as a `false`. What
@@ -242,7 +242,7 @@ let hasUnifiedGrants;
  * that is the only thing worth changing the run's ordering over.
  *
  * Left `undefined`, the run keeps the pre-C16 ordering, which is correct on
- * every core; `grantUnified()` then settles the question after install, where
+ * every kernel; `grantUnified()` then settles the question after install, where
  * a 404 IS conclusive.
  */
 async function probeUnifiedGrants() {
@@ -321,8 +321,8 @@ async function grantPublicPathsLegacy() {
   else fail('§3.8', 'public-path consent (C4 PUT)', `HTTP ${s} ${JSON.stringify(body).slice(0, 160)}`);
 }
 
-/** Everything a plugin needs granted, over whichever surface this core has.
- *  Called AFTER install, which is the operator's real order on a C16 core. */
+/** Everything a plugin needs granted, over whichever surface this kernel has.
+ *  Called AFTER install, which is the administrator's real order on a C16 kernel. */
 async function grantAll() {
   if (hasUnifiedGrants !== false && (await grantUnified())) return;
   await grantPublicPathsLegacy();
@@ -331,9 +331,9 @@ async function grantAll() {
 /**
  * @param {{ sqlGrantedBeforeActivation?: boolean }} opts
  *   Whether the SQL grant is already on record when `activate()` runs. On a
- *   pre-C16 core it always is — the harness inserts the row first, because
- *   nothing can re-activate the plugin afterwards. On a C16 core it deliberately
- *   is NOT: the operator answers the wizard's Permissions step after configure,
+ *   pre-C16 kernel it always is — the harness inserts the row first, because
+ *   nothing can re-activate the plugin afterwards. On a C16 kernel it deliberately
+ *   is NOT: the administrator answers the wizard's Permissions step after configure,
  *   and this run walks the same order.
  */
 async function install({ sqlGrantedBeforeActivation = true } = {}) {
@@ -404,7 +404,7 @@ async function verifyInstalled() {
     expectStatus('§2.7', 'hashed UI asset served', a, [200]);
   } else fail('§2.7', 'hashed UI asset served', 'no hashed asset referenced by index.html');
 
-  expectStatus('§2.7', 'plugin-ui.css served by core', await status('/api/_harness/plugin-ui.css'), [200]);
+  expectStatus('§2.7', 'plugin-ui.css served by the kernel', await status('/api/_harness/plugin-ui.css'), [200]);
 
   // no stylesheet inside the bundle — the enforcement C8 relies on
   if (!/\.css(["')]|$)/m.test(html.replace(/plugin-ui\.css/g, ''))) {
@@ -437,7 +437,7 @@ async function probeEndpoints() {
 }
 
 /**
- * Is this path served BY THE PLUGIN, as opposed to falling through to core's
+ * Is this path served BY THE PLUGIN, as opposed to falling through to the kernel's
  * 404 handler?
  *
  * Status alone cannot answer it. `GET /jobs/<unknown-uuid>` legitimately
@@ -458,7 +458,7 @@ async function isMounted(path, init = {}) {
   if (res.status === 404) {
     return coded !== undefined
       ? { mounted: true, why: `404 from the plugin (${coded})` }
-      : { mounted: false, why: '404 from core (HTML) — route not mounted' };
+      : { mounted: false, why: '404 from the kernel (HTML) — route not mounted' };
   }
   // A 503 carrying the plugin's own error code is a DELIBERATE unavailability
   // ("device-flow onboarding is not configured"), i.e. a mounted route
@@ -490,7 +490,7 @@ async function probeUiScreens() {
 }
 
 async function probeChatTools() {
-  // No core endpoint lists registered native tools, so the registry cannot be
+  // No kernel endpoint lists registered native tools, so the registry cannot be
   // read over HTTP. Reported BLOCKED rather than inferred from a log line.
   blocked('§2.6', '3 chat tools registered (dev_job_start/status/list)', 'core exposes no tool-registry endpoint — verify in activation logs');
 }
@@ -526,9 +526,9 @@ async function probeUninstallCycle() {
   // C16 B6 settled the lifecycle acceptance.md §3.15 left open: uninstall
   // purges BOTH grant tables, so a reinstall under the same id starts
   // un-granted instead of inheriting the previous package's database access and
-  // unauthenticated surface. On a pre-C16 core the rows stay — orphaned rather
+  // unauthenticated surface. On a pre-C16 kernel the rows stay — orphaned rather
   // than live, since the runtime stops honouring them — so the verdict is a
-  // BLOCKED there and a real FAIL on a core that promised to clear them.
+  // BLOCKED there and a real FAIL on a kernel that promised to clear them.
   const orphanSql = await db(`SELECT count(*)::int AS n FROM plugin_sql_grants WHERE plugin_id=$1`, [PLUGIN_ID]).catch(() => undefined);
   const orphanPub = await db(`SELECT count(*)::int AS n FROM plugin_public_path_grants WHERE plugin_id=$1`, [PLUGIN_ID]).catch(() => undefined);
   if (orphanSql && orphanPub) {
@@ -537,13 +537,13 @@ async function probeUninstallCycle() {
     if (cleared) {
       pass('§3.15', 'uninstall purges the grant rows (C16 B6)', `${counts} — a reinstall asks again`);
     } else if (hasUnifiedGrants) {
-      fail('§3.15', 'uninstall purges the grant rows (C16 B6)', `${counts} — this core ships C16 and should have cleared both`);
+      fail('§3.15', 'uninstall purges the grant rows (C16 B6)', `${counts} — this kernel ships C16 and should have cleared both`);
     } else {
-      blocked('§3.15', 'uninstall purges the grant rows (C16 B6)', `${counts} — pre-C16 core keeps them; orphaned, not honoured`);
+      blocked('§3.15', 'uninstall purges the grant rows (C16 B6)', `${counts} — pre-C16 kernel keeps them; orphaned, not honoured`);
     }
   }
 
-  // reinstall, lossless — and, on a C16 core, un-granted, so the grants have to
+  // reinstall, lossless — and, on a C16 kernel, un-granted, so the grants have to
   // be given again exactly as they were the first time.
   if (hasUnifiedGrants !== true) await grantSqlLegacy();
   const jobId = await install({ sqlGrantedBeforeActivation: hasUnifiedGrants !== true });
@@ -580,7 +580,7 @@ async function main() {
 
   if (PHASE === 'install') {
     // Probe BEFORE the clean slate, while a previous run's install is still
-    // there to probe against. The answer decides ORDERING: on a pre-C16 core
+    // there to probe against. The answer decides ORDERING: on a pre-C16 kernel
     // the SQL grant must exist before activation, because there is no route to
     // re-activate the plugin afterwards.
     await probeUnifiedGrants();

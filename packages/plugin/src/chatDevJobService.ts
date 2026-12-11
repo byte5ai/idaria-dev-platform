@@ -1,12 +1,12 @@
 /**
  * Epic #470 W3 §3 — concrete {@link ChatDevJobService} for the built-in
- * orchestrator tools (`devJobOrchestratorTool.ts`).
+ * agent tools (`devJobAgentTool.ts`).
  *
  * Binds the chat-agent dev-job surface to the real stores + the chat session's
- * operator identity. Boot constructs one per session with:
+ * administrator identity. Boot constructs one per session with:
  *   - `caller` — the session identity (`{ sub, email, role }`, from the same
  *     session reader the admin routes use).
- *   - `allowedRepoIds` — the repos the operator enabled for THIS agent
+ *   - `allowedRepoIds` — the repos the administrator enabled for THIS agent
  *     (agent-config dev-jobs grant; the per-agent availability envelope).
  *   - `isPermittedLauncher` — injected so this module does not import the routes
  *     layer (avoids a `routes → devplatform` import cycle). Boot passes the
@@ -15,7 +15,7 @@
  *     and authMode selection stays a single source of truth.
  *
  * Authorization model (documented for the report): a chat session is driven by
- * a HUMAN operator, so the correct gate is the **W0 launch-authorization**
+ * a HUMAN administrator, so the correct gate is the **W0 launch-authorization**
  * (`isPermittedLauncher`: repo creator OR holder of an `allowed_launchers`
  * role) keyed on the session identity. That launch check is further narrowed by
  * the agent-config `allowedRepoIds` envelope. Fail-closed throughout: empty
@@ -35,7 +35,7 @@ import { createDevJobsHostService } from './devJobsHostService.js';
 import type {
   ChatDevJobService,
   DevJobStatusResult,
-} from './devJobOrchestratorTool.js';
+} from './devJobAgentTool.js';
 import { mintRunnerToken as defaultMintRunnerToken } from './jobToken.js';
 import type {
   DevJob,
@@ -47,7 +47,7 @@ import type {
   RunnerBackendKind,
 } from './types.js';
 
-/** The chat session's operator identity (mirrors `DevPlatformCaller`). */
+/** The chat session's administrator identity (mirrors `DevPlatformCaller`). */
 export interface ChatDevJobCaller {
   readonly sub: string;
   readonly email: string;
@@ -74,9 +74,9 @@ export interface ChatDevJobJobStore {
 export interface ChatDevJobServiceDeps {
   repoStore: ChatDevJobRepoStore;
   jobStore: ChatDevJobJobStore;
-  /** The chat session's operator identity. */
+  /** The chat session's administrator identity. */
   caller: ChatDevJobCaller;
-  /** Repos the operator enabled for this agent (agent-config dev-jobs grant). */
+  /** Repos the administrator enabled for this agent (agent-config dev-jobs grant). */
   allowedRepoIds: readonly string[];
   /** W0 launch-authorization predicate (creator OR allowed_launchers role). */
   isPermittedLauncher: (repo: DevRepo, caller: ChatDevJobCaller) => boolean;
@@ -140,7 +140,7 @@ export function createChatDevJobService(
     async startJob(input) {
       const repo = await deps.repoStore.getRepo(input.repoId);
       // Defense in depth: re-check the launch authorization at create time — a
-      // model must never create a job on a repo it (the operator) can't launch.
+      // model must never create a job on a repo it (the administrator) can't launch.
       if (
         !repo ||
         !allowed.has(repo.id) ||

@@ -4,7 +4,7 @@
  *
  * ## Why the interlocks get their own suite
  *
- * In core these were `loadConfig()` throws — one misconfigured `DEV_*` key took
+ * In the kernel these were `loadConfig()` throws — one misconfigured `DEV_*` key took
  * the entire host offline at boot. `plan.md` §6 is explicit that they CANNOT be
  * expressed as a flat field list, and that shipping them as two independent
  * optional booleans would "silently delete a boot-time safety refusal". So they
@@ -71,7 +71,7 @@ void describe('activation refusals (the interlocks)', () => {
   });
 
   void it('accepts uid 0 as SET — the "never root" rule is the backend\'s, not the interlock\'s', () => {
-    // Core's refusal asked only "is it set?". `LocalProcessBackend`'s own
+    // The kernel's refusal asked only "is it set?". `LocalProcessBackend`'s own
     // constructor enforces non-root. Duplicating that rule here would put the
     // same policy in two places, where they can disagree.
     assert.deepEqual(
@@ -125,7 +125,7 @@ void describe('setup-answer coercion', () => {
     assert.equal(cfg.maxConcurrentJobs, 7);
   });
 
-  void it('falls back to core’s default when an answer is absent or unparseable', () => {
+  void it('falls back to the kernel’s default when an answer is absent or unparseable', () => {
     assert.equal(buildDevPlatformConfig(answers({}), {}).maxConcurrentJobs, 2);
     assert.equal(buildDevPlatformConfig(answers({ max_concurrent_jobs: 'lots' }), {}).maxConcurrentJobs, 2);
   });
@@ -144,7 +144,7 @@ void describe('setup-answer coercion', () => {
   void it('an empty model list stays EMPTY rather than becoming undefined', () => {
     // Empty means "the proxy answers 500 with no policy" — a real, documented
     // state. `undefined` would let a downstream `??` substitute a default and
-    // quietly authorise a model the operator never listed.
+    // quietly authorise a model the administrator never listed.
     const cfg = buildDevPlatformConfig(answers({}), {});
     assert.deepEqual([...(cfg.llm?.allowedModels ?? ['NOT-EMPTY'])], []);
   });
@@ -178,7 +178,7 @@ void describe('deployment facts come from env, not from the install form', () =>
 });
 
 void describe('tracker polling', () => {
-  void it('is off unless the operator explicitly turns it on', () => {
+  void it('is off unless the administrator explicitly turns it on', () => {
     assert.equal(isTrackerPollingEnabled(answers({})), false);
     assert.equal(isTrackerPollingEnabled(answers({ tracker_polling_enabled: 'false' })), false);
     assert.equal(isTrackerPollingEnabled(answers({ tracker_polling_enabled: true })), true);

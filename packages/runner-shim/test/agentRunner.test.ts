@@ -119,9 +119,9 @@ describe('buildAgentEnv — allowlist, not scrub', () => {
     }
   });
 
-  it('withholds LLM auth without the jail acknowledgment, wires it with', () => {
+  it('withholds model auth without the jail acknowledgment, wires it with', () => {
     // Default (no ack): even an explicitly supplied token must NOT cross into
-    // the child — in W0 it is the middleware's long-lived proxy secret.
+    // the child — in W0 it is the kernel's long-lived proxy secret.
     const denied = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy', proxyToken: 'bearer' });
     assert.equal(denied['ANTHROPIC_AUTH_TOKEN'], undefined, 'token withheld without llmEnvAllowed');
     assert.equal(denied['ANTHROPIC_BASE_URL'], undefined, 'base url withheld without llmEnvAllowed');
@@ -133,7 +133,7 @@ describe('buildAgentEnv — allowlist, not scrub', () => {
     assert.equal(allowed['ANTHROPIC_AUTH_TOKEN'], 'bearer');
   });
 
-  it('raises the CLI API timeout only when the LLM proxy is wired (issue #19)', () => {
+  it('raises the CLI API timeout only when the model proxy is wired (issue #19)', () => {
     // The proxy holds the headers until the response is metered, so the CLI
     // must wait longer than its 600 s default for a long, clamp-sized answer.
     const proxied = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy', proxyToken: 'bearer', llmEnvAllowed: true });
@@ -143,7 +143,7 @@ describe('buildAgentEnv — allowlist, not scrub', () => {
     const noProxy = buildAgentEnv({ cwd: '/tmp/x', llmEnvAllowed: true });
     assert.equal(noProxy['API_TIMEOUT_MS'], undefined, 'not set without the proxy');
     const denied = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy' });
-    assert.equal(denied['API_TIMEOUT_MS'], undefined, 'not set without the LLM gate');
+    assert.equal(denied['API_TIMEOUT_MS'], undefined, 'not set without the model gate');
   });
 
   it('forwards HTTP_PROXY/NO_PROXY + NODE_USE_ENV_PROXY into the CLI child, same reason gitOps.ts forwards them to git', () => {
@@ -158,7 +158,7 @@ describe('buildAgentEnv — allowlist, not scrub', () => {
     process.env['NO_PROXY'] = 'localhost,127.0.0.1';
     try {
       const withoutAck = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy', proxyToken: 'bearer' });
-      assert.equal(withoutAck['HTTP_PROXY'], undefined, 'proxy vars stay scoped to the LLM-routing gate, same as the auth pair');
+      assert.equal(withoutAck['HTTP_PROXY'], undefined, 'proxy vars stay scoped to the model-routing gate, same as the auth pair');
 
       const withAck = buildAgentEnv({ cwd: '/tmp/x', proxyBaseUrl: 'http://proxy', proxyToken: 'bearer', llmEnvAllowed: true });
       assert.equal(withAck['HTTP_PROXY'], 'http://job:token@172.28.5.3:3128/');

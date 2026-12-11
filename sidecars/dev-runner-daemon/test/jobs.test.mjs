@@ -763,7 +763,7 @@ describe('createDockerEngine — streamLogs and warmImages', () => {
     assert.equal(
       Buffer.concat(live).toString(),
       'live-stream',
-      "follow yields demuxed text — docker's 8-byte frame headers never reach the operator",
+      "follow yields demuxed text — docker's 8-byte frame headers never reach the administrator",
     );
     const once = await engine.streamLogs({ containerId: 'ctr-1' }, { follow: false });
     assert.ok(once instanceof Readable);
@@ -893,7 +893,7 @@ describe('createDockerEngine — DEV_RUNNER_REQUIRE_DIGEST and the locally-loade
     assert.equal(docker.state.containers.size, 1, 'the job container was created');
     assert.deepEqual(docker.state.events.pulled, [], 'a loaded image is never pulled (the proxy would 407)');
     // `imageDigest` is a REQUIRED wire field (z.string().min(1)) — an empty one
-    // fails the middleware's response parse AFTER the container is already up.
+    // fails the kernel's response parse AFTER the container is already up.
     assert.equal(handle.imageDigest, LOCAL_ID, 'the local image Id is the recorded content address');
     assert.notEqual(handle.imageDigest, '', 'the required wire field is never empty');
   });

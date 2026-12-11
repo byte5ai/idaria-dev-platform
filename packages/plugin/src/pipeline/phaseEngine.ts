@@ -9,7 +9,7 @@ import type { DevJobGateStore, GateQuestion } from './gateStore.js';
  * revocation to persistence, and answers the runner's `POST /phase-result` with a
  * directive.
  *
- * The middleware, never the runner, decides transitions. The runner reports what
+ * The kernel, never the runner, decides transitions. The runner reports what
  * it did; this validates the report against the job's current phase (a stale
  * runner is rejected), persists the artifact, computes the outcome, applies it in
  * the store, and returns the directive that tells the runner to continue, park,
@@ -68,7 +68,7 @@ export interface PhaseEngineStore {
 
 /** Who may resolve a job's plan gate. */
 export interface GatePrincipal {
-  kind: 'user' | 'role';
+  kind: 'user' | 'group';
   ref: string;
 }
 
@@ -80,7 +80,7 @@ export interface PhaseEngineDeps {
   /** Revoke a parked job's tokens WITHOUT finalizing it (it stays `waiting`). */
   revokeTokensForPark: (job: DevJob) => Promise<void>;
   /**
-   * The gate principal for a job — ('role', repo.approver_role_key) or
+   * The gate principal for a job — ('group', repo.approver_group_key) or
    * ('user', created_by). May resolve asynchronously: the real wiring reads the
    * repo row to decide, and the engine only calls this on the (rare) park, which
    * is already an async path. Sync doubles (tests) remain valid.

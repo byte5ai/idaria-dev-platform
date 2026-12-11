@@ -51,8 +51,8 @@ import type {
   RepoAccessResult,
 } from './routes/devPlatformShared.js';
 import { createDevRunnerRouter } from './routes/devRunnerApi.js';
-import type { ModelPassthroughService, OperatorJobsService } from './host/modelGateway.js';
-import { createDevJobOperatorJobs, operatorJobRevoker, type DevJobOperatorJobs } from './llmOperatorJobs.js';
+import type { ModelPassthroughService, AdminJobsService } from './host/modelGateway.js';
+import { createDevJobAdminJobs, adminJobRevoker, type DevJobAdminJobs } from './llmAdminJobs.js';
 import { createLlmProxyRouter, type LlmModelPolicy } from './llmProxy.js';
 import { createLlmProxyAccounting } from './llmProxyAccounting.js';
 import { priceForModel } from './host/usageTelemetry.js';
@@ -67,12 +67,12 @@ const DEV_PLATFORM_VAULT_AGENT = 'core:dev-platform';
 /** Vault key holding the Fly deploy token scoped to the runner app (W4). Read per
  *  API call by the FlyMachinesBackend — never held on the instance. */
 const FLY_DEPLOY_TOKEN_VAULT_KEY = 'fly/deploy_token';
-/** Default LLM `max_tokens` clamp when the wiring does not supply one (W4 #2 —
+/** Default model `max_tokens` clamp when the wiring does not supply one (W4 #2 —
  *  the budget hook still bounds overshoot in the test-seam path). Sized for
  *  thinking plus the reply: thinking counts toward `max_tokens`, so 8192 cut
  *  long agentic turns off mid-thought (issue #19). */
 const DEFAULT_LLM_MAX_OUTPUT_TOKENS = 32_000;
-/** Default per-job LLM cost budget (USD) fallback for the test-seam path; the real
+/** Default per-job model cost budget (USD) fallback for the test-seam path; the real
  *  boot always threads `DEV_JOB_DEFAULT_BUDGET_USD`. */
 const DEFAULT_JOB_BUDGET_USD = 5;
 
@@ -80,8 +80,8 @@ export interface WireDevPlatformDeps {
   pool: Pool;
   vault: SecretVault;
   /**
-   * The whole dev-platform configuration namespace, built once in core's
-   * `config.ts` (`config.devPlatform`). This is the ONLY channel for operator
+   * The whole dev-platform configuration namespace, built once in the kernel's
+   * `config.ts` (`config.devPlatform`). This is the ONLY channel for administrator
    * settings — no env-var name reaches this file, and the caller passes one
    * argument instead of the ~20 loose values it used to thread through.
    */
@@ -90,16 +90,16 @@ export interface WireDevPlatformDeps {
   shimEntry: string;
 
   // --- the kernel's model gateway (spec 2042 §5.10) -------------------------
-  /** `operatorJobs@1` + `modelPassthrough@1`, resolved by `activate()`. The LLM
+  /** `adminJobs@1` + `modelPassthrough@1`, resolved by `activate()`. The model
    *  proxy reaches models through them and nothing else; either one absent ⇒
    *  the proxy answers 503 `devplatform.model_gateway_unavailable`. */
   modelGateway?: {
-    operatorJobs?: OperatorJobsService | undefined;
+    adminJobs?: AdminJobsService | undefined;
     modelPassthrough?: ModelPassthroughService | undefined;
   };
 
-  // --- test seams for the LLM proxy (spec §6b) ------------------------------
-  /** Non-operator overrides for the always-mounted LLM proxy. Nothing here comes
+  // --- test seams for the model proxy (spec §6b) ------------------------------
+  /** Non-operator overrides for the always-mounted model proxy. Nothing here comes
    *  from env; the real boot passes none of it. */
   llmSeams?: {
     /** `ANTHROPIC_BASE_URL` handed to api_key jobs. Defaults to `<baseUrl>/api/v1/dev-runner/llm`. */
@@ -118,10 +118,10 @@ export interface WireDevPlatformDeps {
   };
 
   // --- W2 gate keystones (spec §5) ------------------------------------------
-  /** Live gate-holder resolution — the conductor roleStore's `resolve(roleKey)`.
-   *  Absent ⇒ role-principal gates resolve to an empty holder set (nobody can
-   *  approve, a fail-closed default); index.ts threads the real roleStore. */
-  resolveRoleHolders?: (roleKey: string) => Promise<string[]>;
+  /** Live gate-holder resolution — the conductor groupStore's `resolve(groupKey)`.
+   *  Absent ⇒ group-principal gates resolve to an empty holder set (nobody can
+   *  approve, a fail-closed default); index.ts threads the real groupStore. */
+  resolveGroupMembers?: (groupKey: string) => Promise<string[]>;
   /** Gate-deadline worker interval (ms). Default 60s. Injectable so a test can
    *  drive expiry fast — or bypass the timer entirely via
    *  `wired.gateDeadlineWorker.tick()`. */
@@ -144,7 +144,7 @@ export interface WireDevPlatformDeps {
   githubAppFetch?: TokenFetch;
   now?: () => Date;
   log?: (msg: string) => void;
-  /** Operator-facing WARNINGS (a misconfigured Fly runner app). Defaults to
+  /** Administrator-facing WARNINGS (a misconfigured Fly runner app). Defaults to
    *  `console.warn` on purpose: these are safety refusals, and a silently
    *  swallowed one is worse than a noisy test. */
   warn?: (msg: string) => void;
@@ -182,8 +182,8 @@ export interface WiredDevPlatform {
   backends: readonly RunnerBackend[];
   finalizeDevJob: (jobId: string, status: DevJobStatus, ctx?: FinalizeContext) => Promise<DevJob | null>;
   applyJob: (jobId: string) => Promise<ApplyJobOutcome>;
-  /** The dev jobs' kernel operator jobs; absent without the model gateway. */
-  operatorJobs: DevJobOperatorJobs | undefined;
+  /** The dev jobs' kernel admin jobs; absent without the model gateway. */
+  adminJobs: DevJobAdminJobs | undefined;
   /** Stop every background loop this platform owns (claim worker + gate-deadline
    *  worker). The counterpart to `start()`; index.ts calls it on shutdown. */
   stop: () => void | Promise<void>;
@@ -226,7 +226,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
    * token registered against the job — never a write credential, so hostile repo
    * code has nothing worth stealing and the token dies with the job. For a
    * device-flow/PAT repo it falls back to the stored token (W0's weaker,
-   * documented scoping — those credentials are operator-provided and unchanged).
+   * documented scoping — those credentials are administrator-provided and unchanged).
    */
   const scopedScmTokens = {
     resolve: async ({ jobId, repoId }: { jobId: string; repoId: string }): Promise<string | undefined> => {
@@ -308,8 +308,8 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
         decision: verdict.decision,
       });
       const repo = await repoStore.getRepo(job.repoId);
-      const principal: { kind: 'user' | 'role'; ref: string } = repo?.approverRoleKey
-        ? { kind: 'role', ref: repo.approverRoleKey }
+      const principal: { kind: 'user' | 'group'; ref: string } = repo?.approverGroupKey
+        ? { kind: 'group', ref: repo.approverGroupKey }
         : { kind: 'user', ref: job.createdBy };
       const gate = await gateStore.open({
         jobId: job.id,
@@ -317,7 +317,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
         // diff (the runner has exited) instead of re-running the runner at implement.
         gateKind: 'diff_policy',
         baseSha: job.baseSha,
-        // The findings ARE the gate's questions, so the operator sees exactly why.
+        // The findings ARE the gate's questions, so the administrator sees exactly why.
         questions: verdict.findings.map((f, i) => ({
           id: `diff_policy:${f.ruleId}:${String(i)}`,
           text: `[${f.severity}] ${f.ruleId} (${f.paths.join(', ') || 'diff'}): ${f.detail}`,
@@ -330,7 +330,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
       // review/pr, NOT await_human) — or `failed` on a `POST /jobs/:id/apply`
       // retry that gated. `parkForApplyGate` admits both; a false return means the
       // job moved to an unexpected state under us, which would leave the gate
-      // dangling, so surface it loudly rather than silently strand the operator.
+      // dangling, so surface it loudly rather than silently strand the administrator.
       const parked = await jobStore.parkForApplyGate(job.id);
       if (!parked) {
         log(`[dev-platform] diff-policy gate ${gate.id}: parkForApplyGate found job '${job.id}' not parkable (status moved) — gate may dangle`);
@@ -358,7 +358,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     backends,
     applyService,
     policyGate,
-    // DURABLE operator-approval signal: any apply of a job with a resolved
+    // DURABLE administrator-approval signal: any apply of a job with a resolved
     // diff-policy gate (sweep, crash recovery, or the resume path) demotes gate
     // findings — so the sweep can never re-gate an approved job (Forge audit #1).
     hasApprovedApplyGate: (jobId) => gateStore.hasApprovedApplyGate(jobId),
@@ -392,24 +392,24 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   const revokers = new CredentialRevokerRegistry();
   revokers.register(tokenRegistry.revoker);
 
-  // Spec 2042 §5.10: one kernel operator job per dev job, opened by the LLM
+  // Spec 2042 §5.10: one kernel admin job per dev job, opened by the model
   // proxy on the job's first model call. The same registry ends it, so EVERY
   // terminal path closes the job's model access at the kernel too.
-  const operatorJobs = deps.modelGateway?.operatorJobs
-    ? createDevJobOperatorJobs({
-        service: deps.modelGateway.operatorJobs,
+  const adminJobs = deps.modelGateway?.adminJobs
+    ? createDevJobAdminJobs({
+        service: deps.modelGateway.adminJobs,
         wallClockMs: cfg.wallClockMs,
         ...(cfg.llm?.maxModelCallsPerJob !== undefined ? { budgetCalls: cfg.llm.maxModelCallsPerJob } : {}),
         ...(deps.now ? { now: () => deps.now!().getTime() } : {}),
         log,
       })
     : undefined;
-  if (operatorJobs) revokers.register(operatorJobRevoker(operatorJobs));
-  if (!operatorJobs || !deps.modelGateway?.modelPassthrough) {
+  if (adminJobs) revokers.register(adminJobRevoker(adminJobs));
+  if (!adminJobs || !deps.modelGateway?.modelPassthrough) {
     log(
-      "[dev-platform] the kernel's model gateway (operatorJobs@1 + modelPassthrough@1) is not available — " +
-        'the LLM proxy answers 503 and no api_key job can reach a model. It needs plugin-api 1.78.0 and ' +
-        'this plugin installed as a system module.',
+      "[dev-platform] the kernel's model gateway (adminJobs@1 + modelPassthrough@1) is not available — " +
+        'the model proxy answers 503 and no api_key job can reach a model. It needs plugin-api 1.78.0 and ' +
+        'this plugin installed as a system function.',
     );
   }
   const boundFinalize = (jobId: string, status: DevJobStatus, ctx?: FinalizeContext) =>
@@ -461,11 +461,11 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     // gateDeadlineIso are declared awaitable precisely so the wiring can read the
     // repo here (the engine only calls them on the rare clarify→park). Two reads
     // per park is acceptable — park is infrequent and correctness beats a cache
-    // that could serve a stale approver after an operator edits the repo.
+    // that could serve a stale approver after an administrator edits the repo.
     gatePrincipal: async (job) => {
       const repo = await repoStore.getRepo(job.repoId);
-      return repo?.approverRoleKey
-        ? { kind: 'role', ref: repo.approverRoleKey }
+      return repo?.approverGroupKey
+        ? { kind: 'group', ref: repo.approverGroupKey }
         : { kind: 'user', ref: job.createdBy };
     },
     gateDeadlineIso: async (job) => (await repoStore.getRepo(job.repoId))?.gateDeadlineIso,
@@ -500,7 +500,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   // and job paths; `test/devPlatformPurge.test.ts` pins the behaviour.
   adminRouter.use(createDevPlatformPurgeRouter({ pool: deps.pool, log }));
 
-  // --- W1 keystones: job-policy config + the always-mounted LLM proxy --------
+  // --- W1 keystones: job-policy config + the always-mounted model proxy --------
   const middlewareHost = cfg.middlewareHost ?? hostOf(cfg.baseUrl);
   const llmProxyBaseUrl =
     deps.llmSeams?.proxyBaseUrl ?? `${cfg.baseUrl.replace(/\/+$/, '')}/api/v1/dev-runner/llm`;
@@ -520,25 +520,25 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     deps.llmSeams?.resolvePolicy ??
     (async (): Promise<LlmModelPolicy | null> =>
       llmAllowedModels.length === 0
-        ? null // unconfigured ⇒ proxy answers 500 "no LLM policy"
+        ? null // unconfigured ⇒ proxy answers 500 "no model policy"
         : { allowedModels: llmAllowedModels });
 
   // W4 (spec §5, Forge #3): every allowed model MUST have a price-table entry, else
   // its cost budget silently NEVER fires (an unpriced model computes $0/call). We do
-  // not refuse boot (an operator may intentionally run a token-only budget), but the
+  // not refuse boot (an administrator may intentionally run a token-only budget), but the
   // hole is made LOUD so it is caught in review/ops rather than in a runaway bill.
   for (const model of llmAllowedModels) {
     const price = priceForModel(model);
     if (price.inputPerMTok === 0 && price.outputPerMTok === 0) {
       log(
-        `[dev-platform] WARNING: LLM policy allows model '${model}' but usage-telemetry has NO price for it — ` +
+        `[dev-platform] WARNING: model policy allows model '${model}' but usage-telemetry has NO price for it — ` +
           `its cost budget will NEVER fire (every call costs $0). Add it to EXACT_PRICES/FAMILY_PRICES or ` +
           `enforce a token budget for jobs using it.`,
       );
     }
   }
 
-  // W4 (spec §5): the per-job LLM budget accounting + hard-enforcement hook. Wired
+  // W4 (spec §5): the per-job model budget accounting + hard-enforcement hook. Wired
   // into the proxy so every billable (2xx) response is metered against the job's
   // effective budget (job → repo → config default) and a 100 %-crossing marks the
   // job `budget_exceeded` through the finalize choke point (which terminates the
@@ -563,7 +563,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   const llmProxyRouter: ExpressRouter = createLlmProxyRouter({
     resolveJobByToken: (token) => jobStore.resolveJobByToken(token),
     resolvePolicy,
-    operatorJobs,
+    adminJobs,
     modelPassthrough: deps.modelGateway?.modelPassthrough,
     addJobUsage: (jobId, tokensIn, tokensOut) => jobStore.addJobUsage(jobId, tokensIn, tokensOut),
     budget: budgetHook,
@@ -586,7 +586,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   });
 
   // --- W3 diff-policy gate resume (spec §6) --------------------------------
-  // An operator with authority over the repo approved a diff-policy apply gate.
+  // An administrator with authority over the repo approved a diff-policy apply gate.
   // Move the parked job `waiting → applying` and re-apply the ALREADY-PRODUCED
   // diff with gate findings demoted. A deny finding hiding behind the gate is
   // NEVER overridable: the re-apply throws `policy_deny`, applyJob finalizes the
@@ -595,7 +595,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   // `waiting`, so a self-heal re-drive of an already-applied job is a no-op —
   // no second PR.
   const writeOverrideAudit = (gate: DevJobGate, resolvedBy: string): Promise<unknown> =>
-    // Audit the operator override on the same trail the policy verdict uses.
+    // Audit the administrator override on the same trail the policy verdict uses.
     jobStore.addArtifact(
       gate.jobId,
       'review_verdict',
@@ -620,7 +620,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     } catch (err) {
       // A deny finding was hiding behind the gate — never overridable. applyJobInner
       // already persisted the deny audit and finalized the job `failed`; record the
-      // operator's (denied) override and swallow so the resolve does not 500 for a
+      // administrator's (denied) override and swallow so the resolve does not 500 for a
       // correctly-failed job.
       if (err instanceof DiffApplyError && err.code === 'policy_deny') {
         await writeOverrideAudit(gate, resolvedBy);
@@ -634,19 +634,19 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
       log(`[dev-platform] diff-policy gate ${gate.id}: resume skipped (job not waiting)`);
       return;
     }
-    // The re-apply opened the PR — record the operator override.
+    // The re-apply opened the PR — record the administrator override.
     await writeOverrideAudit(gate, resolvedBy);
   };
 
   // --- W2 human-gate admin router (spec §5) --------------------------------
-  const resolveRoleHolders = deps.resolveRoleHolders ?? (async () => []);
+  const resolveGroupMembers = deps.resolveGroupMembers ?? (async () => []);
   const gatesRouter = createDevPlatformGatesRouter({
     gates: gateStore,
-    resolveRoleHolders,
+    resolveGroupMembers,
     // Approval branches on the gate KIND:
     //   'diff_policy' → re-apply the already-produced diff with gate findings
     //     demoted (a deny still blocks). See onApprovedDiffPolicyGate.
-    //   'review' (or undefined) → the W2 path: append the operator's answers to
+    //   'review' (or undefined) → the W2 path: append the administrator's answers to
     //     the brief (once), persist an `answers` artifact, then re-queue at
     //     `implement`. requeueAtPhase is fenced on `await_human`, and appendToBrief
     //     is marker-idempotent, so the gate router's crash self-heal re-drives it
@@ -757,9 +757,9 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     stop: async () => {
       worker.stop();
       await gateDeadlineWorker.stop();
-      // A job that outlives this process gets a new operator job on its next
+      // A job that outlives this process gets a new admin job on its next
       // model call; the ones held here are ended rather than left to time out.
-      await operatorJobs?.endAll('dev platform stopped');
+      await adminJobs?.endAll('dev platform stopped');
     },
     adminRouter,
     runnerRouter,
@@ -768,7 +768,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     backends,
     finalizeDevJob: boundFinalize,
     applyJob,
-    operatorJobs,
+    adminJobs,
   };
   return wired;
 }
@@ -781,7 +781,7 @@ function briefMarker(gate: DevJobGate): string {
   return `(gate ${gate.id}`;
 }
 
-/** The `## Operator answers` brief section (spec §5). Questions are matched to
+/** The `## Administrator answers` brief section (spec §5). Questions are matched to
  *  answers by id; an answer with no matching question still lists its text. */
 function answersBriefSection(gate: DevJobGate, answers: readonly GateAnswer[], resolvedBy: string): string {
   const at = gate.resolvedAt ?? new Date().toISOString();
@@ -789,19 +789,19 @@ function answersBriefSection(gate: DevJobGate, answers: readonly GateAnswer[], r
     const q = gate.questions.find((qq) => qq.id === a.questionId);
     return `Q${String(i + 1)}: ${q?.text ?? a.questionId}\nA${String(i + 1)}: ${a.text}`;
   });
-  return `\n\n## Operator answers (gate ${gate.id}, resolved by ${resolvedBy} at ${at})\n${lines.join('\n')}\n`;
+  return `\n\n## Administrator answers (gate ${gate.id}, resolved by ${resolvedBy} at ${at})\n${lines.join('\n')}\n`;
 }
 
-/** The `## Operator rejection` brief section — the note stored the same way on
+/** The `## Administrator rejection` brief section — the note stored the same way on
  *  the cancelled job (spec §5). */
 function rejectionBriefSection(gate: DevJobGate, note: string | undefined, resolvedBy: string): string {
   const at = gate.resolvedAt ?? new Date().toISOString();
-  return `\n\n## Operator rejection (gate ${gate.id}, resolved by ${resolvedBy} at ${at})\nNote: ${note ?? '(none)'}\n`;
+  return `\n\n## Administrator rejection (gate ${gate.id}, resolved by ${resolvedBy} at ${at})\nNote: ${note ?? '(none)'}\n`;
 }
 
 /**
  * Mount the two routers. The runner router is mounted WITHOUT any auth
- * middleware — its only authentication is the per-job bearer token (a session
+ * kernel — its only authentication is the per-job bearer token (a session
  * guard here would lock out the runner, which has no session, and is a full auth
  * bypass in the other direction if it were mistaken for the gate). The admin
  * router is mounted behind `requireAuth`.
@@ -816,7 +816,7 @@ export function mountDevPlatform(
   app.use('/api/v1/dev-runner', wired.runnerRouter);
   log('[dev-platform] runner router mounted at /api/v1/dev-runner (job-token auth only, no session guard)');
 
-  // Auth-gated operator admin surface.
+  // Auth-gated administrator surface.
   app.use('/api/v1/admin/dev-platform', requireAuth, wired.adminRouter);
   log('[dev-platform] admin router mounted at /api/v1/admin/dev-platform (requireAuth)');
 
@@ -869,7 +869,7 @@ function buildBackends(
         guest: fly.guest,
         maxCpus: fly.maxCpus,
         maxMemoryMb: fly.maxMemoryMb,
-        // reap()'s liveness oracle: a job the middleware still considers non-terminal
+        // reap()'s liveness oracle: a job the kernel still considers non-terminal
         // must NEVER be reaped; a terminal/unknown job is an orphan to destroy.
         // Mirrors how DockerBackend.reap learns liveness (there, from the daemon list).
         isJobActive: async (jobId: string): Promise<boolean> => {
@@ -882,7 +882,7 @@ function buildBackends(
       }),
     );
     // One-time boot hint (NOT a boot failure): the runner app + deploy token are
-    // provisioned out-of-band. Make the operator prerequisite loud in the logs.
+    // provisioned out-of-band. Make the administrator prerequisite loud in the logs.
     log(
       `[dev-platform] FlyMachinesBackend registered (kind=fly, app='${fly.runnerApp}') — ` +
         `ensure 'flyctl apps create ${fly.runnerApp} --org <org>' has been run and a deploy token ` +
@@ -893,7 +893,7 @@ function buildBackends(
   // W1 shipping path: the DockerBackend, selected by DEV_PLATFORM_BACKEND=docker
   // (the default) and registered ONLY when a daemon URL + token are configured —
   // without both there is nothing to talk to, so it stays unregistered rather
-  // than throwing at boot (secure default: off until the operator sets the token).
+  // than throwing at boot (secure default: off until the administrator sets the token).
   if (cfg.backend === 'docker' && cfg.daemonUrl && cfg.daemonToken) {
     backends.push(
       new DockerBackend({
@@ -906,7 +906,7 @@ function buildBackends(
     log('[dev-platform] DockerBackend registered (kind=docker) — the container execution path');
   }
 
-  // W0 skeleton: the LocalProcessBackend, and ONLY when the operator has
+  // W0 skeleton: the LocalProcessBackend, and ONLY when the administrator has
   // acknowledged the jail (DEV_PLATFORM_UNSAFE_LOCAL). W1 demotes it to an escape
   // hatch so it never becomes the permanent crutch the epic names as a risk. The
   // backend constructor enforces the uid; config's boot refusal guarantees it.
@@ -927,12 +927,12 @@ function buildBackends(
 }
 
 /**
- * The `FlyMachinesBackend` inputs, resolved from the operator's config: the
+ * The `FlyMachinesBackend` inputs, resolved from the administrator's config: the
  * on-/off-Fly endpoint selection plus the two safety refusals. Present ⇒ the
  * backend is registered; `undefined` ⇒ it is not (the secure default, exactly as
  * the DockerBackend keys on its daemon url).
  *
- * `apiBase`/`phoneHomeUrl` are DELIBERATELY not SSRF-guarded — they are operator
+ * `apiBase`/`phoneHomeUrl` are DELIBERATELY not SSRF-guarded — they are administrator
  * URLs, and `.internal` is the correct value on Fly.
  */
 interface ResolvedFlyBackendConfig {
@@ -946,7 +946,7 @@ interface ResolvedFlyBackendConfig {
   region?: string | undefined;
 }
 
-/** Fly guest defaults, applied when the operator config omits them. */
+/** Fly guest defaults, applied when the administrator config omits them. */
 const DEFAULT_FLY_GUEST_CPUS = 1;
 const DEFAULT_FLY_GUEST_MEMORY_MB = 1024;
 const DEFAULT_FLY_MAX_CPUS = 4;
@@ -960,13 +960,13 @@ function resolveFlyBackendConfig(
   const runnerApp = fly?.runnerApp;
   if (!runnerApp) return undefined;
 
-  // The runner app MUST be dedicated — NEVER this middleware's own Fly app, or a
+  // The runner app MUST be dedicated — NEVER this kernel's own Fly app, or a
   // job's ephemeral machine (running hostile repo code) would be provisioned into
-  // the app that holds the middleware's machines, volumes, and app-level secrets.
+  // the app that holds the kernel's machines, volumes, and app-level secrets.
   const hostAppName = fly?.hostAppName;
   if (hostAppName && runnerApp === hostAppName) {
     warn(
-      `[middleware] DEV_FLY_RUNNER_APP (${runnerApp}) equals this app's FLY_APP_NAME — refusing to provision runners into the middleware's own app; FlyMachinesBackend NOT registered`,
+      `[middleware] DEV_FLY_RUNNER_APP (${runnerApp}) equals this app's FLY_APP_NAME — refusing to provision runners into the kernel's own app; FlyMachinesBackend NOT registered`,
     );
   }
   if (!cfg.runnerImage) {
@@ -1011,7 +1011,7 @@ function makeIssuesTrackerFactory(
   };
 }
 
-/** `GET /repos/{owner}/{repo}` to validate operator access + capture the default
+/** `GET /repos/{owner}/{repo}` to validate administrator access + capture the default
  *  branch (spec §6). Hand-rolled fetch, house style; never echoes the response
  *  body or the token on failure. */
 function makeProbeRepoAccess(
@@ -1049,8 +1049,8 @@ function errText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** Hostname of a base URL, used as the implicit egress-allowlist middleware host.
- *  Falls back to the raw string if it does not parse (an operator-supplied host). */
+/** Hostname of a base URL, used as the implicit egress-allowlist kernel host.
+ *  Falls back to the raw string if it does not parse (an administrator-supplied host). */
 function hostOf(baseUrl: string): string {
   try {
     return new URL(baseUrl).hostname;
@@ -1060,12 +1060,12 @@ function hostOf(baseUrl: string): string {
 }
 
 /**
- * Re-adopt the docker jobs this middleware was running before it restarted.
+ * Re-adopt the docker jobs this kernel was running before it restarted.
  *
- * `DockerBackend.reap()` answers "which jobs does the middleware still believe are
+ * `DockerBackend.reap()` answers "which jobs does the kernel still believe are
  * running that the daemon has lost?" — a question that needs BOTH views. The
  * daemon's view survives a restart (it rebuilds from docker labels); the
- * middleware's lives in memory and does not. Without this, a restarted middleware
+ * kernel's lives in memory and does not. Without this, a restarted kernel
  * reaps nothing and a job whose container died stays `running` in the database
  * for as long as the process lives.
  *

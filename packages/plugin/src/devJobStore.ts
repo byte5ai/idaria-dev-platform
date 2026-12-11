@@ -291,7 +291,7 @@ export class DevJobStore {
   /**
    * Delete one job's row — `ON DELETE CASCADE` (0022) removes its events and
    * artifacts in the same statement, same as `retention.purgeTerminalJobs`
-   * (spec §7), just for a single operator-named job instead of an age sweep.
+   * (spec §7), just for a single administrator-named job instead of an age sweep.
    * Scoped to terminal statuses only: an active job still has a live backend
    * handle (container, Fly Machine) that deleting the row would orphan —
    * terminate it first (which finalizes the job), then delete.
@@ -826,7 +826,7 @@ export class DevJobStore {
     return verifyToken(token, strN(r.rows[0]['runner_token_hash']));
   }
 
-  /** Resolve a job from its runner bearer alone — the LLM proxy (spec §6b) sees
+  /** Resolve a job from its runner bearer alone — the model proxy (spec §6b) sees
    *  only `Authorization: Bearer <djr_…>` and no jobId.
    *
    *  The indexed sha256 equality is used only to FIND the candidate row; the
@@ -835,7 +835,7 @@ export class DevJobStore {
    *  cannot be turned into a timing oracle.
    *
    *  Response-shape decision (documented): a TERMINAL job returns `null`, exactly
-   *  like an unknown token. The LLM proxy therefore answers 401 for both, so a
+   *  like an unknown token. The model proxy therefore answers 401 for both, so a
    *  holder of a stale (now-terminal) token cannot use the 401-vs-410 distinction
    *  as a valid-token / job-state oracle. The proxy's own terminal→410 branch
    *  remains as defence-in-depth for any caller that surfaces a terminal job by
@@ -855,12 +855,12 @@ export class DevJobStore {
     // indexed lookup already matched on the hash).
     if (!verifyToken(token, strN(row['runner_token_hash']))) return null;
     const status = str(row['status']) as DevJobStatus;
-    // W4: a `budget_exceeded` job (terminal) STILL resolves so the LLM proxy can
+    // W4: a `budget_exceeded` job (terminal) STILL resolves so the model proxy can
     // answer the runner a fatal 402 and both sides converge (spec §5). Every
     // OTHER terminal returns null so a stale-token holder gets no valid/terminal
     // state oracle (the proxy answers 401 for both unknown and stale tokens).
     if (isTerminalDevJobStatus(status) && status !== 'budget_exceeded') return null;
-    // `createdBy` + `startedAt` open the job's kernel operator job (who asked
+    // `createdBy` + `startedAt` open the job's kernel admin job (who asked
     // for it, how much wall clock is left) on its first model call.
     return {
       id: str(row['id']),

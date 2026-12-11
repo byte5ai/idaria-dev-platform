@@ -153,7 +153,7 @@ export const LEASE_EXPIRES_LABEL = 'ai.idaria.dev.leaseExpiresAt';
  * @property {JobContainer} container
  * @property {string} leaseExpiresAt
  * @property {string} hardDeadlineAt The daemon-owned absolute deadline. Renewals
- *   can move `leaseExpiresAt`, never this — otherwise a compromised middleware
+ *   can move `leaseExpiresAt`, never this — otherwise a compromised kernel
  *   pins a container forever simply by renewing it, and the reaper's whole
  *   purpose (the daemon is self-authoritative for containers) is defeated.
  */
@@ -228,7 +228,7 @@ export class JobCapacityError extends Error {
 
 /** Raised when a failed `createJobContainer` could not clean up after itself.
  *  The job is never registered, so nothing holds a handle on whatever survived —
- *  the error names the resources so an operator (or the reaper, which knows the
+ *  the error names the resources so an administrator (or the reaper, which knows the
  *  deterministic `idaria-job-<id>` names) can remove them. Mapped to 500: this is
  *  a daemon-side failure, not a bad request. */
 export class CreateRollbackError extends Error {
@@ -285,7 +285,7 @@ function repositoryOf(ref) {
   return colon === -1 ? noDigest : noDigest.slice(0, slash + 1 + colon);
 }
 
-/** Absolute lifetime of a job container, renewals notwithstanding. The middleware
+/** Absolute lifetime of a job container, renewals notwithstanding. The kernel
  *  renews a lease to say "still working"; it can never say "run forever". */
 export const DEFAULT_MAX_JOB_LIFETIME_MS = 6 * 60 * 60 * 1000;
 
@@ -507,7 +507,7 @@ export class JobManager {
     const record = this.#jobs.get(jobId);
     if (!record) return null;
     // A renewal may extend the lease, but never past the daemon's own deadline.
-    // The middleware is trusted to say "still working", not "run forever".
+    // The kernel is trusted to say "still working", not "run forever".
     const requested = Date.parse(this.#leaseExpiry(leaseTtlSec));
     const deadline = Date.parse(record.hardDeadlineAt);
     record.leaseExpiresAt = new Date(Math.min(requested, deadline)).toISOString();
@@ -632,7 +632,7 @@ export class JobManager {
     return this.#jobs.get(jobId) ?? null;
   }
 
-  /** @returns {JobRecord[]} All live jobs — the middleware `reap()` join source. */
+  /** @returns {JobRecord[]} All live jobs — the kernel `reap()` join source. */
   list() {
     return [...this.#jobs.values()];
   }
@@ -661,7 +661,7 @@ export class JobManager {
     if (this.#inflight.has(jobId) || this.#destroying.has(jobId)) return null;
     // The deadline is measured from the container's REAL birth, not from this
     // adoption. Otherwise every daemon restart hands the job a fresh lifetime,
-    // and a middleware that can restart the daemon has an immortal container.
+    // and a kernel that can restart the daemon has an immortal container.
     const bornAt = typeof createdAtMs === 'number' ? createdAtMs : this.#clock.now();
     /** @type {JobRecord} */
     const record = {
@@ -721,7 +721,7 @@ export function dockerOptionsFromEnv(env) {
     throw new Error(`DOCKER_HOST is not a parseable URL: ${host}`);
   }
   // Scheme clamp: ONLY tcp:// is a dind-over-TLS endpoint. unix/http/https/ssh/
-  // npipe are all refused — a host socket next to the middleware would be RCE.
+  // npipe are all refused — a host socket next to the kernel would be RCE.
   if (parsed.protocol !== 'tcp:') {
     throw new Error(
       `DOCKER_HOST must use the tcp:// scheme (TLS to dind); refusing ${JSON.stringify(host)} ` +
@@ -845,7 +845,7 @@ async function ensureImage(docker, ref, pullPolicy = 'always') {
  *
  * Step 3 is not a weakening: it is reached only for a floating tag, which the clamp
  * admits only under an explicit `DEV_RUNNER_REQUIRE_DIGEST=0`. It exists because
- * `imageDigest` is a REQUIRED daemon↔middleware wire field (`z.string().min(1)`),
+ * `imageDigest` is a REQUIRED daemon↔kernel wire field (`z.string().min(1)`),
  * so an empty one fails the protocol rather than the job — and because an audit
  * chain wants the content address of what ran even when no registry vouched for it.
  *
@@ -1021,7 +1021,7 @@ export function createDockerEngine(opts = {}) {
   // pull, the DinD sidecar image pull, and the warm loop, so all three agree.
   const pullPolicy = resolvePullPolicy(env);
   // The SAME posture the policy client is constructed with, parsed by the SAME
-  // function — the clamp is a second enforcement point for one operator decision,
+  // function — the clamp is a second enforcement point for one administrator decision,
   // not a second (contradicting) decision. Defaults to prod posture when unset.
   const requireDigest = parseRequireDigest(env.DEV_RUNNER_REQUIRE_DIGEST);
 
@@ -1070,7 +1070,7 @@ export function createDockerEngine(opts = {}) {
       if (imageDigest === '') {
         // Reachable: the engine knows the image but reports neither RepoDigest nor
         // Id. `imageDigest` is a required wire field, so an empty one would fail
-        // the middleware's response parse with an opaque protocol error instead of
+        // the kernel's response parse with an opaque protocol error instead of
         // this named one — and would do it AFTER the container was already running.
         throw new SpecRejectedError('image_not_digest_pinned', 'the job image resolved to no digest');
       }
@@ -1133,7 +1133,7 @@ export function createDockerEngine(opts = {}) {
           // the job was never registered — so the ONLY way they get cleaned up
           // is if the failure is loud and names them. Swallowing it here is the
           // same lost-handle leak `destroy()` refuses to cause. The names are
-          // deterministic (`idaria-job-<id>`), so an operator or the reaper can
+          // deterministic (`idaria-job-<id>`), so an administrator or the reaper can
           // find exactly what survived.
           const named = dockerInJob
             ? [networkName, volumeName, dindContainerName(jobId), dindVolumeName(jobId), dindCertsVolumeName(jobId)]
@@ -1182,7 +1182,7 @@ export function createDockerEngine(opts = {}) {
         );
         // The clamp creates non-TTY containers, so docker frames every chunk with
         // an 8-byte stream header. Demux it here: the seam promises "combined
-        // stdout/stderr", and an operator tailing a job must not have to parse
+        // stdout/stderr", and an administrator tailing a job must not have to parse
         // docker's wire format out of their log lines.
         const out = new PassThrough();
         docker.modem.demuxStream(stream, out, out);
@@ -1198,7 +1198,7 @@ export function createDockerEngine(opts = {}) {
       const buffer = await handle.logs({ follow: false, stdout: true, stderr: true });
       // The one-shot path is framed exactly like the follow path — same non-TTY
       // container, same 8-byte headers. Demuxing only one of them would leave
-      // `GET /logs` (no ?follow) handing docker's wire format to the operator.
+      // `GET /logs` (no ?follow) handing docker's wire format to the administrator.
       return Readable.from([demuxLogBuffer(Buffer.from(buffer))]);
     },
 

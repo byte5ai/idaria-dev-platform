@@ -1,5 +1,5 @@
 /**
- * The manifest is the only thing the hub reads, and three of its fields are
+ * The manifest is the only thing the idaria Hub reads, and three of its fields are
  * duplicated in code. Every one of those duplications has a failure mode that
  * is silent at build time and expensive at install time, so each is pinned here.
  *
@@ -13,9 +13,9 @@
  *                                       unreachable (declared nowhere, so
  *                                       `ctx.routes.register` throws for an
  *                                       `auth:'custom'` prefix) or the manifest
- *                                       asks the operator to open a prefix
+ *                                       asks the administrator to open a prefix
  *                                       nothing serves.
- *   setup.fields ↔ SETUP_FIELD_KEYS   — diverge, and an operator answers a
+ *   setup.fields ↔ SETUP_FIELD_KEYS   — diverge, and an administrator answers a
  *                                       question nothing reads, or the code
  *                                       reads a key nobody was asked.
  *
@@ -76,18 +76,18 @@ void describe('manifest', () => {
     assert.equal(scalar(2, 'entry'), 'dist/plugin.js');
     assert.ok(
       existsSync(resolve(pkgRoot, 'dist/plugin.js')),
-      'dist/plugin.js missing — the hub would install an artifact that cannot load',
+      'dist/plugin.js missing — the idaria Hub would install an artifact that cannot load',
     );
   });
 
-  void it('kind is system-module: the only kind the kernel gives its model gateway', () => {
-    // Spec 2042 §5.10: `operatorJobs@1` + `modelPassthrough@1` are given only to
-    // system modules, and they are this plugin's ONLY way to a model.
-    assert.equal(scalar(2, 'kind'), 'system-module');
+  void it('kind is system-function: the only kind the kernel gives its model gateway', () => {
+    // Spec 2042 §5.10: `adminJobs@1` + `modelPassthrough@1` are given only to
+    // system functions, and they are this plugin's ONLY way to a model.
+    assert.equal(scalar(2, 'kind'), 'system-function');
   });
 
   void it('compat.core equals the @idaria/plugin-api version the plugin is built against (ADR 0405)', () => {
-    assert.equal(scalar(2, 'core'), '>=1.120.0 <2.0');
+    assert.equal(scalar(2, 'core'), '>=2.0.0 <3.0');
   });
 
   void it('holds no model-provider host and no provider-key setting', () => {
@@ -107,7 +107,7 @@ void describe('manifest', () => {
     const ledger = scalar(4, 'ledger');
     // The kernel derives `plg_<sanitized-plugin-id>_` from the id IT knows,
     // never from the manifest, and rejects anything outside it. Two rules ride
-    // on that one name: `plg_` is kernel-reserved so no core table can live
+    // on that one name: `plg_` is kernel-reserved so no kernel table can live
     // there, and the folded id means a plugin cannot nominate another's ledger
     // and forge its migration history.
     assert.ok(ledger, 'permissions.sql.ledger is required');
@@ -126,7 +126,7 @@ void describe('manifest', () => {
   });
 
   void it('permissions.sql.handoff names a plan the ZIP ships', () => {
-    // Epic #470 C15 (core byte5ai/idaria#814). Declaring this is what makes the
+    // Epic #470 C15 (the kernel byte5ai/idaria#814). Declaring this is what makes the
     // KERNEL run the handoff before its own migration runner; without it the
     // `activate()` call is structurally too late and `skippedNoWitness` never
     // fires. A declaration pointing at a file the ZIP does not ship is worse
@@ -146,9 +146,9 @@ void describe('manifest', () => {
 
   void it('the declared plan is one the kernel will accept', () => {
     // The kernel's reader (`platform/pluginHandoffPlan.ts`) is STRICTER than
-    // the operator CLI's: it rejects unknown keys, refuses duplicate
+    // the administrator CLI's: it rejects unknown keys, refuses duplicate
     // filenames, and caps the file size. A plan this repo is happy with but
-    // the kernel refuses fails at INSTALL time, on the operator's machine,
+    // the kernel refuses fails at INSTALL time, on the administrator's machine,
     // where nobody can fix it. So the kernel's rules are checked here.
     const path = resolve(pkgRoot, 'handoff-plan.json');
     const raw = readFileSync(path, 'utf8');
@@ -161,10 +161,10 @@ void describe('manifest', () => {
       entries: { filename: string; witnessSql: string }[];
     };
 
-    // `pluginId` / `ledger` / `migrationsDir` are the operator CLI's — it runs
+    // `pluginId` / `ledger` / `migrationsDir` are the administrator CLI's — it runs
     // with no manifest and has to be told them. The kernel accepts and ignores
     // them so ONE file serves both readers. Everything else is a typo or a key
-    // from a core this package was not built against, and the kernel refuses
+    // from a kernel this package was not built against, and the kernel refuses
     // rather than ignoring it. `dir` is the one that earns the strictness:
     // `SeedLedgerOptions` accepts it, so it looks like it should work here.
     const allowed = ['pluginId', 'ledger', 'migrationsDir', 'entries', 'dryRun'];
@@ -192,11 +192,11 @@ void describe('manifest', () => {
     }
 
     // A plan whose ledger disagrees with the manifest makes the kernel warn:
-    // the operator dry-ran against one table and the kernel writes another.
+    // the administrator dry-ran against one table and the kernel writes another.
     assert.equal(
       plan.ledger,
       scalar(4, 'ledger'),
-      'the plan and the manifest must name the same ledger, or the dry run an operator trusted described a different table',
+      'the plan and the manifest must name the same ledger, or the dry run an administrator trusted described a different table',
     );
     assert.equal(plan.migrationsDir, scalar(4, 'migrations'));
     assert.equal(plan.pluginId, pkg.name);
@@ -220,11 +220,11 @@ void describe('manifest', () => {
     assert.ok(declared.has(WIRE_PATHS.runner));
     assert.ok(declared.has(WIRE_PATHS.webhooks));
     assert.ok(declared.has(WIRE_PATHS.githubAppPublic));
-    // The operator surface must never be exempt. It is the one route whose only
+    // The administrator surface must never be exempt. It is the one route whose only
     // authentication IS the session.
     assert.ok(
       !declared.has(WIRE_PATHS.admin),
-      'the admin surface must stay session-gated — declaring it public would unauthenticate every operator route',
+      'the admin surface must stay session-gated — declaring it public would unauthenticate every administrator route',
     );
   });
 
@@ -251,8 +251,8 @@ void describe('manifest', () => {
       'turnContext',
       'githubAppJwt',
       'usageTelemetry',
-      'conductorRoles',
-      'operatorJobs',
+      'conductorGroups',
+      'adminJobs',
       'modelPassthrough',
     ]) {
       assert.ok(declared.has(cap), `manifest declares neither requires: nor optional_requires: '${cap}@1'`);
@@ -263,7 +263,7 @@ void describe('manifest', () => {
     // The split is load-bearing, and in the direction that is easy to get
     // wrong. `capabilityResolver.ts` and the install gate read `requires:` and
     // nothing else (#795), so a name promoted back into `requires:` makes this
-    // plugin uninstallable on a core with no provider for it — for a capability
+    // plugin uninstallable on a kernel with no provider for it — for a capability
     // `activate()` is written to survive the absence of. That was gap G2 of the
     // 2026-08-20 acceptance run, and asserting the exact SETS (not just
     // membership) is what stops it coming back one line at a time.
@@ -272,16 +272,16 @@ void describe('manifest', () => {
       'turnContext@1',
       'githubAppJwt@1',
       'usageTelemetry@1',
-      'conductorRoles@1',
+      'conductorGroups@1',
       // Kernel-published (spec 2042 §5.10) — a `requires:` entry would fail the
       // install gate, which only indexes other plugins' `provides:`.
-      'operatorJobs@1',
+      'adminJobs@1',
       'modelPassthrough@1',
     ]);
   });
 
   void it('the host-provided runtime deps stay PEERS, never bundled dependencies', () => {
-    // `implementation.md` §5: core cannot drop express/pg/zod even after zero
+    // `implementation.md` §5: the kernel cannot drop express/pg/zod even after zero
     // dev-platform code paths, because they are this plugin's peers resolved
     // through the host node_modules symlink. A real `dependencies` entry here
     // would ship a second copy and break `instanceof` across the boundary.
@@ -294,9 +294,9 @@ void describe('manifest', () => {
 void describe('C6/C7 registration constraints the kernel enforces', () => {
   void it('every raw-body prefix is at least two segments deep', () => {
     // `pluginRouteRegistry` refuses a shallower claim, and the reason is not
-    // stylistic: the raw parser runs in a GLOBAL mount ahead of core's
+    // stylistic: the raw parser runs in a GLOBAL mount ahead of the kernel's
     // `express.json`, so a one-segment prefix like `/api` would buffer EVERY
-    // request in the process pre-auth and hand core's routers a Buffer where
+    // request in the process pre-auth and hand the kernel's routers a Buffer where
     // they asked for parsed JSON.
     const segments = (p: string) => p.split('/').filter((s) => s.length > 0).length;
     assert.ok(segments(WIRE_PATHS.webhooks) >= 2, `${WIRE_PATHS.webhooks} is too broad for body:'raw'`);

@@ -3,24 +3,24 @@
  *
  * The daemon NEVER takes a job's execution policy from its caller. `POST
  * /v1/jobs` carries only `{ protocol, jobId, leaseTtlSec }`; the effective
- * policy (image, env, egress allowlist) is fetched HERE, from the middleware's
+ * policy (image, env, egress allowlist) is fetched HERE, from the kernel's
  * internal endpoint, authenticated with the daemon token:
  *
  *   GET <MIDDLEWARE_URL>/api/v1/dev-runner/internal/job-policy/:jobId
  *   Authorization: Bearer <DEV_RUNNER_DAEMON_TOKEN>
  *
- * The middleware derives it from the `dev_repos` row (`deriveJobPolicy`), so
+ * The kernel derives it from the `dev_repos` row (`deriveJobPolicy`), so
  * "the caller names a job; it never supplies a policy" is enforced across the
  * whole path, not merely at the daemon's schema boundary.
  *
- * DEFENCE IN DEPTH (review round-3, high finding). The middleware is a SEPARATE
- * privilege domain: it holds Vault and the LLM credentials, the daemon holds the
- * dind engine. A courier that runs whatever image the middleware names would
- * collapse those two domains — a compromised or spoofed middleware could then
- * run an arbitrary image inside dind. So the policy the middleware returns is
+ * DEFENCE IN DEPTH (review round-3, high finding). The kernel is a SEPARATE
+ * privilege domain: it holds Vault and the model credentials, the daemon holds the
+ * dind engine. A courier that runs whatever image the kernel names would
+ * collapse those two domains — a compromised or spoofed kernel could then
+ * run an arbitrary image inside dind. So the policy the kernel returns is
  * treated as UNTRUSTED input and clamped here, daemon-side:
  *
- *   - the image REPOSITORY must be in `DEV_RUNNER_ALLOWED_IMAGES` (an operator
+ *   - the image REPOSITORY must be in `DEV_RUNNER_ALLOWED_IMAGES` (an administrator
  *     allowlist the daemon refuses to start without — see `parseAllowedImages`);
  *   - the image must be DIGEST-PINNED (`repo@sha256:<64hex>`) when
  *     `DEV_RUNNER_REQUIRE_DIGEST` is on (default true) — a floating tag is
@@ -39,7 +39,7 @@
  * Any violation throws `PolicyLookupError` BEFORE the policy reaches
  * `createJobContainer`, so no container is ever created from a rejected policy.
  *
- * The response shape is validated against the middleware's real return
+ * The response shape is validated against the kernel's real return
  * (`devRunnerJobPolicyRoute.ts` — `{ jobId, image, env, egressAllowlist }`)
  * with a local zod schema; a malformed or truncated policy is refused rather
  * than fed to container creation. The body read is BOUNDED (byte cap) and
@@ -63,7 +63,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * broken policy can never reach `createJobContainer`. The `jobId` is constrained
  * to a UUID (review low finding): the daemon pinned `IDARIA_JOB_ID` to its own
  * request id regardless, but a response echoing a differently-shaped id is a
- * confused or hostile middleware and is refused at the schema, then cross-checked
+ * confused or hostile kernel and is refused at the schema, then cross-checked
  * for equality against the requested id in `fetchJobPolicy`.
  */
 const JobPolicyResponseSchema = z.object({
@@ -71,7 +71,7 @@ const JobPolicyResponseSchema = z.object({
   image: z.string().min(1),
   env: z.record(z.string(), z.string()),
   egressAllowlist: z.array(z.string()),
-  // W5 opt-in DinD (spec §8). OPTIONAL so an older middleware that never sends it
+  // W5 opt-in DinD (spec §8). OPTIONAL so an older kernel that never sends it
   // still validates; absent ⇒ false (no sidecar). Default is fail-safe: a job
   // only gets the weaker-baseline DinD sidecar when the repo explicitly opted in.
   dockerInJob: z.boolean().optional(),
@@ -79,7 +79,7 @@ const JobPolicyResponseSchema = z.object({
 
 /** Hard cap on the number of egress-allowlist entries the daemon will accept from
  *  the policy. A legitimate allowlist is a handful of hosts; a flood is a sign of
- *  a confused or hostile middleware and is refused wholesale. */
+ *  a confused or hostile kernel and is refused wholesale. */
 const MAX_EGRESS_ENTRIES = 256;
 
 /** Default hard cap on the policy response body. These are tiny JSON envelopes;
@@ -104,7 +104,7 @@ const DIGEST_RE = /^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[0-9a-f]{32,}$/;
  * job is to clone and diff repositories and spawn a CLI, so the git/shell/loader
  * families alone already carry command-execution sinks (`GIT_SSH_COMMAND`,
  * `GIT_EXTERNAL_DIFF`, `GIT_PROXY_COMMAND`, `BASH_ENV`, `ENV`, `LD_PRELOAD`,
- * `LD_AUDIT`, `NODE_OPTIONS`, …). A compromised or spoofed middleware — this
+ * `LD_AUDIT`, `NODE_OPTIONS`, …). A compromised or spoofed kernel — this
  * unit's stated adversary — needs only ONE such key to get arbitrary execution
  * on the next `git`/shell invocation, and every tool the runner image later
  * gains (ssh, make, perl) silently adds more. A denylist cannot enumerate that
@@ -117,17 +117,17 @@ const DIGEST_RE = /^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[0-9a-f]{32,}$/;
  *   - the policy-supplied shim inputs (`packages/dev-runner-shim/src/protocol.ts`
  *     `readShimEnv`): the job TOKEN only — the base URL, job id, workspace and CLI
  *     bin are DAEMON-OWNED (`DAEMON_OWNED_ENV_KEYS`), injected here and never
- *     accepted from the policy — plus the gated LLM-passthrough pair in `index.ts`;
- *   - LLM + CLI behaviour keys emitted/consumed by
+ *     accepted from the policy — plus the gated model-passthrough pair in `index.ts`;
+ *   - model + CLI behaviour keys emitted/consumed by
  *     `src/devplatform/deriveJobPolicy.ts` and the Claude CLI;
  *   - benign locale/tooling keys.
  *
  * The egress-proxy vars (`HTTP(S)_PROXY` / `NO_PROXY`, both spellings) are
  * deliberately ABSENT: they are DAEMON-OWNED (`DAEMON_OWNED_ENV_KEYS`), not
- * policy-supplied. Unlike `ANTHROPIC_BASE_URL`, which only steers LLM traffic the
- * middleware already owns the credentials for, the proxy vars are a GENERIC
+ * policy-supplied. Unlike `ANTHROPIC_BASE_URL`, which only steers model traffic the
+ * kernel already owns the credentials for, the proxy vars are a GENERIC
  * egress-routing lever — they redirect EVERY http(s) client in the container,
- * git included. A compromised middleware that could set `HTTPS_PROXY` at its own
+ * git included. A compromised kernel that could set `HTTPS_PROXY` at its own
  * host would route the runner's clone, its SCM-token exchange and its diff upload
  * through the attacker. The egress proxy's address is deployment topology (a
  * static IP the daemon knows from its own config), never per-job policy, so the
@@ -138,8 +138,8 @@ const DIGEST_RE = /^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[0-9a-f]{32,}$/;
  * the DANGEROUS unknown, not every unknown the derivation might grow into.
  */
 const ALLOWED_ENV_KEYS = new Set([
-  // policy-supplied shim input (readShimEnv): the job TOKEN only. The middleware
-  // mints it and it authenticates the runner TO the middleware — with the base
+  // policy-supplied shim input (readShimEnv): the job TOKEN only. The kernel
+  // mints it and it authenticates the runner TO the kernel — with the base
   // URL daemon-pinned (below), a hostile token can no longer be aimed anywhere.
   // IDARIA_JOB_BASE_URL / IDARIA_JOB_ID / IDARIA_WORKSPACE / IDARIA_CLI_BIN are
   // deliberately ABSENT — they are daemon-owned (DAEMON_OWNED_ENV_KEYS), injected.
@@ -150,11 +150,11 @@ const ALLOWED_ENV_KEYS = new Set([
   // gated DOCKER job silently collapses — the value's absence is the whole
   // Forge W2 blocker, so it must survive the clamp.
   'IDARIA_PIPELINE_MODE',
-  // gated LLM passthrough (index.ts)
+  // gated model passthrough (index.ts)
   'IDARIA_LLM_ENV_ALLOWED',
   'IDARIA_ANTHROPIC_BASE_URL',
   'IDARIA_ANTHROPIC_AUTH_TOKEN',
-  // LLM + CLI behaviour (deriveJobPolicy + Claude CLI)
+  // model + CLI behaviour (deriveJobPolicy + Claude CLI)
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_AUTH_TOKEN',
   'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC',
@@ -177,7 +177,7 @@ const ALLOWED_ENV_KEYS = new Set([
  * the same reason `localProcessBackend` gives the shim a job-scoped `HOME` and
  * never the parent's.
  *
- * The container image sets both to fixed, job-scoped paths. The middleware has
+ * The container image sets both to fixed, job-scoped paths. The kernel has
  * no say in them.
  */
 
@@ -193,9 +193,9 @@ const ALLOWED_ENV_KEYS = new Set([
  *   - `IDARIA_JOB_BASE_URL` — the shim's `homeClient` builds every phone-home URL
  *     (and the bearer header) from it; a policy value like `https://attacker`
  *     would send the runner's spec fetch, SCM-token fetch, events, diff and
- *     result to the attacker. The daemon injects its own middleware base URL.
- *   - `IDARIA_JOB_ID` — identifies the job to the middleware; must be the daemon's
- *     UUID-validated job id, not a value the middleware can skew.
+ *     result to the attacker. The daemon injects its own kernel base URL.
+ *   - `IDARIA_JOB_ID` — identifies the job to the kernel; must be the daemon's
+ *     UUID-validated job id, not a value the kernel can skew.
  *   - `IDARIA_WORKSPACE` — where the repo is cloned; must be the container's fixed
  *     workspace path, not a policy-chosen directory.
  *   - `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` (and their lowercase spellings, plus
@@ -211,11 +211,11 @@ const ALLOWED_ENV_KEYS = new Set([
  *     any one from the policy would reopen the lever the others close.
  *
  * A policy that CARRIES any of these is not a legitimate policy — it is a
- * compromised or spoofed middleware. So we REJECT it loudly (`assertPolicyEnv`)
+ * compromised or spoofed kernel. So we REJECT it loudly (`assertPolicyEnv`)
  * rather than silently overwrite, then inject the daemon-owned values
  * (`injectDaemonOwnedEnv`). `IDARIA_JOB_TOKEN` is intentionally NOT here: the
- * middleware legitimately mints it and it only authenticates the runner TO the
- * middleware, whose base URL the daemon now pins.
+ * kernel legitimately mints it and it only authenticates the runner TO the
+ * kernel, whose base URL the daemon now pins.
  */
 const DAEMON_OWNED_ENV_KEYS = new Set([
   'IDARIA_JOB_BASE_URL',
@@ -238,7 +238,7 @@ const DAEMON_OWNED_ENV_KEYS = new Set([
  *  volume is mounted read-write at `/workspace`). Daemon-owned, never policy. */
 const DEFAULT_WORKSPACE_PATH = '/workspace';
 
-/** The CLI the runner spawns when the operator sets no `DEV_RUNNER_CLI_BIN`. */
+/** The CLI the runner spawns when the administrator sets no `DEV_RUNNER_CLI_BIN`. */
 const DEFAULT_CLI_BIN = 'claude';
 
 /**
@@ -273,7 +273,7 @@ export class PolicyConfigError extends Error {
 }
 
 /**
- * Raised when the policy lookup fails: the middleware was unreachable, returned
+ * Raised when the policy lookup fails: the kernel was unreachable, returned
  * a non-2xx, returned a body that failed schema validation, or returned a policy
  * that violates the daemon-side clamp (unlisted image, floating tag, reserved
  * env key). `status` is the upstream HTTP status (0 when the request never
@@ -332,7 +332,7 @@ export function parseAllowedImages(raw) {
 
 /**
  * Parse `DEV_RUNNER_REQUIRE_DIGEST`. Default ON — the daemon requires
- * digest-pinned images unless the operator explicitly opts out with a falsey
+ * digest-pinned images unless the administrator explicitly opts out with a falsey
  * value (`false`/`0`/`no`/`off`).
  *
  * @param {string | undefined} raw
@@ -420,9 +420,9 @@ function assertPolicyImage(image, allowedImages, requireDigest, status) {
 function assertPolicyEnv(env, status) {
   for (const key of Object.keys(env)) {
     // A daemon-owned key in the policy is not a stray extra key — it is a
-    // middleware trying to steer the runner's CLI binary or phone-home target.
+    // kernel trying to steer the runner's CLI binary or phone-home target.
     // Fail LOUDLY with its own code (never silently overwrite): a policy that
-    // carries one is a compromised or spoofed middleware.
+    // carries one is a compromised or spoofed kernel.
     if (DAEMON_OWNED_ENV_KEYS.has(key)) {
       throw new PolicyLookupError(
         status,
@@ -458,7 +458,7 @@ function assertPolicyEnv(env, status) {
  * @returns {Record<string, string>}
  */
 /**
- * Splice per-job proxy credentials into the operator's proxy URL.
+ * Splice per-job proxy credentials into the administrator's proxy URL.
  *
  * @param {string} proxyUrl A userinfo-free http(s) URL (parseEgressProxyUrl enforces that).
  * @param {string} jobId
@@ -498,7 +498,7 @@ function injectDaemonOwnedEnv(policyEnv, jobId, owned) {
     // `Proxy-Authorization: Basic base64(jobId:proxyToken)`. Standard http clients
     // (curl, git, python-requests) derive that header from the proxy URL's
     // userinfo, so the credential travels in the injected value — NOT in the
-    // operator-supplied DEV_RUNNER_EGRESS_PROXY_URL, which is still refused if it
+    // administrator-supplied DEV_RUNNER_EGRESS_PROXY_URL, which is still refused if it
     // carries userinfo. The token names exactly one job's allowlist, and it is the
     // daemon that mints it, so a job cannot borrow another job's egress.
     const withCreds = owned.proxyToken
@@ -523,7 +523,7 @@ function injectDaemonOwnedEnv(policyEnv, jobId, owned) {
     // this exact flag (undici's EnvHttpProxyAgent). The shim's homeClient.ts is
     // deliberately "Node's global fetch only — no dependency", so without this,
     // every phone-home call (spec fetch, events, diff upload, result) ignores
-    // the proxy entirely and tries the middleware direct — which the runner's
+    // the proxy entirely and tries the kernel direct — which the runner's
     // own per-job network has no route to (`getaddrinfo ENOTFOUND middleware`).
     // MUST be a real process env var: setting it in-process after Node starts
     // does nothing, since undici reads it once at dispatcher construction.
@@ -540,7 +540,7 @@ function injectDaemonOwnedEnv(policyEnv, jobId, owned) {
 }
 
 /**
- * Validate the daemon's egress-proxy URL from its own config. This is operator
+ * Validate the daemon's egress-proxy URL from its own config. This is administrator
  * (deployment) config, not per-job policy, so it is trusted — but a typo that
  * silently disabled the proxy would route job egress DIRECT past the intended
  * choke point, so a set-but-unparseable value is a FATAL boot error rather than a
@@ -575,10 +575,10 @@ export function parseEgressProxyUrl(raw) {
  * it arrives from exactly the party the clamp defends against. Every entry must
  * be a bare hostname (no scheme/port/path/wildcard/CIDR/control chars) and must
  * NOT be an IP literal — classified by the ported `classifyEgressEntry`, which is
- * kept in lockstep with the middleware's own classifier by a parity test. The
+ * kept in lockstep with the kernel's own classifier by a parity test. The
  * list length is capped. A bad entry REJECTS the whole policy (never a silent
- * drop): the middleware has already validated the allowlist, so a bad entry
- * reaching the daemon means the middleware is confused or hostile — fail loudly.
+ * drop): the kernel has already validated the allowlist, so a bad entry
+ * reaching the daemon means the kernel is confused or hostile — fail loudly.
  *
  * @param {readonly string[]} egressAllowlist
  * @param {number} status Upstream status to attach (the fetch itself was 2xx).
@@ -680,7 +680,7 @@ async function readCappedBody(res, maxBytes, controller) {
 
 /**
  * @typedef {object} PolicyClientDeps
- * @property {string} middlewareUrl Base URL of the middleware (e.g. `http://middleware:8080`).
+ * @property {string} middlewareUrl Base URL of the kernel (e.g. `http://middleware:8080`).
  * @property {string} daemonToken The daemon bearer used to authenticate the lookup.
  * @property {readonly string[]} allowedImages Repositories the daemon will run (non-empty).
  * @property {boolean} [requireDigest] Require a digest-pinned image; defaults to true.
@@ -701,7 +701,7 @@ async function readCappedBody(res, maxBytes, controller) {
  */
 
 /**
- * Build a policy client bound to one middleware URL + daemon token + image
+ * Build a policy client bound to one kernel URL + daemon token + image
  * allowlist. Refuses to construct without a non-empty allowlist — the clamp is
  * not optional.
  *
@@ -800,7 +800,7 @@ export function createPolicyClient(deps) {
       }
 
       if (!res.ok) {
-        // Surface the middleware's own error code when it sent one, so a caller
+        // Surface the kernel's own error code when it sent one, so a caller
         // can distinguish "no such job" (404) from an auth/derivation failure.
         let code = 'daemon.policy_lookup_failed';
         try {
@@ -830,7 +830,7 @@ export function createPolicyClient(deps) {
 
       // The response's echoed jobId must equal the one we requested (review low
       // finding). The daemon pins IDARIA_JOB_ID to its own request id regardless,
-      // but a policy for a DIFFERENT job is a confused or hostile middleware —
+      // but a policy for a DIFFERENT job is a confused or hostile kernel —
       // refuse it outright rather than trust it anywhere.
       if (parsed.data.jobId !== jobId) {
         throw new PolicyLookupError(
@@ -849,7 +849,7 @@ export function createPolicyClient(deps) {
       const egressAllowlist = assertPolicyEgress(parsed.data.egressAllowlist, res.status);
       // Inject the daemon-owned identity/location/CLI/proxy keys on top of the
       // clamped policy env. assertPolicyEnv has already refused a policy that
-      // tried to supply any of them, so a hostile middleware can neither name
+      // tried to supply any of them, so a hostile kernel can neither name
       // the CLI binary, redirect the runner's phone-home target, nor route its
       // egress through an attacker proxy.
       return {

@@ -2,7 +2,7 @@
  * SEAM — was `middleware/src/auth/requireAuth.ts`'s global augmentation.
  *
  * `routes/devPlatformShared.ts:requireCaller` reads `req.session` — the claims
- * core's `requireAuth` middleware attaches. Core declared that property by
+ * the kernel's `requireAuth` kernel attaches. The kernel declared that property by
  * augmenting `express-serve-static-core`; the plugin compiles on its own, so it
  * must declare it too or `tsc` sees a bare `Request`.
  *
@@ -13,13 +13,13 @@
  *
  * `requireCaller` still treats every field as `unknown` and re-checks it
  * (`typeof s?.sub === 'string'`), which is why the shape being a structural copy
- * rather than the imported type is safe: a drift in core's claims cannot smuggle
+ * rather than the imported type is safe: a drift in the kernel's claims cannot smuggle
  * a wrong-typed value past the route, it can only make a field absent — and
  * absent is already a 401.
  */
 
-/** Structural copy of core's `SessionClaims`, narrowed to what this plugin
- *  reads. Extra core fields are irrelevant here and deliberately not mirrored:
+/** Structural copy of the kernel's `SessionClaims`, narrowed to what this plugin
+ *  reads. Extra kernel fields are irrelevant here and deliberately not mirrored:
  *  copying fields nobody reads only creates something to drift. */
 export interface DevPlatformSessionClaims {
   /** Stable per-user identifier within the issuing provider. */

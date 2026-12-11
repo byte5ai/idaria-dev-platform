@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 /**
- * The Dev Platform operator SPA (epic #470 P2, contract C8).
+ * The Dev Platform administrator SPA (epic #470 P2, contract C8).
  *
  * Three settings here are contract, not preference. Changing any of them
  * produces a bundle that installs and then misbehaves in a way no test in
@@ -12,13 +12,13 @@ import { defineConfig } from 'vitest/config';
  *
  * ## 1. `base: './'` — because the mount path is not known at build time
  *
- * Core serves the bundle at `/p/<pluginId>/ui/`, and `<pluginId>` comes from
+ * The kernel serves the bundle at `/p/<pluginId>/ui/`, and `<pluginId>` comes from
  * the installed manifest, not from this build. An absolute `base` would bake
  * one plugin id into the asset URLs. Relative URLs resolve against the
  * document, and the host page loads it as `/p/<id>/ui/index.html?...`, so
  * `./assets/app-<hash>.js` lands on `/p/<id>/ui/assets/app-<hash>.js`.
  *
- * The trailing-`index.html` in that URL is load-bearing: core also answers
+ * The trailing-`index.html` in that URL is load-bearing: the kernel also answers
  * `/p/<id>/ui` (no slash) with the same document, and relative assets fetched
  * from THAT URL would resolve one level too high. `PluginUiFrame` points at
  * `index.html` explicitly, which is why this works.
@@ -29,7 +29,7 @@ import { defineConfig } from 'vitest/config';
  * static-serving Content-Type table, deliberately and permanently: that
  * absence is what makes the Tailwind vocabulary enforceable. A bundle that
  * emitted a stylesheet would be rejected at ingest (`zip.forbidden_extension`)
- * — the good failure — or, worse, ship with a `<link>` core answers with a
+ * — the good failure — or, worse, ship with a `<link>` the kernel answers with a
  * 404. So this package imports no CSS at all and `scripts/check-no-css.mjs`
  * (run from the test suite) asserts the output directory is CSS-free.
  *

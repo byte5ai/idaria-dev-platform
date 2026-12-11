@@ -7,7 +7,7 @@
  * future trigger source inherits them for free:
  *
  *   1. STRUCTURAL REFUSALS. A trigger job may never run on the `local` backend
- *      (it shares the middleware host) and never on a `device_flow` repo. A
+ *      (it shares the kernel host) and never on a `device_flow` repo. A
  *      `webhook` job additionally REQUIRES `github_app` credentials — the webhook
  *      secret only exists in that mode, so any other credential kind is a
  *      contradiction. A violation returns `refused_policy` and NO job is created.
@@ -61,7 +61,7 @@ export interface TriggerGateOpenInput {
   jobId: string;
   gateKind?: 'review';
   questions: Array<{ id: string; text: string }>;
-  principalKind: 'user' | 'role';
+  principalKind: 'user' | 'group';
   principalRef: string;
   baseSha?: string | null;
   deadlineIso?: string | null;
@@ -181,8 +181,8 @@ export async function createTriggerJob(
   // INSERT above; we only open the 'review' gate over it. Opening the gate LAST
   // is safe: the job is unclaimable the entire time, so there is no window in
   // which the agent could run before the gate exists.
-  const principal = repo.approverRoleKey
-    ? ({ kind: 'role', ref: repo.approverRoleKey } as const)
+  const principal = repo.approverGroupKey
+    ? ({ kind: 'group', ref: repo.approverGroupKey } as const)
     : ({ kind: 'user', ref: repo.createdBy } as const);
   await deps.gateStore.open({
     jobId: job.id,

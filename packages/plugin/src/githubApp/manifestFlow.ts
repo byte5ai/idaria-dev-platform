@@ -3,10 +3,10 @@ import { randomBytes } from 'node:crypto';
 /**
  * Epic #470 W2 — the GitHub App manifest flow.
  *
- * An operator creates a private GitHub App for the dev platform in one click:
- * the middleware assembles a manifest, the browser form-POSTs it to GitHub,
+ * An administrator creates a private GitHub App for the dev platform in one click:
+ * the kernel assembles a manifest, the browser form-POSTs it to GitHub,
  * GitHub creates the App and redirects back with a temporary code, and the
- * middleware exchanges that code for the App's credentials (id, PEM, secrets).
+ * kernel exchanges that code for the App's credentials (id, PEM, secrets).
  *
  * Mirrors the OAuth broker's pending-flow pattern: an opaque `state`, a TTL'd
  * server-side store, a callback that consumes the flow EXACTLY ONCE. The state is
@@ -39,7 +39,7 @@ export interface PendingManifestFlow {
 
 /**
  * Assemble the manifest GitHub converts into an App. `publicBaseUrl` is the
- * operator-facing origin (the same one the OAuth broker uses for its redirects).
+ * administrator-facing origin (the same one the OAuth broker uses for its redirects).
  *
  * The webhook is registered but INACTIVE (`active: false`) — it is the W4
  * placeholder (#437): the URL exists so W4 needs no App mutation, but nothing

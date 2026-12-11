@@ -89,7 +89,7 @@ export function registerDevPlatformRepoRoutes(router: Router, deps: DevPlatformR
         // approved for the org, or the account lacks access). Dropping the parked
         // token here forced a full device-flow re-auth on every retry and surfaced a
         // misleading `no_pending_device_flow` on the next attempt. The parked token is
-        // the operator's own credential, encrypted under their sub; it is overwritten
+        // the administrator's own credential, encrypted under their sub; it is overwritten
         // by the next connect and consumed by the next successful add.
         throw new DevPlatformError(
           400,
@@ -133,7 +133,7 @@ export function registerDevPlatformRepoRoutes(router: Router, deps: DevPlatformR
           await deps.repoStore.setBranchProtection(created.id, bp.ok);
         } catch {
           // A protection-check failure must not fail onboarding — leave it null
-          // (unknown), the operator can re-run POST /repos/:id/check.
+          // (unknown), the administrator can re-run POST /repos/:id/check.
           await deps.repoStore.setBranchProtection(created.id, null);
         }
       }
@@ -343,7 +343,7 @@ function asString(v: unknown): string {
 
 /** The per-repo cost budget knob (W4 spec §5): a strictly-positive number, or
  *  null to clear (fall back to the config default). Rejects zero/negative/NaN so
- *  an operator typo cannot silently disable a cap. */
+ *  an administrator typo cannot silently disable a cap. */
 function parseNullableBudget(v: unknown): number | null {
   if (v === null || v === undefined) return null;
   if (typeof v === 'string' && v.trim() === '') return null;

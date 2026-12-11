@@ -12,10 +12,10 @@ import { parse } from 'yaml';
  * against the file rather than trusted to a reviewer's eye.
  *
  * Every claim below is one a comment could make and be wrong about. A stray
- * `- /var/run/docker.sock:/var/run/docker.sock` on the middleware, or a
+ * `- /var/run/docker.sock:/var/run/docker.sock` on the kernel, or a
  * `ports:` on the privileged dind, undoes the whole design silently — the stack
  * comes up, every test passes, and the isolation is gone. These assertions are the
- * only thing standing between "the middleware never holds a docker socket" being
+ * only thing standing between "the kernel never holds a docker socket" being
  * an architectural invariant and being a sentence in a README.
  *
  * Parsed, not grepped: `docker compose config` would need docker, and a grep for
@@ -26,12 +26,12 @@ import { parse } from 'yaml';
  * P4 note — WHERE THE TWO FILES LIVE NOW.
  *
  * The overlay moved into this repository with the sidecars it builds; the BASE
- * `docker-compose.yaml` is still idaria core's and always will be. So the
- * overlay is resolved from this repo's root and the base from a core checkout
+ * `docker-compose.yaml` is still the idaria kernel's and always will be. So the
+ * overlay is resolved from this repo's root and the base from a kernel checkout
  * named by `IDARIA_CORE_DIR` — the same variable `_helpers/coreSchema.ts`
- * already uses to find core's migrations, and the one CI sets.
+ * already uses to find the kernel's migrations, and the one CI sets.
  *
- * Without a core checkout the base-file assertions SKIP, loudly and by name,
+ * Without a kernel checkout the base-file assertions SKIP, loudly and by name,
  * rather than silently shrinking to the overlay-only subset. Every claim below
  * that spans both files is one where a silent shrink would leave a real hole:
  * "only dev-dind is privileged" is worth nothing if it only ever looked at the
@@ -44,7 +44,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  *  lands in the wrong place. Same anchor `_helpers/coreSchema.ts` documents. */
 const REPO_ROOT = resolve(process.cwd(), '..', '..');
 
-/** An idaria core checkout, or null. */
+/** An idaria kernel checkout, or null. */
 const CORE_DIR = (() => {
   const raw = process.env['IDARIA_CORE_DIR']?.trim();
   if (!raw) return null;
@@ -55,7 +55,7 @@ const CORE_DIR = (() => {
 if (!CORE_DIR) {
   console.warn(
     '[composeTopology] IDARIA_CORE_DIR is unset or has no docker-compose.yaml — the assertions that ' +
-      'span BOTH compose files are SKIPPED. Set it to an idaria core checkout to run them in full.',
+      'span BOTH compose files are SKIPPED. Set it to an idaria kernel checkout to run them in full.',
   );
 }
 
@@ -79,7 +79,7 @@ function load(root: string, name: string): ComposeFile {
   return parse(readFileSync(resolve(root, name), 'utf8')) as ComposeFile;
 }
 
-/** Core's base stack — null when no core checkout is reachable. */
+/** The kernel's base stack — null when no kernel checkout is reachable. */
 const base: ComposeFile | null = CORE_DIR ? load(CORE_DIR, 'docker-compose.yaml') : null;
 const overlay = load(REPO_ROOT, 'docker-compose.dev-platform.yaml');
 
@@ -126,29 +126,29 @@ function networkNames(svc: ComposeService | undefined): string[] {
 
 const DEV_SERVICES = ['dev-runner-daemon', 'dev-dind', 'dev-egress-proxy'] as const;
 
-describe('dev-platform compose overlay — the middleware never holds a docker socket', () => {
-  it('mounts no docker socket into the middleware, in either file', () => {
+describe('dev-platform compose overlay — the kernel never holds a docker socket', () => {
+  it('mounts no docker socket into the kernel, in either file', () => {
     for (const [file, compose] of ALL_FILES) {
       const volumes = compose.services['middleware']?.volumes ?? [];
       for (const v of volumes) {
         assert.ok(
           !v.includes('docker.sock'),
-          `${file}: the middleware must never receive a docker socket (found '${v}')`,
+          `${file}: the kernel must never receive a docker socket (found '${v}')`,
         );
       }
     }
   });
 
-  it('gives the middleware no DOCKER_HOST and no engine credentials', () => {
+  it('gives the kernel no DOCKER_HOST and no engine credentials', () => {
     const env = overlay.services['middleware']?.environment ?? {};
     for (const key of ['DOCKER_HOST', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH']) {
       // Empty is the deliberate neutraliser (it overrides any middleware/.env
       // value); a non-empty address would be a real engine handle.
-      assert.equal(env[key] ?? '', '', `the middleware must not carry a real ${key}`);
+      assert.equal(env[key] ?? '', '', `the kernel must not carry a real ${key}`);
     }
   });
 
-  it('keeps the middleware off the engine network entirely', () => {
+  it('keeps the kernel off the engine network entirely', () => {
     const nets = networkNames(overlay.services['middleware']);
     assert.ok(nets.includes('dev-control'), 'it must reach the daemon');
     assert.ok(!nets.includes('dev-engine'), 'it must never reach dind');
@@ -288,7 +288,7 @@ describe('dev-platform compose overlay — one image, two services, two commands
   });
 
   it('refuses to boot the daemon without an image allowlist', () => {
-    // The one boundary a compromised middleware cannot cross: it may name a job,
+    // The one boundary a compromised kernel cannot cross: it may name a job,
     // never an image. `parseAllowedImages` throws when this is absent.
     assert.ok(overlay.services['dev-runner-daemon']!.environment!['DEV_RUNNER_ALLOWED_IMAGES']);
   });
@@ -299,7 +299,7 @@ describe('dev-platform compose overlay — one image, two services, two commands
     // undefined inside the container regardless of what .env said, and
     // `parseRequireDigest` silently defaults undefined to `true` — so every
     // locally-built, non-digest-pinned image was refused, no matter how the
-    // operator set the var. The key must be PRESENT (any value, incl. the
+    // administrator set the var. The key must be PRESENT (any value, incl. the
     // default 'true'); its absence is the actual bug this guards.
     assert.ok(
       'DEV_RUNNER_REQUIRE_DIGEST' in (overlay.services['dev-runner-daemon']!.environment ?? {}),
@@ -315,7 +315,7 @@ describe('dev-platform compose overlay — the MERGED config, not just the overl
     // the property the overlay-only test cannot see.
     const env = (merged!.services['middleware'] as { environment?: Record<string, string> }).environment ?? {};
     for (const key of ['DOCKER_HOST', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH']) {
-      assert.equal(env[key] ?? '', '', `merged middleware must not carry ${key}`);
+      assert.equal(env[key] ?? '', '', `merged kernel must not carry ${key}`);
     }
   });
 
@@ -323,18 +323,18 @@ describe('dev-platform compose overlay — the MERGED config, not just the overl
     const volumes = (merged!.services['middleware'] as { volumes?: { source?: string; target?: string }[] }).volumes ?? [];
     for (const v of volumes) {
       const src = typeof v === 'string' ? v : `${v.source ?? ''}:${v.target ?? ''}`;
-      assert.ok(!src.includes('docker.sock'), `merged middleware has a docker socket: ${JSON.stringify(v)}`);
+      assert.ok(!src.includes('docker.sock'), `merged kernel has a docker socket: ${JSON.stringify(v)}`);
     }
   });
 });
 
-describe('dev-platform compose overlay — the middleware can actually derive a job policy', () => {
+describe('dev-platform compose overlay — the kernel can actually derive a job policy', () => {
   // Without a runner image, `wireDevPlatform`'s jobPolicyConfig never builds and
   // GET /internal/job-policy/:jobId 503s forever — every DockerBackend provision
   // fails at the first real container (the implement phase; analyze/plan/clarify
   // don't need one, so this gap is invisible until a real job actually runs).
   // This was true of the shipped overlay for the whole life of the epic.
-  it('gives the middleware a runner image, not just the daemon', () => {
+  it('gives the kernel a runner image, not just the daemon', () => {
     const env = overlay.services['middleware']?.environment ?? {};
     assert.ok(
       env['DEV_RUNNER_DEFAULT_IMAGE'] || env['DEV_RUNNER_IMAGE'],
@@ -343,20 +343,20 @@ describe('dev-platform compose overlay — the middleware can actually derive a 
   });
 
   it('agrees with the daemon on which image that is', () => {
-    // Same source var (DEV_RUNNER_IMAGE) feeds both sides, so an operator who
+    // Same source var (DEV_RUNNER_IMAGE) feeds both sides, so an administrator who
     // sets it once cannot end up with the daemon allowing image A while the
-    // middleware's policy names image B.
+    // kernel's policy names image B.
     const middlewareImage = overlay.services['middleware']?.environment?.['DEV_RUNNER_DEFAULT_IMAGE'];
     const daemonImages = overlay.services['dev-runner-daemon']?.environment?.['DEV_RUNNER_IMAGES'];
     assert.ok(middlewareImage, 'middleware image must be set to compare');
-    assert.ok(daemonImages?.includes(middlewareImage as string), 'daemon and middleware must name the same image');
+    assert.ok(daemonImages?.includes(middlewareImage as string), 'daemon and kernel must name the same image');
   });
 
   it('never tells the runner to bypass the proxy for the middleware', () => {
     // Job containers are created by dind on their own per-job network, which has
     // NO route to dev-control -- the network `middleware` actually lives on.
     // Only the proxy is dual-homed onto dev-egress (job-reachable) and
-    // dev-control (middleware-reachable). Bypassing the proxy for "middleware"
+    // dev-control (kernel-reachable). Bypassing the proxy for "middleware"
     // routes phone-home into `getaddrinfo ENOTFOUND middleware` from inside the
     // job's network -- exactly where every real job died after the
     // runner-image/digest/token gates were fixed. The proxy's own egress policy

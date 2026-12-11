@@ -78,7 +78,7 @@ void describe('the plugin ZIP', { skip: !stage }, () => {
     // On every production backend it reaches the job baked into the dev-runner
     // IMAGE, which is signed, attested and digest-pinned. A second copy inside
     // the plugin ZIP would be a parallel provenance path for exactly that code,
-    // verified by nothing: the hub checks no signature and the ZIP carries no
+    // verified by nothing: the idaria Hub checks no signature and the ZIP carries no
     // attestation.
     //
     // Its only filesystem consumer is `LocalProcessBackend`, built solely under
@@ -94,7 +94,7 @@ void describe('the plugin ZIP', { skip: !stage }, () => {
   });
 
   void it('ships no sidecar, Dockerfile or compose file', () => {
-    // These are deployment artifacts an operator builds or pulls, not things
+    // These are deployment artifacts an administrator builds or pulls, not things
     // the kernel loads. A Dockerfile inside a plugin ZIP is inert at best and
     // misleading at worst — it suggests the host builds something.
     const offenders = entries.filter(
@@ -113,8 +113,8 @@ void describe('the plugin ZIP', { skip: !stage }, () => {
     assert.deepEqual(offenders, []);
   });
 
-  void it('ships no operator CLI bundle', () => {
-    // `bin/dev-transcript.mjs` is a tool an operator runs against a deployment's
+  void it('ships no administrator CLI bundle', () => {
+    // `bin/dev-transcript.mjs` is a tool an administrator runs against a deployment's
     // database. It needs `pg` as a real dependency and a DATABASE_URL, neither
     // of which a plugin ZIP provides.
     assert.deepEqual(entries.filter((e) => /(^|\/)bin(\/|$)/.test(e)), []);
@@ -125,7 +125,7 @@ void describe('the plugin ZIP', { skip: !stage }, () => {
     // `ui/assets/index-*.js.map` at 1,196,047 bytes — 80% of the uncompressed
     // payload and 284 KB of the 965 KB archive.
     //
-    // Nothing downstream catches this. `.map` IS in core's ZIP extension
+    // Nothing downstream catches this. `.map` IS in the kernel's ZIP extension
     // allowlist (middleware/src/plugins/zipExtractor.ts:28), so ingest accepts
     // it silently — unlike `.css`, whose absence from that allowlist is what
     // makes the stylesheet guard above self-enforcing. This assertion is the

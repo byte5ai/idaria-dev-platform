@@ -9,7 +9,7 @@ import { BORDER, cx } from '@/lib/cx';
  * the reason is worth recording because it is the whole point of the C8
  * contract.
  *
- * Core's `web-ui/app/_components/ui/Button.tsx` expresses every one of its
+ * The kernel's `web-ui/app/_components/ui/Button.tsx` expresses every one of its
  * variants as an arbitrary value:
  *
  *     primary: 'bg-[color:var(--accent)] text-[color:var(--fg-on-dark)]'
@@ -17,9 +17,9 @@ import { BORDER, cx } from '@/lib/cx';
  *
  * Inside web-ui that is fine — Tailwind scans that file and emits exactly
  * those classes. A plugin installed at runtime from another repository is
- * never scanned, so those classes do not exist in the sheet core serves, and
+ * never scanned, so those classes do not exist in the sheet the kernel serves, and
  * an unported copy would have rendered every button in the SPA as unstyled
- * text. Core's ingest gate rejects the shape outright.
+ * text. The kernel's ingest gate rejects the shape outright.
  *
  * The rewrite is a straight substitution — `bg-[color:var(--accent)]` is
  * `bg-accent` in the vocabulary, and it resolves to the same CSS variable —

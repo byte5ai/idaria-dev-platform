@@ -7,7 +7,7 @@
  * `test/vocabulary.test.ts` consume it under `strict`, so the offender shape is
  * a checked contract in the tests rather than `any`.
  *
- * `kind` mirrors the union core's ingest scanner reports, plus the two this
+ * `kind` mirrors the union the kernel's ingest scanner reports, plus the two this
  * repo adds: `unknown-class` (a well-formed class the served sheet does not
  * define — the shape ingest cannot see) and `stylesheet-emitted`.
  */

@@ -2,15 +2,15 @@
 # idaria/dev-runner — hardened per-job execution image (epic #470 W1, spec §3).
 #
 # Runs exactly ONE dev job: the runner shim clones a repo read-only over HTTPS,
-# drives the headless Claude CLI, streams events home to the middleware, and
+# drives the headless Claude CLI, streams events home to the kernel, and
 # uploads a diff. The shim holds NO write credential and moves NO ref — the
-# middleware applies the reviewed diff server-side (W0 v2 §8).
+# kernel applies the reviewed diff server-side (W0 v2 §8).
 #
 # The image ships NO credentials and NO idaria secrets. Everything a job needs
 # arrives per-job at runtime: the job token via env, and the git token via the
 # credential helper fetched at use time. Nothing durable is baked in.
 #
-# Build context is the REPO ROOT (same as the middleware image at ./Dockerfile)
+# Build context is the REPO ROOT (same as the kernel image at ./Dockerfile)
 # so the shim workspace package at packages/runner-shim/ can be
 # compiled in-image without duplicating its source.
 
@@ -27,7 +27,7 @@
 # `npm install` on the shim's own package.json therefore installs nothing, and
 # `npm run build` dies with `tsc: not found` — exit 127, which is exactly how
 # this image failed the first time anyone ever built it (2026-08-21). It had
-# been unbuildable since the package was extracted from core, and nothing said
+# been unbuildable since the package was extracted from the kernel, and nothing said
 # so, because the workflow was manual and nobody ran it.
 #
 # So install the toolchain explicitly, reading the versions OUT of the root
@@ -52,7 +52,7 @@ RUN test -f dist/src/index.js
 
 # --- runtime stage ----------------------------------------------------------
 FROM node:22.23.2-slim
-# Pin the Claude CLI to the SAME version as the middleware Dockerfile (repo-root
+# Pin the Claude CLI to the SAME version as the kernel Dockerfile (repo-root
 # ./Dockerfile ARG CLAUDE_CODE_VERSION). Bump both together — a drift here means
 # a dev job runs a different CLI than the rest of the platform.
 ARG CLAUDE_CODE_VERSION=2.1.187

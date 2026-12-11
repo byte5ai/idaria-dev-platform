@@ -138,7 +138,7 @@ describe('devPlatform — POST /repos onboarding', () => {
     assert.equal(res.status, 400);
     assert.equal(((await res.json()) as { code: string }).code, 'devplatform.repo_access_failed');
     // Regression: a probe denial must NOT drop the parked authorization — the
-    // operator fixes access (org approval, correct name) and retries without
+    // administrator fixes access (org approval, correct name) and retries without
     // re-running the whole device flow. Reverting the fix makes this fail.
     assert.equal(await h.credentials.resolvePending('alice'), DEVICE_TOKEN);
   });
@@ -196,7 +196,7 @@ describe('devPlatform — admission guards', () => {
     // 2) repo executes tests
     throwsCode(() => assertAuthModeAdmissible(base, { runsTests: true }, { subscriptionModeEnabled: true }), 'devplatform.subscription_requires_no_exec');
     // 3) non-admin source
-    throwsCode(() => assertAuthModeAdmissible({ ...base, source: 'chat' }, repoOk, { subscriptionModeEnabled: true }), 'devplatform.subscription_operator_only');
+    throwsCode(() => assertAuthModeAdmissible({ ...base, source: 'chat' }, repoOk, { subscriptionModeEnabled: true }), 'devplatform.subscription_admin_only');
     // 4) fly backend
     throwsCode(() => assertAuthModeAdmissible({ ...base, backend: 'fly' }, repoOk, { subscriptionModeEnabled: true }), 'devplatform.subscription_backend_unsupported');
     // all clear
@@ -440,7 +440,7 @@ describe('devPlatform — cross-operator authorization (review finding)', () => 
     if (h) await h.close();
   });
 
-  // alice owns repo-1 and its job; bob is a different operator on no allowlist.
+  // alice owns repo-1 and its job; bob is a different administrator on no allowlist.
   async function aliceJob(): Promise<Harness> {
     const hh = await makeHarness();
     hh.repoStore.add(makeRepo({ id: 'repo-1', createdBy: 'alice', allowedLaunchers: [] }));
@@ -449,20 +449,20 @@ describe('devPlatform — cross-operator authorization (review finding)', () => 
   }
   const bob = (): Record<string, string> => authHeaders('bob', 'viewer');
 
-  it('a non-launcher cannot read another operator\'s job (404, same as missing)', async () => {
+  it('a non-launcher cannot read another administrator\'s job (404, same as missing)', async () => {
     h = await aliceJob();
     const res = await fetch(`${h.baseUrl}/jobs/job-1`, { headers: bob() });
     assert.equal(res.status, 404);
   });
 
-  it('a non-launcher cannot cancel another operator\'s job', async () => {
+  it('a non-launcher cannot cancel another administrator\'s job', async () => {
     h = await aliceJob();
     const res = await postJson(`${h.baseUrl}/jobs/job-1/cancel`, bob(), {});
     assert.equal(res.status, 404);
     assert.equal(h.finalizeCalls.length, 0, 'finalizeDevJob must not run for an unauthorized cancel');
   });
 
-  it('a non-launcher cannot subscribe to another operator\'s SSE stream', async () => {
+  it('a non-launcher cannot subscribe to another administrator\'s SSE stream', async () => {
     h = await aliceJob();
     h.jobStore.addEvent({
       id: 1, jobId: 'job-1', provision: 1, seq: 0, type: 'log',

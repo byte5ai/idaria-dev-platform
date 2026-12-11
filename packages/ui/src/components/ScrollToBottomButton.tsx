@@ -4,10 +4,10 @@ import { Button } from '@/components/ui/Button';
 
 /**
  * Floating "jump to bottom" affordance for panes wired to `useStickToBottom`
- * (core issue #404) — shown only while the user has detached from the bottom
+ * (kernel issue #404) — shown only while the user has detached from the bottom
  * by scrolling up during a stream.
  *
- * Two changes from core's version, both forced by the plugin contract:
+ * Two changes from the kernel's version, both forced by the plugin contract:
  *
  *  - `lucide-react` is gone. One 16px chevron does not justify an icon
  *    dependency in a bundle that ships inside a plugin ZIP, and `size-4` is

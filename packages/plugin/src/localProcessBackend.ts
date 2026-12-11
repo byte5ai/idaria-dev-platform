@@ -8,8 +8,8 @@
  *   1. The env ALLOWLIST is the control, not a scrub-list (spec §1). The shim
  *      child env is constructed from nothing (`buildShimEnv`): PATH/LANG/TERM
  *      for tooling, a job-scoped HOME (NEVER the parent HOME — that holds the
- *      operator's real `~/.claude`), the five `IDARIA_*` shim inputs, and the
- *      gated LLM passthrough. `VAULT_KEY`, `DATABASE_URL`,
+ *      administrator's real `~/.claude`), the five `IDARIA_*` shim inputs, and the
+ *      gated model passthrough. `VAULT_KEY`, `DATABASE_URL`,
  *      `CLAUDE_CONFIG_DIR`, cloud credentials — none of it can leak because
  *      none of it is ever added.
  *   2. The shim runs as a dedicated unprivileged uid (`DEV_PLATFORM_LOCAL_UID`,
@@ -21,14 +21,14 @@
  *   4. `IDARIA_LLM_ENV_ALLOWED=true` (the shim's gate for wiring
  *      `ANTHROPIC_*` into the CLI, see `ShimEnv.llmEnvAllowed` in
  *      `packages/dev-runner-shim/src/protocol.ts`) is set if and only if the
- *      operator acknowledged the jail with `DEV_PLATFORM_UNSAFE_LOCAL=true` —
+ *      administrator acknowledged the jail with `DEV_PLATFORM_UNSAFE_LOCAL=true` —
  *      which is also the only way this class constructs at all.
  *
  * Lifecycle: `provision()` = mkdtemp under the workspace root, spawn the shim
  * detached in its own process group, pid file for post-restart reaping.
  * `terminate()` = SIGTERM the group → SIGKILL after the grace window → remove
  * the workspace ONLY once the group's exit is confirmed. `reap()` = kill orphan
- * pids from previous middleware runs and dead tracked runners, remove leftover
+ * pids from previous kernel runs and dead tracked runners, remove leftover
  * dirs, return the reaped handles so the worker can
  * `finalizeDevJob(..., 'stalled')`.
  *
@@ -75,7 +75,7 @@ export type SpawnShimFn = (command: string, args: string[], options: SpawnOption
 
 export interface LocalProcessBackendOptions {
   /**
-   * `DEV_PLATFORM_UNSAFE_LOCAL=true` — the operator's explicit acknowledgment
+   * `DEV_PLATFORM_UNSAFE_LOCAL=true` — the administrator's explicit acknowledgment
    * of the W0 jail. The constructor throws without it; there is no way to run
    * this backend un-acknowledged.
    */
@@ -93,7 +93,7 @@ export interface LocalProcessBackendOptions {
   /** `DEV_PLATFORM_CLI_BIN` → `IDARIA_CLI_BIN`. Default `claude`. */
   cliBin?: string;
   /**
-   * W0 LLM passthrough → `IDARIA_ANTHROPIC_*`. The shim wires these into the
+   * W0 model passthrough → `IDARIA_ANTHROPIC_*`. The shim wires these into the
    * CLI only under the `IDARIA_LLM_ENV_ALLOWED` gate; W1's per-job proxy
    * tokens replace this entirely.
    */
@@ -108,7 +108,7 @@ export interface LocalProcessBackendOptions {
 }
 
 /**
- * The allowlist, as a pure function so the "if and only if" of the LLM gate is
+ * The allowlist, as a pure function so the "if and only if" of the model gate is
  * directly testable. Starts from NOTHING and adds; the parent env contributes
  * PATH/LANG/TERM alone.
  */
@@ -218,7 +218,7 @@ export class LocalProcessBackend implements RunnerBackend {
     let spawnedPid: number | undefined;
     try {
       // Hand the workspace to the jail uid so the shim can write its clone and
-      // job-scoped HOME. Requires the middleware to be privileged enough to
+      // job-scoped HOME. Requires the kernel to be privileged enough to
       // setuid at spawn; if chown fails anyway, the spawn will fail loudly too.
       try {
         await chown(dir, this.opts.localUid, this.opts.localGid ?? -1);
@@ -334,7 +334,7 @@ export class LocalProcessBackend implements RunnerBackend {
 
   /**
    * Kill dead/orphan runners and remove leftover workspaces. Orphans (dirs
-   * from a previous middleware process, identified by their pid file) are
+   * from a previous kernel process, identified by their pid file) are
    * SIGKILLed outright — nothing owns them anymore. Live tracked runners are
    * left alone. Returns the reaped handles so the worker finalizes the jobs
    * (`finalizeDevJob(..., 'stalled')`).
@@ -371,7 +371,7 @@ export class LocalProcessBackend implements RunnerBackend {
         reaped.push(tracked);
         continue;
       }
-      // Orphan from a previous middleware run. Kill the group: the leader may be
+      // Orphan from a previous kernel run. Kill the group: the leader may be
       // long dead while a CLI child of its group still runs with ANTHROPIC_*
       // credentials. Confirm the group is gone before removing the dir — the pid
       // file is the only way a later reap() can find this group again.

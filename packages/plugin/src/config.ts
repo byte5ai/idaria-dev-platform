@@ -3,17 +3,17 @@
  *
  * WHY THIS FILE EXISTS
  * --------------------
- * Core's `src/config.ts` owns the zod schema that reads `process.env` — that does
- * not change, and it stays in core when the dev platform is extracted. What used
+ * The kernel's `src/config.ts` owns the zod schema that reads `process.env` — that does
+ * not change, and it stays in the kernel when the dev platform is extracted. What used
  * to be spread across `index.ts` was the *shape*: ~20 individual `config.DEV_*`
  * values threaded one by one into `assembleDevPlatform`, plus a handful of
  * derivations (comma-separated list splitting, the runner-image fallback, the
  * GitHub client-id fallback) done inline at the call site.
  *
- * This interface is the single argument the assembly takes instead. Core builds
+ * This interface is the single argument the assembly takes instead. The kernel builds
  * one of these in `config.ts` (`config.devPlatform`) and hands it over; nothing
  * outside the boundary needs to know an env-var name again. When the subsystem
- * moves to a plugin, the plugin brings this contract with it and core deletes
+ * moves to a plugin, the plugin brings this contract with it and the kernel deletes
  * exactly one builder function.
  *
  * OPTIONALITY IS DELIBERATE and mirrors what `assembleDevPlatform` already did
@@ -26,15 +26,15 @@
 /** Guest sizing for a Fly machine, before the ceilings are applied. */
 export interface DevPlatformFlyConfig {
   /** `DEV_FLY_RUNNER_APP` — the DEDICATED runner app. Absent ⇒ the Fly backend is
-   *  not registered at all. NEVER the middleware's own app (refused at assembly). */
+   *  not registered at all. NEVER the kernel's own app (refused at assembly). */
   runnerApp?: string | undefined;
-  /** `FLY_APP_NAME` — Fly-injected, core-owned. Copied in here because its
+  /** `FLY_APP_NAME` — Fly-injected, kernel-owned. Copied in here because its
    *  PRESENCE is the on-/off-Fly detector (internal Machines API + `.internal`
    *  phone-home) and its VALUE is what the dedicated-app refusal compares against. */
   hostAppName?: string | undefined;
-  /** `DEV_FLY_PHONE_HOME_URL` — operator override for the shim phone-home URL. */
+  /** `DEV_FLY_PHONE_HOME_URL` — administrator override for the shim phone-home URL. */
   phoneHomeUrl?: string | undefined;
-  /** `PUBLIC_BASE_URL` — core-owned; the off-Fly phone-home fallback. */
+  /** `PUBLIC_BASE_URL` — kernel-owned; the off-Fly phone-home fallback. */
   publicBaseUrl?: string | undefined;
   /** `DEV_FLY_MAX_CPUS` ceiling (a per-job request above it is clamped). */
   maxCpus?: number | undefined;
@@ -48,7 +48,7 @@ export interface DevPlatformFlyConfig {
   region?: string | undefined;
 }
 
-/** LLM-proxy policy (spec §6b). */
+/** model-proxy policy (spec §6b). */
 export interface DevPlatformLlmConfig {
   /** `llm_allowed_models` setup field, already split. Empty ⇒ the proxy 500s. */
   allowedModels?: readonly string[] | undefined;
@@ -56,7 +56,7 @@ export interface DevPlatformLlmConfig {
   defaultBudgetCostUsd?: number | undefined;
   /** `llm_max_output_tokens` setup field — the `max_tokens` clamp ceiling. */
   maxOutputTokens?: number | undefined;
-  /** `llm_max_model_calls` — the kernel operator job's model-call budget per dev job. */
+  /** `llm_max_model_calls` — the kernel admin job's model-call budget per dev job. */
   maxModelCallsPerJob?: number | undefined;
 }
 
@@ -84,7 +84,7 @@ export interface DevPlatformRetentionConfig {
 
 /**
  * Everything the dev platform is configured by, in one namespace.
- * Every field names the env var it comes from; core's `config.ts` is the only
+ * Every field names the env var it comes from; the kernel's `config.ts` is the only
  * place that reads those names.
  */
 export interface DevPlatformConfig {

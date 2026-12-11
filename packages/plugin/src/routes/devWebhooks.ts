@@ -119,7 +119,7 @@ export function createDevWebhooksRouter(deps: DevWebhooksRouterDeps): Router {
   const log = deps.log ?? (() => {});
   const now = deps.now ?? Date.now;
 
-  // Epic #470 P3 — the path is now RELATIVE. Core mounted this router bare
+  // Epic #470 P3 — the path is now RELATIVE. The kernel mounted this router bare
   // (`app.use(router)`) and the route carried the absolute
   // `/api/webhooks/github`; the plugin registers it at that prefix instead
   // (`ctx.routes.register('/api/webhooks/github', router, {auth:'custom',

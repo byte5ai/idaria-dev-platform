@@ -4,8 +4,8 @@
  * Spawns `claude -p --output-format stream-json --include-partial-messages
  * --verbose … --dangerously-skip-permissions` with cwd = the clone, the prompt
  * on STDIN (never argv), and an ALLOWLIST-built environment. The env is built
- * up, not scrubbed down: the middleware's `CLI_ENV_SCRUB_KEYS` strips
- * `ANTHROPIC_BASE_URL`, which is exactly the var the W1 LLM proxy needs, so this
+ * up, not scrubbed down: the kernel's `CLI_ENV_SCRUB_KEYS` strips
+ * `ANTHROPIC_BASE_URL`, which is exactly the var the W1 model proxy needs, so this
  * shim deliberately does NOT reuse that list (spec §5 step 4).
  *
  * stdout NDJSON is translated (`CliEventTranslator`) and stderr lines become
@@ -28,14 +28,14 @@ export interface AgentRunOptions {
    * user's real `~/.claude` CLI credentials and config.
    */
   homeDir?: string;
-  /** W1 LLM proxy base URL → `ANTHROPIC_BASE_URL`. Absent in the W0 walking skeleton. */
+  /** W1 model proxy base URL → `ANTHROPIC_BASE_URL`. Absent in the W0 walking skeleton. */
   proxyBaseUrl?: string;
   /** Per-job bearer for the proxy → `ANTHROPIC_AUTH_TOKEN`. */
   proxyToken?: string;
   /**
-   * Gate for handing LLM auth to the child. `false` (the default) refuses to
+   * Gate for handing model auth to the child. `false` (the default) refuses to
    * wire `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` even when a caller
-   * supplies them — in W0 the token is a long-lived middleware secret, so it
+   * supplies them — in W0 the token is a long-lived kernel secret, so it
    * crosses into the child ONLY under the jail acknowledgment
    * (`IDARIA_LLM_ENV_ALLOWED=true`, see `ShimEnv.llmEnvAllowed`). W1's
    * per-job proxy tokens replace this.
@@ -147,7 +147,7 @@ export function runAgent(opts: AgentRunOptions): AgentRunHandle {
 
 /**
  * The CLI's per-request API timeout (`API_TIMEOUT_MS`, default 600 s) while it
- * talks to the LLM proxy. The proxy meters a billable response BEFORE it sends
+ * talks to the model proxy. The proxy meters a billable response BEFORE it sends
  * the first byte (budget enforcement, spec §5), so the CLI waits for headers as
  * long as the whole generation takes; a long response at the `max_tokens` clamp
  * can take longer than 600 s, and the CLI would abort and retry a call that was
@@ -166,7 +166,7 @@ export const CLI_API_TIMEOUT_MS = 30 * 60 * 1000;
  *   1. HOME is ALWAYS job-scoped (`homeDir`, falling back to the clone dir) —
  *      never the parent HOME, which holds the runner user's real `~/.claude`
  *      credentials and CLI config.
- *   2. LLM auth crosses into the child only when `llmEnvAllowed` is true (the
+ *   2. model auth crosses into the child only when `llmEnvAllowed` is true (the
  *      W0 jail acknowledgment; W1 per-job proxy tokens replace it).
  */
 export function buildAgentEnv(
@@ -179,7 +179,7 @@ export function buildAgentEnv(
     LANG: parent['LANG'] ?? 'C.UTF-8',
     ...(parent['TERM'] ? { TERM: parent['TERM'] } : {}),
   };
-  // LLM routing — gated. In W0 the token is the middleware's own proxy secret,
+  // model routing — gated. In W0 the token is the kernel's own proxy secret,
   // so it is wired ONLY under the jail acknowledgment; in W1 the caller hands
   // in a per-job proxy token and sets the gate itself.
   if (opts.llmEnvAllowed === true) {
@@ -189,7 +189,7 @@ export function buildAgentEnv(
     }
     if (opts.proxyToken) env['ANTHROPIC_AUTH_TOKEN'] = opts.proxyToken;
     // Same reason gitOps.ts's runGit() forwards these to git: the job's
-    // isolated network has no route to `ANTHROPIC_BASE_URL` (the middleware)
+    // isolated network has no route to `ANTHROPIC_BASE_URL` (the kernel)
     // except through the daemon's egress proxy, and the `claude` CLI is a
     // SEPARATE process from this shim -- it does not inherit the shim's own
     // process.env, only what buildAgentEnv hands it here. Without these, the

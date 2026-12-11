@@ -5,13 +5,13 @@
  *
  * **Deactivate and uninstall NEVER drop a table.** `activate()`'s `close()`
  * disposes routes, tools, nav and background loops; it touches no schema. A
- * reinstall must be lossless — an operator who removes the plugin to upgrade it,
+ * reinstall must be lossless — an administrator who removes the plugin to upgrade it,
  * or to try a fork, gets every job, repo, gate and artifact back.
  *
  * That leaves a real question unanswered rather than answered wrongly: an
- * operator who is genuinely done with the dev platform is left with nine tables
+ * administrator who is genuinely done with the dev platform is left with nine tables
  * of rows they did not ask to keep. So the destructive path exists — as a
- * SEPARATE, explicit, type-to-confirm route that an operator has to mean.
+ * SEPARATE, explicit, type-to-confirm route that an administrator has to mean.
  *
  * ## Why type-to-confirm rather than a flag
  *
@@ -48,7 +48,7 @@ import { DEV_PLATFORM_PLUGIN_ID } from '../pluginIdentity.js';
  * Every table migrations 0022–0030 create, in DEPENDENCY ORDER (children first).
  *
  * Written out rather than discovered from `information_schema` by prefix: a
- * `dev_%` LIKE query would also match a table some future plugin or an operator
+ * `dev_%` LIKE query would also match a table some future plugin or an administrator
  * happened to name that way, and this is the one route in the plugin where
  * being approximately right is unrecoverable. `test/devPlatformPurge.test.ts`
  * cross-checks this list against the migration files, so a tenth table cannot be
@@ -79,7 +79,7 @@ export const DEV_PLATFORM_LEDGER = 'plg_idaria_dev_platform_migrations';
 
 export interface DevPlatformPurgeDeps {
   pool: Pool;
-  /** The string the operator must type. Defaults to the plugin id. */
+  /** The string the administrator must type. Defaults to the plugin id. */
   confirmPhrase?: string;
   log?: (msg: string) => void;
 }
@@ -94,7 +94,7 @@ export interface PurgeOutcome {
  * Drop the plugin's schema in ONE transaction.
  *
  * Exported separately from the route so the destructive step can be tested
- * against a real database without going through express, and so an operator
+ * against a real database without going through express, and so an administrator
  * script could call it directly.
  */
 export async function purgeDevPlatformSchema(pool: Pool): Promise<PurgeOutcome> {

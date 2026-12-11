@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * check-ui-vocabulary.mjs — fail the build on any class core does not serve.
+ * check-ui-vocabulary.mjs — fail the build on any class the kernel does not serve.
  *
  *     node scripts/check-ui-vocabulary.mjs            # checks ../plugin/ui + src
  *     node scripts/check-ui-vocabulary.mjs --bundle X --source Y
  *
  * ## The failure this prevents
  *
- * A plugin ships no stylesheet. It links the one core generates from a
+ * A plugin ships no stylesheet. It links the one kernel generates from a
  * finite, pre-declared vocabulary, because Tailwind emits only classes it saw
  * at build time and a plugin installed at runtime from another repository is
  * never seen. A class outside that vocabulary therefore does not error
- * anywhere — it renders **unstyled**, on the operator's screen, and nowhere
+ * anywhere — it renders **unstyled**, on the administrator's screen, and nowhere
  * else. Silent and remote is the worst pair of properties a defect can have,
  * so this runs at build time in the repo that produced the class.
  *
@@ -24,10 +24,10 @@
  * catches an accidental `import './x.css'` the moment it lands.
  *
  * **2. Arbitrary values, scanned in the built JS.** This runs the SAME two
- * regexes core runs at package ingest
+ * regexes the kernel runs at package ingest
  * (`middleware/src/plugins/tailwindArbitraryValueScan.ts`), over the same
  * file scope (`ui/**\/*.js`, `*.mjs`). It is deliberately a copy rather than
- * an import: this repo does not depend on core's middleware, and a check that
+ * an import: this repo does not depend on the kernel, and a check that
  * is only *approximately* the ingest check would let a package build green
  * here and be rejected there — which is a worse experience than failing here.
  * Parity is asserted by `test/vocabulary.test.ts` against the documented
@@ -36,7 +36,7 @@
  * **3. Whitelist diff.** Ingest does NOT catch `bg-blue-500`. It is not an
  * arbitrary value, it is an ordinary-looking class that simply does not exist
  * in the served sheet, and only a whitelist can see that. So this is the
- * check that has no counterpart in core, and it is the one that actually
+ * check that has no counterpart in the kernel, and it is the one that actually
  * protects the rendered page.
  *
  * ## Where the whitelist diff looks, and why in two places
@@ -61,7 +61,7 @@
  * ## The limit, stated rather than papered over
  *
  * A class assembled at runtime (`` `bg-${tone}` ``) defeats every static
- * check here, exactly as it defeats core's. Nothing claims otherwise. The
+ * check here, exactly as it defeats the kernel's. Nothing claims otherwise. The
  * vocabulary is the contract; this is its cheap enforcement, and code that
  * routes around it merely ends up unstyled. The codebase's answer is to write
  * the branches out in full (`tone === 'danger' ? 'bg-danger' : 'bg-success'`)
@@ -73,7 +73,7 @@ import { fileURLToPath } from 'node:url';
 
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// ── the two ingest patterns, copied verbatim from core ──────────────────────
+// ── the two ingest patterns, copied verbatim from the kernel ──────────────────────
 // Any edit here must be mirrored in `tailwindArbitraryValueScan.ts` and vice
 // versa; `test/vocabulary.test.ts` pins the behaviour of both.
 
@@ -84,7 +84,7 @@ const ARBITRARY_VALUE =
 /** `[&>tr]:border`, `[&_p]:mt-2` — arbitrary variants. */
 const ARBITRARY_VARIANT = /(\[&[^\]\s"'`]*\](?::[a-z0-9[\]&_>-]+)?)/g;
 
-/** Core caps its ingest scan at 200 files / 8 MB. Mirrored so a bundle that
+/** The kernel caps its ingest scan at 200 files / 8 MB. Mirrored so a bundle that
  *  would be too large to scan there does not build green here. */
 const MAX_FILES = 200;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -93,7 +93,7 @@ const MAX_BYTES = 8 * 1024 * 1024;
  * Non-Tailwind classes this SPA is allowed to use. Each is either a hook the
  * bundle's own code targets or a class the served sheet defines outside the
  * utility vocabulary. Anything added here is a class that will NOT be styled
- * by core, so it must be styled by nothing at all — a pure behaviour hook.
+ * by the kernel, so it must be styled by nothing at all — a pure behaviour hook.
  */
 const NON_TAILWIND_ALLOWED = new Set([
   // Targeted by `useStickToBottom`'s scroll math, never styled.
@@ -152,7 +152,7 @@ function checkNoCss(bundleDir) {
   }));
 }
 
-// ── check 2: arbitrary values, core's patterns ─────────────────────────────
+// ── check 2: arbitrary values, the kernel's patterns ─────────────────────────────
 
 function scanArbitrary(files) {
   const offenders = [];
@@ -335,7 +335,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.error(
     '\nThe served sheet contains only the classes in vocabulary/classes.txt.\n' +
       'A class outside it renders UNSTYLED at runtime, silently. Either use a\n' +
-      'class from the vocabulary, or widen the vocabulary in core first — see\n' +
+      'class from the vocabulary, or widen the vocabulary in the kernel first — see\n' +
       'vocabulary/README.md.',
   );
   process.exit(1);

@@ -4,19 +4,19 @@
  * ## Why this file is a seam and not a copy
  *
  * `implementation.md` §5 is explicit: **`githubAppJwt` must not follow
- * dev-platform out.** It was moved INTO core precisely to close the one
- * core→devplatform reverse dependency (`plugins/builder/githubAppAuth.ts`), and
+ * dev-platform out.** It was moved INTO the kernel precisely to close the one
+ * kernel→devplatform reverse dependency (`plugins/builder/githubAppAuth.ts`), and
  * sending it to this repository would recreate that leak in the opposite
  * direction, across a repo boundary.
  *
  * The rule §5 is protecting is about the DIRECTION OF THE DEPENDENCY, and this
- * file honours it: nothing in core imports from here, and nothing here imports
- * from core.
+ * file honours it: nothing in the kernel imports from here, and nothing here imports
+ * from the kernel.
  *
  * ## The capability that does not exist yet
  *
  * The clean resolution is a host capability — `ctx.services.get('githubAppJwt')`
- * returning core's minter, declared as `requires: githubAppJwt@1`. **Core does
+ * returning the kernel's minter, declared as `requires: githubAppJwt@1`. **The kernel does
  * not publish one today** (verified against the C6+C7 contract surface: no
  * `provide('githubAppJwt', …)` anywhere in `middleware/src`).
  *
@@ -24,7 +24,7 @@
  *
  *   - `installAppJwtMinter(minter)` — `activate()` installs the host's minter
  *     when the capability resolves. That path needs no code change here when
- *     core ships it; only the manifest gains a `requires` entry.
+ *     the kernel ships it; only the manifest gains a `requires` entry.
  *   - otherwise the local RS256 signer below is used.
  *
  * The fallback is 20 lines of RFC 7519 over `node:crypto` — the algorithm is

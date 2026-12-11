@@ -7,14 +7,14 @@
 # The overlay lives in THIS repo, beside the sidecars it builds (epic #470 P4).
 # Compose resolves each service's `build.context` relative to the file that
 # declares it, so `context: sidecars/…` below resolves here even when the base
-# `docker-compose.yaml` comes from an idaria core checkout somewhere else.
+# `docker-compose.yaml` comes from an idaria kernel checkout somewhere else.
 # In production nothing is built at all — the images come from GHCR, signed
 # (see docs/SUPPLY_CHAIN.md).
 #
-# The whole point of this file is a property the middleware cannot enforce about
-# itself: THE MIDDLEWARE NEVER TOUCHES A DOCKER SOCKET. It asks a small daemon to
+# The whole point of this file is a property the kernel cannot enforce about
+# itself: THE KERNEL NEVER TOUCHES A DOCKER SOCKET. It asks a small daemon to
 # create a container; that daemon talks to a dedicated, nested docker engine
-# (`dev-dind`) that holds nothing else. If the middleware is compromised — the
+# (`dev-dind`) that holds nothing else. If the kernel is compromised — the
 # threat this design assumes — the blast radius is one dind, on internal-only
 # networks, whose containers can only reach the world through a default-deny
 # proxy that authorises them per job.
@@ -22,7 +22,7 @@
 # Four services, four networks, and the reasons they are shaped this way:
 #
 #   dev-runner-daemon  the ONLY holder of docker credentials. Sits on dev-control
-#                      (to be called by the middleware, and to call it back) and
+#                      (to be called by the kernel, and to call it back) and
 #                      dev-engine (to reach dind). NOT on `idaria`: nothing else in
 #                      the stack may reach its control API.
 #   dev-dind           the nested engine. `privileged: true` — the only service in
@@ -45,7 +45,7 @@
 # SEND the first). Nothing here belongs in git.
 
 services:
-  # --- the middleware gains a client, and nothing else ----------------------
+  # --- the kernel gains a client, and nothing else ----------------------
   middleware:
     environment:
       DEV_PLATFORM_ENABLED: 'true'
@@ -56,7 +56,7 @@ services:
       # Where the runner phones home. The daemon injects this into every job; the
       # runner reaches it across dev-control, never over the public internet.
       DEV_PLATFORM_RUNNER_BASE_URL: http://middleware:8080
-      # The image the middleware derives into every job's policy (served over
+      # The image the kernel derives into every job's policy (served over
       # GET /internal/job-policy/:jobId, which the daemon fetches at provision
       # time). Without this, jobPolicyConfig never builds and that endpoint
       # 503s forever — every DockerBackend provision fails at the first real
@@ -64,13 +64,13 @@ services:
       # one). Same source var as the daemon's own DEV_RUNNER_IMAGES below, so
       # both sides always agree on which image a job runs.
       DEV_RUNNER_DEFAULT_IMAGE: ${DEV_RUNNER_IMAGE:-ghcr.io/byte5ai/idaria-dev-platform-runner:latest}
-      # NOT READ by the plugin: since the move to an external plugin the LLM
+      # NOT READ by the plugin: since the move to an external plugin the model
       # proxy's model allowlist comes only from the `llm_allowed_models` setup
       # field (pluginConfig.ts). Kept for reference; set the field instead. It is
       # an exact match against the `model` of each Messages request body, and an
-      # empty list fails closed (the proxy answers 500 'no LLM policy').
+      # empty list fails closed (the proxy answers 500 'no model policy').
       DEV_PLATFORM_LLM_ALLOWED_MODELS: ${DEV_PLATFORM_LLM_ALLOWED_MODELS:-claude-opus-5-5,claude-opus-5[1m],claude-opus-5,claude-sonnet-5[1m],claude-sonnet-5,claude-opus-4-8[1m],claude-opus-4-8}
-      # Egress allowlist entries every job gets in ADDITION to the middleware
+      # Egress allowlist entries every job gets in ADDITION to the kernel
       # host + its own repo's forge host (deriveJobPolicy.ts). Absent by
       # default (config.ts), which is correct for a repo needing no package
       # install at all -- but for THIS repo (npm workspaces), a job with no
@@ -83,7 +83,7 @@ services:
       DEV_EGRESS_BASE_ALLOWLIST: ${DEV_EGRESS_BASE_ALLOWLIST:-registry.npmjs.org}
       # Neutralise any docker engine address a stray `middleware/.env` (loaded via
       # the base file's env_file) might inject. `environment` wins over env_file,
-      # so these empty values are the last word: the middleware CANNOT be handed a
+      # so these empty values are the last word: the kernel CANNOT be handed a
       # socket through the back door. Asserted on the MERGED config, not just here.
       DOCKER_HOST: ''
       DOCKER_TLS_VERIFY: ''
@@ -129,7 +129,7 @@ services:
       # one from its caller.
       IDARIA_INTERNAL_API_URL: http://middleware:8080
 
-      # The image allowlist is the boundary a compromised middleware cannot cross:
+      # The image allowlist is the boundary a compromised kernel cannot cross:
       # it may name a job, never an image. The daemon REFUSES TO BOOT without it.
       DEV_RUNNER_ALLOWED_IMAGES: ${DEV_RUNNER_ALLOWED_IMAGES:-ghcr.io/byte5ai/idaria-dev-platform-runner}
       DEV_RUNNER_IMAGES: ${DEV_RUNNER_IMAGE:-ghcr.io/byte5ai/idaria-dev-platform-runner:latest}
@@ -139,7 +139,7 @@ services:
       # `parseRequireDigest` silently fell back to true. Every locally-built
       # image is a floating tag (no digest, no registry to have digest-pinned
       # it from), so EVERY provision was refused with the same generic
-      # "the middleware could not supply the job policy" 502 the runner-image
+      # "the kernel could not supply the job policy" 502 the runner-image
       # gap produced — a second, distinct cause behind the identical symptom.
       # Set DEV_RUNNER_REQUIRE_DIGEST=0 in .env to relax this, locally only.
       DEV_RUNNER_REQUIRE_DIGEST: ${DEV_RUNNER_REQUIRE_DIGEST:-true}
@@ -159,11 +159,11 @@ services:
       # The daemon refuses to boot on a half-configuration.
       DEV_RUNNER_EGRESS_PROXY_URL: http://172.28.5.3:3128
       DEV_RUNNER_EGRESS_PROXY_CONTROL_URL: http://172.28.4.3:3129
-      # The runner does NOT reach the middleware directly -- it CANNOT: job
+      # The runner does NOT reach the kernel directly -- it CANNOT: job
       # containers are created by dind on their own per-job network, which has
       # no route to dev-control (where `middleware` actually lives). Only the
       # proxy is dual-homed onto both dev-egress (job-reachable) and dev-control
-      # (middleware-reachable), so phone-home traffic must go THROUGH it, not
+      # (kernel-reachable), so phone-home traffic must go THROUGH it, not
       # around it. The proxy's own egress policy (egressPolicy.mjs) already
       # special-cases exactly this: a request whose host+port equals
       # IDARIA_INTERNAL_API_URL (this same dev-egress-proxy's own env, set to
@@ -258,7 +258,7 @@ services:
       DEV_RUNNER_DAEMON_TOKEN: ${DEV_RUNNER_DAEMON_TOKEN:?set DEV_RUNNER_DAEMON_TOKEN}
       DEV_EGRESS_DATA_PORT: '3128'
       DEV_EGRESS_CONTROL_PORT: '3129'
-      # The one deliberate internal destination: the middleware's LLM proxy. Every
+      # The one deliberate internal destination: the kernel's model proxy. Every
       # other internal address is refused, including an allowlisted name that
       # resolves to one (the rebinding defence).
       IDARIA_INTERNAL_API_URL: http://middleware:8080
@@ -290,7 +290,7 @@ volumes:
   dev-dind-data:
 
 networks:
-  # The middleware ↔ daemon ↔ middleware control path. Internal: nothing here is
+  # The kernel ↔ daemon ↔ kernel control path. Internal: nothing here is
   # reachable from the host.
   dev-control:
     driver: bridge

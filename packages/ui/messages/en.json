@@ -19,7 +19,7 @@
       "createError": "The App setup could not be started. Try again.",
       "listHeading": "Registered Apps",
       "loading": "Loading",
-      "unauthorized": "you need operator access for the dev platform.",
+      "unauthorized": "you need administrator access for the dev platform.",
       "loadError": "Something went wrong while loading.",
       "retry": "Retry",
       "empty": "No GitHub Apps yet. Create one to bind repositories with scoped tokens.",
@@ -36,7 +36,7 @@
       "advisoryHeading": "Plan approval is advisory",
       "advisoryBody": "Approving a plan only lets the job start implementing. The authoritative safety check is the diff gate, which reviews the actual patch before any pull request. idaria never merges.",
       "loading": "Loading",
-      "unauthorized": "you need operator access for the dev platform.",
+      "unauthorized": "you need administrator access for the dev platform.",
       "loadError": "Something went wrong while loading.",
       "retry": "Retry",
       "empty": "No plans are waiting for approval.",
@@ -59,7 +59,7 @@
       "approving": "Approving",
       "reject": "Reject",
       "rejecting": "Rejecting",
-      "notHolder": "You are not authorized to resolve this gate. Its holder role has moved to someone else.",
+      "notHolder": "You are not authorized to resolve this gate. It now belongs to someone else.",
       "alreadyResolved": "This gate is no longer pending — it was resolved or expired. The list has been refreshed.",
       "resolveError": "The gate could not be resolved. Try again."
     },
@@ -85,7 +85,7 @@
     },
     "loading": "Loading",
     "loadError": "Something went wrong while loading.",
-    "unauthorized": "you need operator access for the dev platform.",
+    "unauthorized": "you need administrator access for the dev platform.",
     "retry": "Retry",
     "repos": {
       "count": {

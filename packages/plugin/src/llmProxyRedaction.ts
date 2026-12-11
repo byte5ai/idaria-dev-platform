@@ -1,5 +1,5 @@
 /**
- * Response redaction for the LLM proxy — a provider credential must never be
+ * Response redaction for the model proxy — a provider credential must never be
  * handed to the job container the proxy exists to keep it away from.
  *
  * Until spec 2042 §5.10 the proxy held the provider key itself and scrubbed

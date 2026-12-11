@@ -60,9 +60,9 @@ export function isHostSideApplyPhase(status: DevJobStatus): boolean {
 // Exported so a test can drive the non-admin / flag-unset branches directly.
 
 /**
- * Subscription jobs run the CLI on the operator's Claude login, so the
+ * Subscription jobs run the CLI on the administrator's Claude login, so the
  * credential IS inside the runner — admitted only where no repository code can
- * execute beside it: subscription mode on, a no-exec repo, an operator-initiated
+ * execute beside it: subscription mode on, a no-exec repo, an administrator-initiated
  * job, and never the (W4) fly backend. A capability gate, not a trust gate.
  */
 export function assertAuthModeAdmissible(
@@ -81,7 +81,7 @@ export function assertAuthModeAdmissible(
     );
   }
   if (job.source !== 'admin') {
-    throw new DevJobWorkerError('devplatform.subscription_operator_only', 'subscription auth mode is admin-only');
+    throw new DevJobWorkerError('devplatform.subscription_admin_only', 'subscription auth mode is admin-only');
   }
   if (job.backend === 'fly') {
     throw new DevJobWorkerError(

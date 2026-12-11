@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { assembleDevPlatform, mountDevPlatform } from '../src/wireDevPlatform.js';
 import { devPlatformTestConfig } from './devPlatformConfig.harness.js';
@@ -28,7 +28,7 @@ const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
 });
 
 const MARK = 'gate-pipeline-wire';
-/** The operator who holds the gate (principal = ('user', createdBy) — no role). */
+/** The administrator who holds the gate (principal = ('user', createdBy) — no role). */
 const HOLDER = MARK;
 
 describe('dev-platform wiring — a real gated job, end to end through the assembled platform', {
@@ -95,7 +95,7 @@ describe('dev-platform wiring — a real gated job, end to end through the assem
 
   before(async () => {
     pool = new Pool({ connectionString: PG_URL });
-    await runMultiOrchestratorMigrations(pool);
+    await applyCoreMigrations(pool);
     const vault = new InMemorySecretVault();
     const appStore = new DevGithubAppStore(pool, vault);
     const repoStore = new DevRepoStore(pool);
@@ -103,7 +103,7 @@ describe('dev-platform wiring — a real gated job, end to end through the assem
     gates = new DevJobGateStore(pool, () => nowMs);
 
     // A github_app-bound repo (so the expiry test can assert token revocation).
-    // approver_role_key stays NULL ⇒ the gate principal is ('user', createdBy).
+    // approver_group_key stays NULL ⇒ the gate principal is ('user', createdBy).
     const app = await appStore.saveApp(
       {
         id: 909,
@@ -222,7 +222,7 @@ describe('dev-platform wiring — a real gated job, end to end through the assem
     assert.equal(gate.baseSha, BASE_SHA, 'the gate pins the base tree');
     assert.deepEqual(gate.questions, [{ id: 'q1', text: 'which database?' }]);
     assert.equal(gate.principalKind, 'user');
-    assert.equal(gate.principalRef, MARK, 'no approver_role_key ⇒ the creator approves');
+    assert.equal(gate.principalRef, MARK, 'no approver_group_key ⇒ the creator approves');
     const parked = await wired.jobStore.getJob(job.id);
     assert.equal(parked?.status, 'waiting');
     assert.equal(parked?.phase, 'await_human');
@@ -240,7 +240,7 @@ describe('dev-platform wiring — a real gated job, end to end through the assem
     const resumed = await wired.jobStore.getJob(job.id);
     assert.equal(resumed?.status, 'queued', 'the approved job is re-queued');
     assert.equal(resumed?.phase, 'implement', 'the resume runs a fresh implement session');
-    assert.ok(resumed?.brief.includes('## Operator answers'), 'the brief gained the answers section');
+    assert.ok(resumed?.brief.includes('## Administrator answers'), 'the brief gained the answers section');
     assert.ok(resumed?.brief.includes('Q1: which database?'), 'the question text is in the brief');
     assert.ok(resumed?.brief.includes('A1: postgres'), 'the answer text is in the brief');
     assert.ok(resumed?.brief.startsWith('BASE BRIEF'), 'the original brief is preserved');

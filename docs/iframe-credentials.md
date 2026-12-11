@@ -1,9 +1,9 @@
-# Three things in core that the P2 SPA cannot fix from here
+# Three things in the kernel that the P2 SPA cannot fix from here
 
 The port is done and the bundle is green: it typechecks, builds, ships no CSS,
 uses only vocabulary classes, and 50 tests pass. None of that proves it
 **renders correctly in a browser**, and this file is the honest list of why —
-three defects that live in idaria core, on the C8 branch, each of which fails
+three defects that live in the idaria kernel, on the C8 branch, each of which fails
 silently rather than loudly.
 
 They are ordered by how much they hurt.
@@ -20,7 +20,7 @@ sandbox="allow-scripts allow-forms allow-popups"
 
 `allow-same-origin` is absent, deliberately, and the component says why:
 
-> the bundle is third-party code and this keeps it out of the operator's
+> the bundle is third-party code and this keeps it out of the administrator's
 > cookies and localStorage on our origin. A plugin needing authenticated calls
 > does them from its own backend router, which is where its authentication
 > lives anyway.
@@ -49,8 +49,8 @@ browser against a real host page can show it.
 
 | Option | Cost |
 |---|---|
-| Add `allow-same-origin` to the sandbox | One word. Gives up the isolation the comment is protecting — the bundle regains access to the operator's cookies on our origin. |
-| Keep the sandbox; have core proxy the plugin's API under the frame's own path and answer with permissive CORS for `Origin: null` | Real work, and `Access-Control-Allow-Origin: null` is its own footgun. |
+| Add `allow-same-origin` to the sandbox | One word. Gives up the isolation the comment is protecting — the bundle regains access to the administrator's cookies on our origin. |
+| Keep the sandbox; have the kernel proxy the plugin's API under the frame's own path and answer with permissive CORS for `Origin: null` | Real work, and `Access-Control-Allow-Origin: null` is its own footgun. |
 | Serve the bundle from a distinct origin and treat plugins as genuinely third-party | The clean answer. The biggest change. |
 
 This is a decision about the plugin trust model, not a bug fix, and it belongs
@@ -144,9 +144,9 @@ export const BORDER = 'border-t border-r border-b border-l';
 ```
 
 The four directional utilities **are** emitted, each setting 1px on its side, so
-the rendered box is identical. When core is fixed, `BORDER` collapses to
+the rendered box is identical. When the kernel is fixed, `BORDER` collapses to
 `'border'` and nothing else changes. `test/vocabulary.test.ts` pins the current
-broken reality, so regenerating `vocabulary/classes.txt` after the core fix
+broken reality, so regenerating `vocabulary/classes.txt` after the kernel fix
 fails that test and prompts the collapse rather than leaving the workaround to
 rot.
 
@@ -164,5 +164,5 @@ rot.
 | Tests fail when the code breaks | two mutations run, both killed |
 | **Renders correctly in a real browser** | **NOT VERIFIED** — blocked on #1 and #2 |
 
-The last row is the one that matters to an operator, and it stays open until
-core moves. Nothing in this repo can close it.
+The last row is the one that matters to an administrator, and it stays open until
+the kernel moves. Nothing in this repo can close it.

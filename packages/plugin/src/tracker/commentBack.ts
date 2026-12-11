@@ -50,7 +50,7 @@ export function buildClarifyBody(jobId: string, c: ClarifyContent): string {
   } else {
     lines.push('_No open questions — the plan is awaiting approval._');
   }
-  lines.push('', `Answer and approve in the admin UI: ${c.gateUrl}`);
+  lines.push('', `Answer and approve in idaria Admin: ${c.gateUrl}`);
   return lines.join('\n');
 }
 
@@ -80,7 +80,7 @@ export function buildFailedBody(jobId: string): string {
     '',
     `**idaria dev platform — job did not complete**`,
     '',
-    `The job (\`${jobId}\`) ended without opening a pull request. An operator has the details.`,
+    `The job (\`${jobId}\`) ended without opening a pull request. An administrator has the details.`,
   ].join('\n');
 }
 

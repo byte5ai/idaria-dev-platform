@@ -2,9 +2,9 @@
  * SEAM — was `middleware/src/services/ssrfGuard.ts`.
  *
  * `deriveJobPolicy.ts` uses exactly two of that module's four exports —
- * `isInternalHost` and `isInternalIp` — to keep an operator's egress allowlist
+ * `isInternalHost` and `isInternalIp` — to keep an administrator's egress allowlist
  * from naming a private address the runner could pivot through. Both are pure
- * string/CIDR predicates over literals; neither touches core state, config or
+ * string/CIDR predicates over literals; neither touches kernel state, config or
  * DNS. (`assertPublicHttpsUrl`, which DOES resolve DNS, is not used here and is
  * deliberately not copied.)
  *
@@ -67,7 +67,7 @@ export function isInternalIp(ip: string): boolean {
 }
 
 /** Thrown by callers that reject a blocked target. Kept for signature parity
- *  with core's module; the ported tree constructs it nowhere today. */
+ *  with the kernel's module; the ported tree constructs it nowhere today. */
 export class SsrfBlockedError extends Error {
   constructor(target: string) {
     super(`ssrf_blocked: ${target}`);

@@ -1,13 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { createChatDevJobOrchestratorTools } from '../src/chatDevJobToolWiring.js';
+import { createChatDevJobAgentTools } from '../src/chatDevJobToolWiring.js';
 import {
   DEV_JOB_LIST_TOOL_NAME,
   DEV_JOB_START_TOOL_NAME,
   DEV_JOB_STATUS_TOOL_NAME,
   type KernelToolRegistration,
-} from '../src/devJobOrchestratorTool.js';
+} from '../src/devJobAgentTool.js';
 import { isPermittedLauncher } from '../src/routes/devPlatformShared.js';
 import type {
   ChatDevJobJobStore,
@@ -16,7 +16,7 @@ import type {
 import type { DevJob, DevRepo, NewDevJob } from '../src/types.js';
 
 // ---------------------------------------------------------------------------
-// Minimal fixtures + fakes. `createChatDevJobOrchestratorTools` builds the REAL
+// Minimal fixtures + fakes. `createChatDevJobAgentTools` builds the REAL
 // `createChatDevJobService` internally, so these exercise the whole per-call
 // path — turnContext resolution + launch envelope + isPermittedLauncher.
 // ---------------------------------------------------------------------------
@@ -39,7 +39,7 @@ function makeRepo(over: Partial<DevRepo> = {}): DevRepo {
     runsTests: false,
     branchProtectionOk: true,
     branchProtectionCheckedAt: null,
-    approverRoleKey: null,
+    approverGroupKey: null,
     gateDeadlineIso: 'P7D',
     bootstrapCommand: null,
     testCommand: null,
@@ -144,10 +144,10 @@ function findReg(
 }
 
 describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)', () => {
-  it('resolves the caller from the turnContext seam and launches on a repo the operator created', async () => {
+  it('resolves the caller from the turnContext seam and launches on a repo the administrator created', async () => {
     let userId: string | undefined = 'operator-1';
     const { repoStore, jobStore } = makeStores([makeRepo({ createdBy: 'operator-1' })]);
-    const { registrations } = createChatDevJobOrchestratorTools({
+    const { registrations } = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,
@@ -164,7 +164,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
     const parsed = JSON.parse(out) as { status: string; jobId: string; repoId: string };
     assert.equal(parsed.status, 'job_started');
     assert.equal(parsed.repoId, 'repo-1');
-    // The job was created attributed to the turnContext operator, source 'chat'.
+    // The job was created attributed to the turnContext administrator, source 'chat'.
     assert.equal(jobStore.created.length, 1);
     assert.equal(jobStore.created[0]!.createdBy, 'operator-1');
     assert.equal(jobStore.created[0]!.source, 'chat');
@@ -174,7 +174,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
 
   it('refuses ALL tools when no userId is on the turn (fail closed)', async () => {
     const { repoStore, jobStore } = makeStores([makeRepo({ createdBy: 'operator-1' })]);
-    const { registrations } = createChatDevJobOrchestratorTools({
+    const { registrations } = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,
@@ -187,7 +187,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
       brief: 'do the needful for me please',
     });
     assert.ok(startOut.startsWith('Error:'), 'start refuses with an Error string');
-    assert.equal(jobStore.created.length, 0, 'no job created without an operator');
+    assert.equal(jobStore.created.length, 0, 'no job created without an administrator');
 
     const statusOut = await findReg(registrations, DEV_JOB_STATUS_TOOL_NAME).handler({
       jobId: 'job-1',
@@ -195,17 +195,17 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
     assert.ok(statusOut.startsWith('Error:'), 'status refuses (no oracle)');
 
     const listOut = await findReg(registrations, DEV_JOB_LIST_TOOL_NAME).handler({});
-    assert.deepEqual(JSON.parse(listOut), { jobs: [] }, 'list is empty without an operator');
+    assert.deepEqual(JSON.parse(listOut), { jobs: [] }, 'list is empty without an administrator');
   });
 
-  it('refuses a repo the operator did not create (role branch inert without a session role)', async () => {
+  it('refuses a repo the administrator did not create (role branch inert without a session role)', async () => {
     // Repo created by someone else, allowed_launchers set to a role the caller
     // would need — but turnContext carries no role, so the caller is
     // { sub: operator-2, role: '' } and only creator-launch is admissible.
     const { repoStore, jobStore } = makeStores([
       makeRepo({ createdBy: 'operator-1', allowedLaunchers: ['dev-leads'] }),
     ]);
-    const { registrations } = createChatDevJobOrchestratorTools({
+    const { registrations } = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,
@@ -222,9 +222,9 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
     assert.equal(jobStore.created.length, 0);
   });
 
-  it('lists only the operator-launchable jobs for the resolved caller', async () => {
+  it('lists only the administrator-launchable jobs for the resolved caller', async () => {
     const { repoStore, jobStore } = makeStores([makeRepo({ createdBy: 'operator-1' })]);
-    const tools = createChatDevJobOrchestratorTools({
+    const tools = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,

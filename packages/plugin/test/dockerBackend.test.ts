@@ -21,7 +21,7 @@ import type { DevJobProvisionInput, RunnerHandle } from '../src/types.js';
  *     egressAllowlist (the caller names a job, never a policy; review S3)
  *   - every call is bearer-authenticated, and a redirect is refused
  *   - terminate treats 404 as success but RETAINS the handle on 502 cleanup_failed
- *   - reap returns handles the middleware tracks that the daemon lost
+ *   - reap returns handles the kernel tracks that the daemon lost
  *   - the lease loop renews at the daemon and survives a 404 (leaves it for reap)
  *   - the daemon error taxonomy maps to meaningful, typed outcomes
  */
@@ -441,7 +441,7 @@ describe('DockerBackend — terminate', () => {
 });
 
 describe('DockerBackend — reap', () => {
-  it('returns handles the middleware tracks that the daemon no longer knows about', async () => {
+  it('returns handles the kernel tracks that the daemon no longer knows about', async () => {
     const daemon = new FakeDaemon();
     await daemon.start();
     after(() => daemon.stop());
@@ -587,7 +587,7 @@ describe('devplatform/DockerBackend — a retryable create must PROVE nothing wa
   after(async () => daemon.stop());
 
   it('adopts the container when a 429 lied and the create had in fact succeeded', async () => {
-    // A retry or proxy layer between middleware and daemon turned a successful
+    // A retry or proxy layer between kernel and daemon turned a successful
     // create into a 429. Requeueing here would leak a container nobody holds.
     daemon.handler = (req) => {
       if (req.method === 'POST' && req.path === '/v1/jobs') return { status: 429, body: { code: 'daemon.at_capacity' } };
@@ -685,7 +685,7 @@ describe('devplatform/DockerBackend — rehydrate prefers the daemon over the da
 
   it('adopts a job the daemon no longer lists, so reap() can settle it', async () => {
     // This is the whole point of rehydration: a container that died while the
-    // middleware was down must become visible again, or its row hangs in `running`.
+    // kernel was down must become visible again, or its row hangs in `running`.
     daemon.handler = () => ({ status: 200, body: { jobs: [] } });
     const backend = makeBackend(daemon.url);
     const r = await backend.rehydrate([{ id: JOB, runnerHandle: persisted('gone') }]);

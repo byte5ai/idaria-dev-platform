@@ -41,11 +41,11 @@ function repoInput(o: Partial<JobPolicyRepoInput> = {}): JobPolicyRepoInput {
 // ---------------------------------------------------------------------------
 
 describe('deriveJobPolicy — pure derivation', () => {
-  it('api_key job: LLM-proxy base url, no subscription flags, no Anthropic hosts', () => {
+  it('api_key job: model-proxy base url, no subscription flags, no Anthropic hosts', () => {
     const p = deriveJobPolicy(repoInput(), { authMode: 'api_key' }, CONFIG);
     assert.equal(p.image, CONFIG.image);
     assert.deepEqual(p.env, { ANTHROPIC_BASE_URL: CONFIG.llmProxyBaseUrl, IDARIA_PIPELINE_MODE: 'collapsed' });
-    // middleware host + github forge hosts + base allowlist; no repo entries.
+    // kernel host + github forge hosts + base allowlist; no repo entries.
     assert.deepEqual(p.egressAllowlist, [
       'middleware',
       'github.com',
@@ -63,13 +63,13 @@ describe('deriveJobPolicy — pure derivation', () => {
       DISABLE_TELEMETRY: '1',
       IDARIA_PIPELINE_MODE: 'collapsed',
     });
-    assert.ok(!('ANTHROPIC_BASE_URL' in p.env), 'subscription jobs get no LLM-proxy base url');
+    assert.ok(!('ANTHROPIC_BASE_URL' in p.env), 'subscription jobs get no model-proxy base url');
     for (const h of ['api.anthropic.com', 'claude.ai', 'platform.claude.com']) {
       assert.ok(p.egressAllowlist.includes(h), `allowlist includes ${h}`);
     }
   });
 
-  it('folds in dev_repos.egress_allowlist and dedupes (middleware host listed once)', () => {
+  it('folds in dev_repos.egress_allowlist and dedupes (kernel host listed once)', () => {
     const p = deriveJobPolicy(
       repoInput({ egressAllowlist: ['artifactory.internal', 'middleware', 'registry.npmjs.org'] }),
       { authMode: 'api_key' },
@@ -148,7 +148,7 @@ describe('deriveJobPolicy — pure derivation', () => {
     assert.ok(!p.egressAllowlist.some((h) => h.endsWith('.')), 'no entry keeps a trailing dot');
   });
 
-  it('egress: drops malformed / IP-literal entries, keeps operator-chosen names', () => {
+  it('egress: drops malformed / IP-literal entries, keeps administrator-chosen names', () => {
     const p = deriveJobPolicy(
       repoInput({
         egressAllowlist: [
@@ -170,7 +170,7 @@ describe('deriveJobPolicy — pure derivation', () => {
           '[::1]',
           '[::ffff:7f00:1]',
           '[::ffff:127.0.0.1]',
-          'artifactory.internal', // operator-chosen internal NAME is kept
+          'artifactory.internal', // administrator-chosen internal NAME is kept
           'good.example.com',
         ],
       }),
@@ -349,7 +349,7 @@ describe('devRunnerApi — internal job-policy endpoint', () => {
     ).json()) as { egressAllowlist: string[] };
     assert.ok(!before.egressAllowlist.includes('new-host.internal'));
 
-    // Operator adds a host to the dev_repos row — no router rebuild, no restart.
+    // Administrator adds a host to the dev_repos row — no router rebuild, no restart.
     app.repo.value = { ...app.repo.value, egressAllowlist: ['new-host.internal'] };
     const after = (await (
       await fetch(`${app.baseUrl}/internal/job-policy/job-1`, { headers: daemonAuth() })

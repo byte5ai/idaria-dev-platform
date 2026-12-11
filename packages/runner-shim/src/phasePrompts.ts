@@ -3,23 +3,23 @@
  *
  * The shipped `PhaseEngine.PhaseDirective` (`middleware/src/devplatform/pipeline/
  * phaseEngine.ts`) is `{ directive: 'next', phase }` — it carries NO phase spec.
- * So the runner, which must not import middleware code, assembles each fresh
+ * So the runner, which must not import kernel code, assembles each fresh
  * phase session itself from (a) the brief + repo ref in the job spec and (b) the
  * artifacts it accumulates across the provision. This module is that assembler.
  *
  * It is the ONLY copy of the phase prompts and their artifact contracts. The
- * middleware-side `pipeline/phasePrompts.ts` it once mirrored had no caller in
+ * kernel-side `pipeline/phasePrompts.ts` it once mirrored had no caller in
  * the plugin and was deleted (#20); this file is what reaches the model. Each
  * artifact phase WRITES its JSON to the file named by `IDARIA_PHASE_ARTIFACT`
  * and the shim reads it back deterministically (parsing a model's final stdout
- * message is brittle). If the middleware ever carries a built phase spec on the
+ * message is brittle). If the kernel ever carries a built phase spec on the
  * directive, move the prompts there and read the system prompt from the wire.
  *
  * NO XML tags — the codebase forbids them; prompts are markdown/plain text.
  * Node builtins only.
  */
 
-import type { AgentSessionPhase, OperatorAnswer, ReviewFinding } from './protocol.js';
+import type { AgentSessionPhase, AdminAnswer, ReviewFinding } from './protocol.js';
 
 /** The env var naming the file a phase writes its one JSON artifact to. */
 export const PHASE_ARTIFACT_ENV = 'IDARIA_PHASE_ARTIFACT';
@@ -84,7 +84,7 @@ const IMPLEMENT_PROMPT = [
   '',
   UNTRUSTED_BRIEF_NOTE,
   '',
-  'Given the brief, the APPROVED "plan" artifact, the operator answers collected at',
+  'Given the brief, the APPROVED "plan" artifact, the administrator answers collected at',
   'the gate, and — on a retry only — the previous review findings and attempt',
   'number: implement the approved plan and nothing beyond it. Add or update tests',
   'per the plan test strategy.',
@@ -138,7 +138,7 @@ export interface PhasePromptInputs {
   repo?: { cloneUrl: string; defaultBranch: string; baseSha: string };
   analysis?: string;
   plan?: string;
-  answers?: OperatorAnswer[];
+  answers?: AdminAnswer[];
   attempt?: number;
   priorFindings?: ReviewFinding[];
   diff?: string;

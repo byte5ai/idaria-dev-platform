@@ -277,7 +277,7 @@ describe('runPhasedShim — bootstrap runs as a command, not a CLI session', () 
     // ~240s budget attempting doomed direct connections instead. Bootstrap
     // MUST see the proxy vars (same reason agentRunner.ts's buildAgentEnv
     // and gitOps.ts's runGit both forward them) while staying "hermetic"
-    // about anything LLM-session-specific.
+    // about anything model-session-specific.
     const originalEnv = { ...process.env };
     process.env['HTTPS_PROXY'] = 'http://job-id:token@egress-proxy:3128/';
     process.env['HTTP_PROXY'] = 'http://job-id:token@egress-proxy:3128/';
@@ -301,7 +301,7 @@ describe('runPhasedShim — bootstrap runs as a command, not a CLI session', () 
       assert.match(content, /NO_PROXY=localhost,127\.0\.0\.1/);
       assert.match(content, /npm_config_https_proxy=http:\/\/job-id:token@egress-proxy:3128/);
       assert.match(content, /npm_config_noproxy=localhost,127\.0\.0\.1/);
-      assert.doesNotMatch(content, /ANTHROPIC_API_KEY/, 'bootstrap stays hermetic about LLM-session secrets');
+      assert.doesNotMatch(content, /ANTHROPIC_API_KEY/, 'bootstrap stays hermetic about model-session secrets');
     } finally {
       process.env = originalEnv;
     }
@@ -410,7 +410,7 @@ describe('runPhasedShim — bootstrap runs as a command, not a CLI session', () 
   });
 });
 
-describe('runPhasedShim — W1 LLM auth passthrough (the docker backend\'s real path)', () => {
+describe('runPhasedShim — W1 model auth passthrough (the docker backend\'s real path)', () => {
   afterEach(() => {
     delete process.env['ANTHROPIC_BASE_URL'];
   });
@@ -419,7 +419,7 @@ describe('runPhasedShim — W1 LLM auth passthrough (the docker backend\'s real 
     // deriveJobPolicy.ts sets plain ANTHROPIC_BASE_URL (no IDARIA_ prefix) on
     // the container; there is no IDARIA_ANTHROPIC_AUTH_TOKEN at all for a real
     // docker job — the per-job jobToken already on ShimEnv is the bearer the
-    // LLM proxy resolves the calling job from (llmProxy.ts). llmEnvAllowed
+    // model proxy resolves the calling job from (llmProxy.ts). llmEnvAllowed
     // stays false in the fixture: the short-lived per-job token stands in for
     // the W0 jail acknowledgment rather than requiring it.
     process.env['ANTHROPIC_BASE_URL'] = 'http://middleware:8080/api/v1/dev-runner/llm';
@@ -438,7 +438,7 @@ describe('runPhasedShim — W1 LLM auth passthrough (the docker backend\'s real 
         anthropicAuthToken: string | null;
         anthropicBaseUrl: string | null;
       };
-      assert.equal(ran.anthropicAuthToken, 'djr_w1-gated-token', `${h}: the per-job bearer, not a middleware secret`);
+      assert.equal(ran.anthropicAuthToken, 'djr_w1-gated-token', `${h}: the per-job bearer, not a kernel secret`);
       assert.equal(ran.anthropicBaseUrl, 'http://middleware:8080/api/v1/dev-runner/llm', `${h}`);
     }
   });

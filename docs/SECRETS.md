@@ -29,18 +29,18 @@ repositories.
 
 ## Why re-entry, and not a migration (epic #470, decision D4)
 
-When the dev platform lived inside idaria core, these values sat in core's
-vault under core's namespace. As a plugin it owns its own namespace, so the same
+When the dev platform lived inside the idaria kernel, these values sat in the kernel's
+vault under the kernel's namespace. As a plugin it owns its own namespace, so the same
 value has a different address.
 
-Bridging that gap automatically would mean a **one-time migration hook in core**:
+Bridging that gap automatically would mean a **one-time migration hook in the kernel**:
 code whose entire purpose is to hand a departing subsystem its old secrets once.
 That hook has three problems, and the third is the one that decided it:
 
-1. It would read the operator's secrets on a code path nobody exercises again.
+1. It would read the administrator's secrets on a code path nobody exercises again.
 2. It becomes dead code the day after it runs, in a repository where nothing
    will ever prompt anyone to remove it.
-3. **It moves credentials silently.** An operator would have no moment at which
+3. **It moves credentials silently.** An administrator would have no moment at which
    they saw which secrets went where — and the correct time to notice that a
    GitHub App private key has moved into a plugin's namespace is *while it is
    happening*, not during an incident.
@@ -96,8 +96,8 @@ to the sidecars, in `docker-compose.dev-platform.yaml`:
 - `DEV_RUNNER_DAEMON_TOKEN` — a comma-separated list so it can be rotated with
   zero downtime. Both ends **accept** every token in the list and **send** the
   first, so a rotation is: prepend the new token, restart, then drop the old one.
-- **No LLM provider key.** The dev platform is a system module and holds none:
-  the LLM proxy forwards through the kernel's model gateway
+- **No model provider key.** The dev platform is a system function and holds none:
+  the model proxy forwards through the kernel's model gateway
   (`modelPassthrough@1`), which adds the instance's Anthropic credentials. A
   key left at `core:dev-platform` / `llm/anthropic/api_key` by an older version
   is no longer read; delete it through your host's secret management.

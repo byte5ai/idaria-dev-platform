@@ -7,7 +7,7 @@ import { patchRepo, type DevRepoView } from '@/lib/api';
 
 /**
  * Epic #470 W4 — webhook trigger kill switch (spec §3). Two independent reasons
- * a repo will not trigger, surfaced together so the operator understands why:
+ * a repo will not trigger, surfaced together so the administrator understands why:
  *   1. `webhookEnabled` false — the per-repo kill switch is off.
  *   2. `webhookSenders` empty — no sender is allow-listed, so even an enabled
  *      webhook refuses every labeled-issue delivery (finding S7).

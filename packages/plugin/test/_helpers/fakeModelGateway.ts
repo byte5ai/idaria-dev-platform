@@ -1,13 +1,13 @@
 /**
- * The kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, spec
- * 2042 §5.10), faked for the LLM-proxy suites. Only this fake holds a provider
+ * The kernel's model gateway (`adminJobs@1` + `modelPassthrough@1`, spec
+ * 2042 §5.10), faked for the model-proxy suites. Only this fake holds a provider
  * key — exactly as only the kernel does in production.
  */
 
 import type {
   ModelPassthroughService,
-  OperatorJob,
-  OperatorJobsService,
+  AdminJob,
+  AdminJobsService,
 } from '../../src/host/modelGateway.js';
 
 /** The instance's key. Only the FAKE KERNEL holds it — the proxy never sees it. */
@@ -20,13 +20,13 @@ export interface FetchCall {
   headers: Record<string, string | undefined>;
   upstreamHeaders: Record<string, string>;
   body: string;
-  job: OperatorJob;
+  job: AdminJob;
   signal: AbortSignal | undefined;
 }
 
 export interface OpenedJob {
-  input: Parameters<OperatorJobsService['open']>[0];
-  job: OperatorJob;
+  input: Parameters<AdminJobsService['open']>[0];
+  job: AdminJob;
   controller: AbortController;
   ended: Array<{ failed?: boolean; message?: string } | undefined>;
 }
@@ -38,11 +38,11 @@ export interface OpenedJob {
 export function fakeModelGateway(upstream: (call: FetchCall, attempt: number) => Response | Promise<Response>) {
   const calls: FetchCall[] = [];
   const opened: OpenedJob[] = [];
-  const operatorJobs: OperatorJobsService = {
+  const adminJobs: AdminJobsService = {
     open: async (input) => {
       const controller = new AbortController();
       const ended: OpenedJob['ended'] = [];
-      const job: OperatorJob = {
+      const job: AdminJob = {
         id: `op-${String(opened.length + 1)}`,
         signal: controller.signal,
         end: async (outcome) => {
@@ -73,7 +73,7 @@ export function fakeModelGateway(upstream: (call: FetchCall, attempt: number) =>
       return upstream(call, attempt);
     },
   };
-  return { calls, opened, operatorJobs, modelPassthrough };
+  return { calls, opened, adminJobs, modelPassthrough };
 }
 
 /** A named error shaped like the kernel's refusals (matched by `name`/`code`). */

@@ -32,7 +32,7 @@ nothing about what `:latest` points at tomorrow.
 ## The certificate identity (epic #470, decision D5)
 
 **A keyless certificate identity is `repo + workflow + ref`.** The runner image
-used to be published by idaria core and is published by this repository now, so
+used to be published by the idaria kernel and is published by this repository now, so
 the identity on a newly signed image is a different string than the one deployed
 daemons pinned before 0.3.2:
 
@@ -47,8 +47,8 @@ made every daemon with a pinned identity refuse to launch **any** job — at boo
 with no configuration change to point at. That is why the transition support
 landed *before* the first publish, not after it.
 
-**0.3.2 was that first publish, and 0.3.4 closed the window.** The core
-alternative and the automatic widening of a core pin are gone.
+**0.3.2 was that first publish, and 0.3.4 closed the window.** The kernel
+alternative and the automatic widening of a kernel pin are gone.
 
 ### The default regexp
 
@@ -61,7 +61,7 @@ both ends: the release workflow re-verifies its own freshly signed image with th
 identical string, and
 `sidecars/dev-runner-daemon/test/certificateIdentity.test.mjs` fails if the two
 drift. A signature the consumer would reject is not a signature, and CI is the
-only place to find that out before an operator's daemon refuses to boot.
+only place to find that out before an administrator's daemon refuses to boot.
 
 Three properties are deliberate:
 
@@ -85,7 +85,7 @@ Three properties are deliberate:
 | Configuration | cosign flag | Why |
 |---|---|---|
 | `DEV_IMAGE_COSIGN_IDENTITY_REGEXP` set | `--certificate-identity-regexp <yours>` | You said exactly what you accept. Validated at boot — an unanchored or uncompilable pattern is a refusal naming the variable, not a confusing cosign error at the first verify. |
-| `DEV_IMAGE_COSIGN_IDENTITY` set | `--certificate-identity <yours>` | Passed through exactly, whoever the signer is. **Nothing is widened any more.** A pin still naming core's `publish-images.yml` will fail against a newly published image — see the migration note below. |
+| `DEV_IMAGE_COSIGN_IDENTITY` set | `--certificate-identity <yours>` | Passed through exactly, whoever the signer is. **Nothing is widened any more.** A pin still naming the kernel's `publish-images.yml` will fail against a newly published image — see the migration note below. |
 | Neither set | *verification skips, with a warning* | Unchanged behaviour. Making `DEFAULT_IDENTITY_REGEXP` the default here would turn a documented skip into a hard boot refusal for everyone running a locally built runner image. The default for the shipped topology lives in `docker-compose.dev-platform.yaml`, where the rest of this deployment's infrastructure config already is. |
 
 `DEV_IMAGE_VERIFY=off` disables verification entirely and is the only escape
@@ -93,7 +93,7 @@ hatch. `DEV_IMAGE_COSIGN_ISSUER` must be set in every enforcing configuration �
 a regexp alone is not a pin, because it would accept a certificate from any OIDC
 provider willing to mint that subject.
 
-### ⚠️ If your daemon still pins core's identity
+### ⚠️ If your daemon still pins the kernel's identity
 
 Between 0.3.2 and 0.3.3 a pin on either signer was widened for you and the daemon
 said so, loudly, once per boot. From 0.3.4 it is not. A daemon configured with
@@ -162,7 +162,7 @@ the most sensitive thing here. On every production backend (`docker`, `fly`) it
 reaches the job **baked into the dev-runner image**, which is the signed,
 attested, digest-pinned path this document describes. Shipping a second copy
 inside the plugin ZIP would create a parallel provenance path for exactly that
-code, verified by nothing: the hub checks no signature, and the plugin ZIP
+code, verified by nothing: the idaria Hub checks no signature, and the plugin ZIP
 carries no attestation.
 
 The only consumer of a filesystem shim is `LocalProcessBackend`, which the
