@@ -10,7 +10,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { DevJobStore } from '../src/devJobStore.js';
 import { DevRepoStore } from '../src/devRepoStore.js';
@@ -150,7 +150,7 @@ describe('devplatform/webhook concurrency (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
   });
 

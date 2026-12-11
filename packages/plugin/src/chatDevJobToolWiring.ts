@@ -36,10 +36,10 @@ import type {
 } from './chatDevJobService.js';
 import { createChatDevJobService } from './chatDevJobService.js';
 import {
-  createDevJobOrchestratorTools,
+  createDevJobAgentTools,
   type ChatDevJobService,
-  type DevJobOrchestratorToolRegistrations,
-} from './devJobOrchestratorTool.js';
+  type DevJobAgentToolRegistrations,
+} from './devJobAgentTool.js';
 import type { DevJobAuthMode, DevRepo, RunnerBackendKind } from './types.js';
 
 export interface ChatDevJobToolWiringDeps {
@@ -144,8 +144,8 @@ function createTurnScopedChatDevJobService(
  * The caller registers each via
  * `nativeToolRegistry.register(r.name, { handler, spec, promptDoc })`.
  */
-export function createChatDevJobOrchestratorTools(
+export function createChatDevJobAgentTools(
   deps: ChatDevJobToolWiringDeps,
-): DevJobOrchestratorToolRegistrations {
-  return createDevJobOrchestratorTools(createTurnScopedChatDevJobService(deps));
+): DevJobAgentToolRegistrations {
+  return createDevJobAgentTools(createTurnScopedChatDevJobService(deps));
 }

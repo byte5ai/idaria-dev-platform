@@ -206,7 +206,7 @@ export function createDevPlatformRouter(deps: DevPlatformRouterDeps): Router {
       const caller = requireCaller(req);
       const job = await loadAuthorizedJob(deps, req, caller);
       // Both a queued and a live job route through the single choke point.
-      await deps.finalizeDevJob(job.id, 'cancelled', { reason: 'cancelled by operator' });
+      await deps.finalizeDevJob(job.id, 'cancelled', { reason: 'cancelled by admin' });
       res.status(202).json({ ok: true, status: 'cancelled' });
     }),
   );

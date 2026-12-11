@@ -116,7 +116,7 @@ export interface GateQuestion {
 }
 
 /** An administrator answer collected at the gate. */
-export interface OperatorAnswer {
+export interface AdminAnswer {
   questionId: string;
   text: string;
 }
@@ -135,7 +135,7 @@ export interface PhaseContext {
   /** Provision B: the approved plan artifact content. */
   plan?: string;
   /** Provision B: administrator answers collected at the gate. */
-  answers?: OperatorAnswer[];
+  answers?: AdminAnswer[];
   /** review→implement retry: prior review findings, replayed to implement. */
   priorFindings?: ReviewFinding[];
   /** 0 on the first implement; incremented per review→implement retry round. */

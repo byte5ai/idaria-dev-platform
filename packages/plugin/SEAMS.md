@@ -18,10 +18,10 @@ working is the failure mode this whole extraction has to avoid.
 | S4 | `conductor/runExecutor.ts` → `parseIsoDurationMs` | reimplemented locally | none |
 | S5 | `issues/githubOAuthProvider` + `deviceFlowStore` | store reimplemented, provider left an interface | **device-flow onboarding is dormant** |
 | S6 | `@idaria/usage-telemetry` | pricing copied; ledger degraded to a counted no-op | **no cost-dashboard rows**; budgets unaffected |
-| S7 | `ConductorRoleStore` (via `index.ts`) | optional `conductorRoles@1`, else fail-closed | **role-principal gates unapprovable** |
+| S7 | `ConductorGroupStore` (via `index.ts`) | optional `conductorGroups@1`, else fail-closed | **group-principal gates unapprovable** |
 | S8 | `turnContext` (via `index.ts`) | `ctx.services.get('turnContext')` | chat tools unregistered without it |
 | S9 | `@idaria/orchestrator` → `TaskStore` | **not ported** — see "Deliberate non-moves" | none (zero consumers) |
-| S10 | Vault provider key + direct `fetch` to the provider | the kernel's model gateway: `operatorJobs@1` + `modelPassthrough@1` | **no model access on a kernel without it** (503, no fallback) |
+| S10 | Vault provider key + direct `fetch` to the provider | the kernel's model gateway: `adminJobs@1` + `modelPassthrough@1` | **no model access on a kernel without it** (503, no fallback) |
 
 ---
 
@@ -131,24 +131,24 @@ Both call sites already took the recorder as an injected seam with a default, so
 then the drops are **counted** and surfaced in the deactivate log, so the gap is
 visible in operations rather than only in this file.
 
-## S7 — role-principal gate holders · **FAIL-CLOSED**
+## S7 — group-principal gate holders · **FAIL-CLOSED**
 
-W2 gates whose approver is a **role** resolve their live holder set against the
-Conductor role store. `index.ts` built a `ConductorRoleStore(graphPool)` and
+W2 gates whose approver is a **group** resolve their live holder set against the
+Conductor role store. `index.ts` built a `ConductorGroupStore(graphPool)` and
 passed `resolve` in. The kernel publishes `conductorAwaitResolver`,
 `conductorChannelBindings` and `conductorEventRouter` — but **no role store**.
 
-`activate()` looks for `conductorRoles@1` and, absent it, leaves the assembly's own
+`activate()` looks for `conductorGroups@1` and, absent it, leaves the assembly's own
 default: an empty holder set.
 
-**Cost, stated plainly:** a repository configured with `approver_role_key` opens
+**Cost, stated plainly:** a repository configured with `approver_group_key` opens
 gates **nobody can approve**, and the job waits until its deadline expires. That
 is the safe direction — a gate approvable by anyone would be the unsafe one — but
 it is a real regression, so `activate()` logs it by name at startup rather than
 letting an administrator discover it when a job sits in `waiting`.
 
 **Workaround:** configure a **user** approver instead of a role. **To close it:**
-publish `conductorRoles@1` from the kernel; this package needs no change beyond the
+publish `conductorGroups@1` from the kernel; this package needs no change beyond the
 manifest line it already declares.
 
 Reading the role table directly through the granted pool was considered and
@@ -183,8 +183,8 @@ Until 0.3.x the model proxy read the provider key from its own vault namespace
 (`core:dev-platform` / `llm/<provider>/api_key`) and called the provider with
 `fetch`. Now:
 
-- **`operatorJobs@1`** opens one kernel OPERATOR JOB per dev job
-  (`llmOperatorJobs.ts`): lazily, on the dev job's first proxied call; cached by
+- **`adminJobs@1`** opens one kernel ADMIN JOB per dev job
+  (`llmAdminJobs.ts`): lazily, on the dev job's first proxied call; cached by
   dev-job id and reused; `budgetCalls` from `llm_max_model_calls` (default
   2000), `deadlineMs` = the dev job's remaining wall clock plus a minute,
   `effects: ['pull_request']`, `startedBy` = the dev job's requester. It is
@@ -284,7 +284,7 @@ ported — only the cross-artifact parity test waits for its counterpart.
 
 Ordered by what they cost while missing.
 
-1. **`conductorRoles@1`** — closes S7. Role-principal gates are unapprovable
+1. **`conductorGroups@1`** — closes S7. Group-principal gates are unapprovable
    without it. The largest functional gap.
 2. **`githubAppJwt@1`** — closes S2 and honours `implementation.md` §5 fully.
 3. **`usageTelemetry@1`** — closes S6's ledger half. Cosmetic for enforcement,

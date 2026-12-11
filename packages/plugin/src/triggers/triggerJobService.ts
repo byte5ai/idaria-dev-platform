@@ -61,7 +61,7 @@ export interface TriggerGateOpenInput {
   jobId: string;
   gateKind?: 'review';
   questions: Array<{ id: string; text: string }>;
-  principalKind: 'user' | 'role';
+  principalKind: 'user' | 'group';
   principalRef: string;
   baseSha?: string | null;
   deadlineIso?: string | null;
@@ -181,8 +181,8 @@ export async function createTriggerJob(
   // INSERT above; we only open the 'review' gate over it. Opening the gate LAST
   // is safe: the job is unclaimable the entire time, so there is no window in
   // which the agent could run before the gate exists.
-  const principal = repo.approverRoleKey
-    ? ({ kind: 'role', ref: repo.approverRoleKey } as const)
+  const principal = repo.approverGroupKey
+    ? ({ kind: 'group', ref: repo.approverGroupKey } as const)
     : ({ kind: 'user', ref: repo.createdBy } as const);
   await deps.gateStore.open({
     jobId: job.id,

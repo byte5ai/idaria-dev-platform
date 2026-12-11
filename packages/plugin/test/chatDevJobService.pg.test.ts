@@ -6,7 +6,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { createChatDevJobService } from '../src/chatDevJobService.js';
@@ -67,7 +67,7 @@ describe('devplatform/createChatDevJobService (pg)', { skip: !pgAvailable }, () 
 
   before(async () => {
     // Idempotent: applies pending migrations, a no-op on an already-migrated DB.
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
   });
 

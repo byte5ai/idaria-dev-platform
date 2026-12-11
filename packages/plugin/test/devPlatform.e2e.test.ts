@@ -8,7 +8,7 @@ import { after, before, describe, it } from 'node:test';
 import express, { type RequestHandler } from 'express';
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { devPlatformActivationRefusals as devPlatformBootRefusals } from '../src/pluginConfig.js';
@@ -332,7 +332,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
     repo = await repoStore.createRepo({
       owner: 'e2e-owner',
@@ -384,7 +384,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
       forgeFactory: () => stubForge,
       // The kernel's model gateway, faked, so a POST reaches "upstream"
       // without real network — the same seam activate() fills.
-      modelGateway: { operatorJobs: gateway.operatorJobs, modelPassthrough: gateway.modelPassthrough },
+      modelGateway: { adminJobs: gateway.adminJobs, modelPassthrough: gateway.modelPassthrough },
     });
     mountDevPlatform(app, requireAuth, wired);
   });
@@ -602,7 +602,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
     // fake upstream returns 200.
     assert.equal(reached.status, 200, 'a valid job token reaches the proxy and the upstream');
     await reached.text();
-    assert.equal(gateway.opened.length, 1, "the dev job's model call ran inside one kernel operator job");
+    assert.equal(gateway.opened.length, 1, "the dev job's model call ran inside one kernel admin job");
     assert.equal(gateway.opened[0]!.input.startedBy, MARK, "the dev job's requester started it");
     assert.ok(
       !JSON.stringify(gateway.calls.map((c) => c.headers)).includes(E2E_PROVIDER_KEY),
@@ -639,7 +639,7 @@ describe('devplatform — docker rehydration after a kernel restart (pg)', { ski
 
   before(async () => {
     pool = new Pool({ connectionString: PG_URL });
-    await runMultiOrchestratorMigrations(pool);
+    await applyCoreMigrations(pool);
     jobStore = new DevJobStore(pool);
     const repoStore = new DevRepoStore(pool);
     const repo = await repoStore.createRepo({

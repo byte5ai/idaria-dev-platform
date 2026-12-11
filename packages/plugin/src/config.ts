@@ -56,7 +56,7 @@ export interface DevPlatformLlmConfig {
   defaultBudgetCostUsd?: number | undefined;
   /** `llm_max_output_tokens` setup field — the `max_tokens` clamp ceiling. */
   maxOutputTokens?: number | undefined;
-  /** `llm_max_model_calls` — the kernel operator job's model-call budget per dev job. */
+  /** `llm_max_model_calls` — the kernel admin job's model-call budget per dev job. */
   maxModelCallsPerJob?: number | undefined;
 }
 

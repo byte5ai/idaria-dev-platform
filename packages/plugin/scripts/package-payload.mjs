@@ -58,7 +58,7 @@ export const MAX_ZIP_BYTES = 2 * 1024 * 1024;
  * floor is the second half: a source tree that itself lost migrations would
  * satisfy an equality check while shipping a plugin several tables short.
  */
-export const MIN_MIGRATION_COUNT = 9;
+export const MIN_MIGRATION_COUNT = 10;
 
 /**
  * Files that must exist in the staged archive, at these exact paths.

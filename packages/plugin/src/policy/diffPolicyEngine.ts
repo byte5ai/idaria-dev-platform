@@ -103,7 +103,7 @@ export interface DiffPolicyInput {
    * any other deny) past the gate by approving it. Absent/false ⇒ the normal
    * unattended verdict (any gate ⇒ gate).
    */
-  operatorApprovedGate?: boolean;
+  adminApprovedGate?: boolean;
 }
 
 export const DEFAULT_MAX_FILES = 50;
@@ -291,17 +291,17 @@ export function evaluateDiffPolicy(input: DiffPolicyInput): PolicyVerdict {
 
   // Verdict precedence (spec §6), with the W3 administrator-override folded in:
   //   1. ANY deny finding ⇒ deny. This is checked FIRST and is NEVER affected by
-  //      `operatorApprovedGate` — a human cannot override a deny.
+  //      `adminApprovedGate` — a human cannot override a deny.
   //   2. else ANY gate finding ⇒ gate, UNLESS the administrator approved the gate, in
   //      which case the gate findings are demoted (still in `findings`, but they
   //      do not escalate the decision).
   //   3. else allow.
   const hasDeny = findings.some((f) => f.severity === 'deny');
   const hasGate = findings.some((f) => f.severity === 'gate');
-  const operatorApproved = input.operatorApprovedGate === true;
+  const adminApproved = input.adminApprovedGate === true;
   const decision: PolicyDecision = hasDeny
     ? 'deny'
-    : hasGate && !operatorApproved
+    : hasGate && !adminApproved
       ? 'gate'
       : 'allow';
 

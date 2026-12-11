@@ -6,7 +6,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { DevJobEventBus } from '../src/devJobEventBus.js';
@@ -74,8 +74,8 @@ describe('devplatform/DevJobStore (pg)', { skip: !pgAvailable }, () => {
 
   before(async () => {
     // Idempotent: applies pending migrations, a no-op on an already-migrated DB.
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir); // re-apply is a no-op
+    await applyCoreMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir); // re-apply is a no-op
     await cleanup();
     repo = await newRepo();
   });

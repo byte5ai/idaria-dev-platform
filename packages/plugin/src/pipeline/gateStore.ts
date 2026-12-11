@@ -16,7 +16,7 @@ import { parseIsoDurationMs } from '../host/isoDuration.js';
  *   - the resolver identity recorded in the audit trail.
  *
  * Holder authorization is NOT here — it lives at the route, resolved LIVE against
- * roleStore at resolve time (a moved baton must re-target). This store only knows
+ * groupStore at resolve time (a moved baton must re-target). This store only knows
  * the principal the gate was opened for.
  */
 
@@ -30,7 +30,7 @@ export interface GateAnswer {
   text: string;
 }
 
-export type GatePrincipalKind = 'user' | 'role';
+export type GatePrincipalKind = 'user' | 'group';
 export type GateStatus = 'waiting' | 'resolved' | 'rejected' | 'expired' | 'cancelled';
 /**
  * What kind of gate this is — it decides how an APPROVAL resumes the job (W3):

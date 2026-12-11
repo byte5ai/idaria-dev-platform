@@ -6,7 +6,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { DevJobStore } from '../src/devJobStore.js';
@@ -62,7 +62,7 @@ describe('devplatform/retention (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
     repo = await repoStore.createRepo({
       owner: MARK,

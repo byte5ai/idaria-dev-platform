@@ -65,7 +65,7 @@ jobs:
           repository: byte5ai/idaria
           ref: ${{ env.IDARIA_CORE_REF }}
           path: odoo-bot
-          sparse-checkout: middleware/migrations
+          sparse-checkout: kernel/migrations
 
       - uses: actions/setup-node@v4
         with:

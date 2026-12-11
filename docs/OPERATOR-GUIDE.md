@@ -36,10 +36,10 @@ consent (§4).
 
 | Requirement | Why |
 |---|---|
-| **idaria kernel with `@idaria/plugin-api` 1.120.0 or newer** | The version the plugin is built against (ADR 0405; earlier floors: 1.114.0 in 0.5.0, 1.78.0 in 0.4.0): a kernel that loads the `system-module` kind and publishes the model gateway (`operatorJobs@1` + `modelPassthrough@1`). It contains everything older floors named — `ctx.sql.seedLedger` (1.5.0) and `permissions.sql.handoff` (1.6.0, G7, §12). |
+| **idaria kernel with `@idaria/plugin-api` 2.0.0 or newer** | The version the plugin is built against (ADR 0405; earlier floors: 1.120.0 in 0.5.2, 1.114.0 in 0.5.0, 1.78.0 in 0.4.0): a kernel that loads the `system-function` kind and publishes the model gateway (`adminJobs@1` + `modelPassthrough@1`). It contains everything older floors named — `ctx.sql.seedLedger` (1.5.0) and `permissions.sql.handoff` (1.6.0, G7, §12). |
 | **Postgres-backed knowledge graph** | The job, repo, gate and artifact tables live in `graphPool`. With an in-memory graph the plugin **refuses to activate** rather than pretending to work — set `DATABASE_URL` and install the Neon knowledge-graph plugin first. |
 | **A runner backend** | Fly Machines or local Docker. See §6. |
-| **The instance's Anthropic model provider** | The plugin holds no provider key. Its model proxy forwards through the kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, plugin-api 1.78.0), which adds the instance's Anthropic credentials. Each dev job's model calls run inside one kernel operator job (model-call budget `llm_max_model_calls`, deadline = the job's remaining wall clock). |
+| **The instance's Anthropic model provider** | The plugin holds no provider key. Its model proxy forwards through the kernel's model gateway (`adminJobs@1` + `modelPassthrough@1`, plugin-api 1.78.0), which adds the instance's Anthropic credentials. Each dev job's model calls run inside one kernel admin job (model-call budget `llm_max_model_calls`, deadline = the job's remaining wall clock). |
 
 `graphPool@1` is the plugin's only hard capability requirement. If the kernel cannot
 provide it, install is refused with HTTP 409 `install.missing_capability`.
@@ -100,7 +100,7 @@ After the setup form is filled in and accepted, the wizard shows a
   answers without an idaria session and that declining leaves it behind the
   login.
 - **Optional prerequisites** — `turnContext@1`, `githubAppJwt@1`,
-  `usageTelemetry@1`, `conductorRoles@1`, listed *without* checkboxes. They are
+  `usageTelemetry@1`, `conductorGroups@1`, listed *without* checkboxes. They are
   not permissions and there is nothing here for you to grant (§8).
 
 The boxes start ticked, because ticked is what the manifest asked for.
@@ -340,11 +340,11 @@ declines, the migration runner applies the files, and that is the repair.
 
 `handoff-plan.json` ships in the ZIP precisely so you can see the plan against
 your real database **before** the plugin is installed and before a single row is
-written. The kernel ships the CLI (`middleware/scripts/plugin-ledger-handoff.mjs`,
+written. The kernel ships the CLI (`kernel/scripts/plugin-ledger-handoff.mjs`,
 epic #470 C11):
 
 ```bash
-cd /path/to/idaria/middleware
+cd /path/to/idaria/kernel
 npm run build                      # the CLI imports from dist/
 
 DATABASE_URL=postgres://…/idaria \
@@ -407,7 +407,7 @@ without them; each absence is logged, none is silent.
 | `turnContext@1` | The three chat tools (`dev_job_start`, `dev_job_status`, `dev_job_list`) are **not registered at all**. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Registering tools that refuse every call is worse — the model keeps retrying and the refusals read as a bug. Use the administrator UI. |
 | `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent; the cost is a duplicated security primitive. The kernel publishes no provider today. |
 | `usageTelemetry@1` | No rows in the administrator cost dashboard. **Per-job budgets keep enforcing** — they meter the plugin's own tables. Drops are counted and reported at deactivate. |
-| `conductorRoles@1` | Repositories whose approver is a **group** (`role` in code) open gates nobody can approve; the job waits until its deadline expires. Fail-closed, the safe direction. **Workaround: configure a named user approver.** This is the largest functional gap. |
+| `conductorGroups@1` | Repositories whose approver is a **group** (`role` in code) open gates nobody can approve; the job waits until its deadline expires. Fail-closed, the safe direction. **Workaround: configure a named user approver.** This is the largest functional gap. |
 
 ## 9. Supply chain
 
@@ -578,7 +578,7 @@ package registry is not in `DEV_EGRESS_BASE_ALLOWLIST` (default
 **The proxy answers 500 with no policy.** `llm_allowed_models` is empty. From
 inside the runner this is indistinguishable from a wiring bug — set it.
 
-**Group-approver gates can never be approved.** `conductorRoles@1` has no
+**Group-approver gates can never be approved.** `conductorGroups@1` has no
 provider. Configure a named user approver (§8).
 
 **Device-flow connect returns 503.** Expected — `devplatform.device_flow_unconfigured`.

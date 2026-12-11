@@ -40,9 +40,18 @@ const migrationsDir = resolve(
   'migrations',
 );
 
+/** The files adopted from the kernel's ledger: those with a kernel original
+ *  (a checksum in `checksums.json`). A migration this plugin wrote itself
+ *  (`0031` on) never ran in the kernel, so there is no row to adopt: it runs
+ *  once from the plugin's own ledger and has no witness. */
 function shippedMigrations(): string[] {
+  const adopted = new Set(
+    Object.keys(
+      JSON.parse(readFileSync(join(migrationsDir, 'checksums.json'), 'utf8')) as Record<string, string>,
+    ).map((f) => f.replace(/\.sql$/, '.js')),
+  );
   return readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.js'))
+    .filter((f) => f.endsWith('.js') && adopted.has(f))
     .sort();
 }
 
@@ -56,7 +65,7 @@ function witnessTarget(sql: string): string | undefined {
 }
 
 describe('#470 C11 ledger handoff entries', () => {
-  it('covers exactly the migrations this package ships', () => {
+  it('covers exactly the migrations this package adopted from the kernel', () => {
     assert.deepEqual(
       LEDGER_HANDOFF_ENTRIES.map((e) => e.filename).sort(),
       shippedMigrations(),
@@ -134,7 +143,7 @@ describe('#470 C11 ledger handoff entries', () => {
     // The administrator dry-runs the handoff against production BEFORE installing
     // anything, with the kernel's CLI:
     //
-    //   node middleware/scripts/plugin-ledger-handoff.mjs \
+    //   node kernel/scripts/plugin-ledger-handoff.mjs \
     //     --plan packages/plugin/handoff-plan.json
     //
     // That file is a second copy of the same facts, and a second copy drifts.

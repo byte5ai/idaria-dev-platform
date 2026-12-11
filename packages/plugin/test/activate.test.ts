@@ -200,7 +200,7 @@ function makeCtx(over: {
                       alreadySeeded: [],
                       donorRecorded: opts.entries.map((e) => e.filename),
                       ledger: 'plg_idaria_dev_platform_migrations',
-                      donorLedger: '_multi_orchestrator_migrations',
+                      donorLedger: '_core_migrations',
                       dryRun: opts.dryRun ?? false,
                       durationMs: 1,
                     };
@@ -217,7 +217,7 @@ function makeCtx(over: {
     tools: {
       // Faithful to the kernel: `register` and `registerHandler` are two doors
       // into ONE name-keyed map, and both THROW on a name already present
-      // (harness-orchestrator/src/nativeToolRegistry.ts:148, :198). The previous
+      // (harness-agent-runtime/src/nativeToolRegistry.ts:148, :198). The previous
       // stub accepted anything and returned a disposer, which is why it stayed
       // green while activate() double-registered every tool and died on the
       // first one against a real kernel.
@@ -538,7 +538,7 @@ void describe('C9 host contracts', () => {
     const handle = await activate(ctx);
     await handle.close();
 
-    const optional = ['githubAppJwt', 'usageTelemetry', 'conductorRoles', 'turnContext', 'operatorJobs', 'modelPassthrough'];
+    const optional = ['githubAppJwt', 'usageTelemetry', 'conductorGroups', 'turnContext', 'adminJobs', 'modelPassthrough'];
     for (const name of optional) {
       const lookups = rec.optionalLookups.filter((l) => l.name === name);
       assert.ok(lookups.length > 0, `${name} was never resolved`);
@@ -564,7 +564,7 @@ void describe('C9 host contracts', () => {
       rec.optionalLookups.every((l) => l.via === 'get'),
       'no getOptional call may be attempted when the accessor is absent',
     );
-    assert.ok(rec.optionalLookups.some((l) => l.name === 'conductorRoles'));
+    assert.ok(rec.optionalLookups.some((l) => l.name === 'conductorGroups'));
     assert.equal(rec.navs, 1, 'activation completed');
   });
 
@@ -577,7 +577,7 @@ void describe('C9 host contracts', () => {
     const handle = await activate(ctx);
     await handle.close();
 
-    for (const name of ['githubAppJwt', 'usageTelemetry', 'conductorRoles', 'turnContext', 'operatorJobs', 'modelPassthrough']) {
+    for (const name of ['githubAppJwt', 'usageTelemetry', 'conductorGroups', 'turnContext', 'adminJobs', 'modelPassthrough']) {
       assert.ok(
         DECLARED_CAPABILITIES.has(name),
         `manifest.yaml declares neither requires: nor optional_requires: '${name}'`,

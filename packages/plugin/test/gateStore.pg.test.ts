@@ -6,7 +6,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { DevJobGateStore } from '../src/pipeline/gateStore.js';
 import { DevJobStore } from '../src/devJobStore.js';
@@ -27,7 +27,7 @@ describe('devplatform/DevJobGateStore (pg)', { skip: !pgAvailable }, () => {
 
   before(async () => {
     pool = new Pool({ connectionString: PG_URL });
-    await runMultiOrchestratorMigrations(pool);
+    await applyCoreMigrations(pool);
     jobStore = new DevJobStore(pool);
     const repoStore = new DevRepoStore(pool);
     const repo = await repoStore.createRepo({
@@ -164,7 +164,7 @@ describe('devplatform/DevJobGateStore (pg)', { skip: !pgAvailable }, () => {
   it('cancelForJob flips a waiting gate to cancelled', async () => {
     const jobId = await newJob();
     const store = new DevJobGateStore(pool);
-    const gate = await store.open({ jobId, questions: [], principalKind: 'role', principalRef: 'approvers' });
+    const gate = await store.open({ jobId, questions: [], principalKind: 'group', principalRef: 'approvers' });
     assert.equal(await store.cancelForJob(jobId), true);
     assert.equal((await store.get(gate.id))?.status, 'cancelled');
     assert.equal(await store.cancelForJob(jobId), false, 'nothing left to cancel');

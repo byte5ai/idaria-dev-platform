@@ -43,7 +43,7 @@ import {
   type DevJobSpec,
   type DevJobStatus,
   type DevPhaseContext,
-  type DevOperatorAnswer,
+  type DevAdminAnswer,
   type DevReviewFinding,
   type DevJobUsage,
   type DevRepo,
@@ -226,7 +226,7 @@ async function buildPhaseContext(store: DevRunnerJobStore, job: DevJob): Promise
     const parsed = safeJsonArray(answers.content);
     if (parsed) {
       ctx.answers = parsed.filter(
-        (a): a is DevOperatorAnswer =>
+        (a): a is DevAdminAnswer =>
           !!a && typeof a === 'object' && typeof (a as Record<string, unknown>)['questionId'] === 'string' &&
           typeof (a as Record<string, unknown>)['text'] === 'string',
       );

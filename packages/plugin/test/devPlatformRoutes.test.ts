@@ -196,7 +196,7 @@ describe('devPlatform — admission guards', () => {
     // 2) repo executes tests
     throwsCode(() => assertAuthModeAdmissible(base, { runsTests: true }, { subscriptionModeEnabled: true }), 'devplatform.subscription_requires_no_exec');
     // 3) non-admin source
-    throwsCode(() => assertAuthModeAdmissible({ ...base, source: 'chat' }, repoOk, { subscriptionModeEnabled: true }), 'devplatform.subscription_operator_only');
+    throwsCode(() => assertAuthModeAdmissible({ ...base, source: 'chat' }, repoOk, { subscriptionModeEnabled: true }), 'devplatform.subscription_admin_only');
     // 4) fly backend
     throwsCode(() => assertAuthModeAdmissible({ ...base, backend: 'fly' }, repoOk, { subscriptionModeEnabled: true }), 'devplatform.subscription_backend_unsupported');
     // all clear

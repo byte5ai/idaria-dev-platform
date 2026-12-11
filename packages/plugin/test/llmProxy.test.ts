@@ -7,8 +7,8 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import type { Express } from 'express';
 
-import type { OperatorJobsService } from '../src/host/modelGateway.js';
-import { createDevJobOperatorJobs, type DevJobOperatorJobs } from '../src/llmOperatorJobs.js';
+import type { AdminJobsService } from '../src/host/modelGateway.js';
+import { createDevJobAdminJobs, type DevJobAdminJobs } from '../src/llmAdminJobs.js';
 import {
   clampThinkingBudget,
   createLlmProxyRouter,
@@ -35,7 +35,7 @@ import {
  * allowlist 403, verbatim SSE passthrough with usage metering into dev_jobs +
  * the ledger, 429 Retry-After passthrough, 5xx single-retry, the
  * no-retry-after-tokens-emitted rule, credential redaction, and the gateway:
- * one operator job per dev job, ended on a terminal job, refusals mapped, 503
+ * one admin job per dev job, ended on a terminal job, refusals mapped, 503
  * without the services.
  */
 
@@ -98,7 +98,7 @@ interface Fixture {
   base: string; // …/api/v1/dev-runner
   calls: FetchCall[];
   opened: OpenedJob[];
-  operatorJobs: DevJobOperatorJobs;
+  adminJobs: DevJobAdminJobs;
   usageRows: LlmProxyUsageRecord[];
   jobUsage: Array<{ jobId: string; tokensIn: number; tokensOut: number }>;
   metered: Deferred<void>;
@@ -120,9 +120,9 @@ function makeFixture(opts: {
   policy?: LlmModelPolicy | null;
   upstream: (call: FetchCall, attempt: number) => Response | Promise<Response> | never;
   /** Replace the fake kernel's `open` (e.g. a refusing one). */
-  open?: OperatorJobsService['open'];
+  open?: AdminJobsService['open'];
   /** Simulate a kernel without the gateway. */
-  withoutGateway?: 'both' | 'operatorJobs' | 'modelPassthrough';
+  withoutGateway?: 'both' | 'adminJobs' | 'modelPassthrough';
   proxyOverrides?: Partial<LlmProxyDeps>;
 }): Promise<Fixture> {
   const usageRows: LlmProxyUsageRecord[] = [];
@@ -134,14 +134,14 @@ function makeFixture(opts: {
     opts.policy === undefined ? { allowedModels: ['claude-opus-4-8'] } : opts.policy;
 
   const gateway = fakeGateway(opts.upstream);
-  const service: OperatorJobsService = opts.open ? { open: opts.open } : gateway.operatorJobs;
-  const operatorJobs = createDevJobOperatorJobs({ service, wallClockMs: 45 * 60_000 });
+  const service: AdminJobsService = opts.open ? { open: opts.open } : gateway.adminJobs;
+  const adminJobs = createDevJobAdminJobs({ service, wallClockMs: 45 * 60_000 });
   const without = opts.withoutGateway;
 
   const proxyDeps: LlmProxyDeps = {
     resolveJobByToken: async (t) => (t === VALID ? job : (opts.jobs?.[t] ?? null)),
     resolvePolicy: async () => policy,
-    ...(without === 'both' || without === 'operatorJobs' ? {} : { operatorJobs }),
+    ...(without === 'both' || without === 'adminJobs' ? {} : { adminJobs }),
     ...(without === 'both' || without === 'modelPassthrough' ? {} : { modelPassthrough: gateway.modelPassthrough }),
     addJobUsage: async (jobId, tokensIn, tokensOut) => {
       jobUsage.push({ jobId, tokensIn, tokensOut });
@@ -180,7 +180,7 @@ function makeFixture(opts: {
         base: `http://127.0.0.1:${String(port)}/api/v1/dev-runner`,
         calls: gateway.calls,
         opened: gateway.opened,
-        operatorJobs,
+        adminJobs,
         usageRows,
         jobUsage,
         metered,
@@ -261,7 +261,7 @@ describe('llmProxy — mount + auth gate', () => {
     assert.equal(res.status, 410);
     assert.equal(((await res.json()) as { code: string }).code, 'devplatform.job_terminal');
     assert.equal(fx.calls.length, 0);
-    assert.equal(fx.opened.length, 0, 'a terminal job never opens an operator job');
+    assert.equal(fx.opened.length, 0, 'a terminal job never opens an admin job');
   });
 });
 
@@ -672,7 +672,7 @@ describe('llmProxy — survives a global express.json() ahead of the router (ind
     const proxyDeps: LlmProxyDeps = {
       resolveJobByToken: async (t) => (t === VALID ? { id: 'job-1', status: 'running', agentKind: 'claude-cli' } : null),
       resolvePolicy: async () => ({ allowedModels: ['claude-opus-4-8'] }),
-      operatorJobs: createDevJobOperatorJobs({ service: gateway.operatorJobs, wallClockMs: 60_000 }),
+      adminJobs: createDevJobAdminJobs({ service: gateway.adminJobs, wallClockMs: 60_000 }),
       modelPassthrough: gateway.modelPassthrough,
       addJobUsage: async () => {},
       recordUsage: () => {},
@@ -752,30 +752,30 @@ describe('llmProxy — survives a global express.json() ahead of the router (ind
   });
 });
 
-describe('llmProxy — the kernel operator job per dev job (spec 2042 §5.10)', () => {
+describe('llmProxy — the kernel admin job per dev job (spec 2042 §5.10)', () => {
   let fx: Fixture;
   afterEach(async () => {
     if (fx) await fx.close();
   });
 
-  it('opens ONE operator job on the first call and reuses it for every later call', async () => {
+  it('opens ONE admin job on the first call and reuses it for every later call', async () => {
     fx = await makeFixture({ upstream: () => sseResponse(FULL_SSE) });
     for (let i = 0; i < 3; i++) await (await post(fx.base, OK_BODY, authed)).text();
 
-    assert.equal(fx.opened.length, 1, 'one operator job per dev job');
+    assert.equal(fx.opened.length, 1, 'one admin job per dev job');
     assert.equal(fx.calls.length, 3);
     const job = fx.opened[0]!.job;
-    assert.ok(fx.calls.every((c) => c.job === job), 'every call runs inside the same operator job');
+    assert.ok(fx.calls.every((c) => c.job === job), 'every call runs inside the same admin job');
     const input = fx.opened[0]!.input;
     assert.equal(input.kind, 'dev_job');
-    assert.equal(input.startedBy, 'op@example.com', "the dev job's requester starts the operator job");
+    assert.equal(input.startedBy, 'op@example.com', "the dev job's requester starts the admin job");
     assert.equal(input.budgetCalls, 2000, 'default model-call budget');
     assert.deepEqual(input.effects, ['pull_request']);
     // Remaining wall clock (45 min, the job just started) plus the grace.
     assert.ok(input.deadlineMs > 44 * 60_000 && input.deadlineMs <= 46 * 60_000, String(input.deadlineMs));
   });
 
-  it('concurrent first calls of one dev job still open only one operator job', async () => {
+  it('concurrent first calls of one dev job still open only one admin job', async () => {
     fx = await makeFixture({ upstream: () => sseResponse(FULL_SSE) });
     const responses = await Promise.all([1, 2, 3].map(() => post(fx.base, OK_BODY, authed)));
     await Promise.all(responses.map((r) => r.text()));
@@ -783,7 +783,7 @@ describe('llmProxy — the kernel operator job per dev job (spec 2042 §5.10)', 
     assert.equal(fx.calls.length, 3);
   });
 
-  it('opens a separate operator job for each dev job', async () => {
+  it('opens a separate admin job for each dev job', async () => {
     fx = await makeFixture({
       jobs: { djr_other: { id: 'job-2', status: 'running', agentKind: 'claude-cli' } },
       upstream: () => sseResponse(FULL_SSE),
@@ -795,7 +795,7 @@ describe('llmProxy — the kernel operator job per dev job (spec 2042 §5.10)', 
     assert.equal(fx.opened[1]!.input.startedBy, undefined, 'no requester known ⇒ none claimed');
   });
 
-  it('ends the operator job when the proxy sees the dev job terminal, and never reopens it', async () => {
+  it('ends the admin job when the proxy sees the dev job terminal, and never reopens it', async () => {
     let status: DevJobStatus = 'running';
     fx = await makeFixture({
       upstream: () => sseResponse(FULL_SSE),
@@ -812,10 +812,10 @@ describe('llmProxy — the kernel operator job per dev job (spec 2042 §5.10)', 
     await res.text();
     await waitFor(() => fx.opened[0]!.ended.length === 1);
     assert.deepEqual(fx.opened[0]!.ended[0], { failed: true, message: 'dev job budget_exceeded' });
-    assert.equal(fx.operatorJobs.openCount, 0);
+    assert.equal(fx.adminJobs.openCount, 0);
 
     // A request that raced the finalize (still resolved as running) must not
-    // open a fresh operator job for a finished dev job.
+    // open a fresh admin job for a finished dev job.
     status = 'running';
     const raced = await post(fx.base, OK_BODY, authed);
     assert.equal(raced.status, 410);
@@ -845,13 +845,13 @@ describe('llmProxy — gateway refusals answer at once, never retried', () => {
       code: 'dev.model_call_refused.kill_switch',
     },
     {
-      name: 'operator job cancelled',
-      err: () => kernelError('ModelCallRefusedError', 'model call refused: the operator job was cancelled', 'cancelled'),
+      name: 'admin job cancelled',
+      err: () => kernelError('ModelCallRefusedError', 'model call refused: the admin job was cancelled', 'cancelled'),
       status: 410,
       code: 'dev.model_call_refused.cancelled',
     },
     {
-      name: 'operator job past its deadline',
+      name: 'admin job past its deadline',
       err: () => kernelError('ModelCallRefusedError', 'model call refused: past its deadline', 'deadline'),
       status: 410,
       code: 'dev.model_call_refused.deadline',
@@ -887,16 +887,16 @@ describe('llmProxy — gateway refusals answer at once, never retried', () => {
       upstream: () => sseResponse(FULL_SSE),
       open: async () => {
         opens += 1;
-        throw kernelError('ModelWorkBudgetError', "the instance's daily operator-tools budget is used up");
+        throw kernelError('ModelWorkBudgetError', "the instance's daily admin-tools budget is used up");
       },
     });
     for (let i = 0; i < 2; i++) {
       const res = await post(fx.base, OK_BODY, authed);
       assert.equal(res.status, 402);
-      assert.equal(((await res.json()) as { code: string }).code, 'dev.operator_budget_exhausted');
+      assert.equal(((await res.json()) as { code: string }).code, 'dev.admin_budget_exhausted');
     }
     assert.equal(opens, 2, 'a failed open is asked again, not cached');
-    assert.equal(fx.calls.length, 0, 'nothing is forwarded without an operator job');
+    assert.equal(fx.calls.length, 0, 'nothing is forwarded without an admin job');
   });
 
   it('an unknown open failure is a 503, not a hang', async () => {
@@ -957,7 +957,7 @@ describe('llmProxy — a kernel without the model gateway', () => {
     if (fx) await fx.close();
   });
 
-  for (const without of ['both', 'operatorJobs', 'modelPassthrough'] as const) {
+  for (const without of ['both', 'adminJobs', 'modelPassthrough'] as const) {
     it(`503 devplatform.model_gateway_unavailable without ${without === 'both' ? 'either service' : without}`, async () => {
       fx = await makeFixture({ withoutGateway: without, upstream: () => sseResponse(FULL_SSE) });
       const res = await post(fx.base, OK_BODY, authed);

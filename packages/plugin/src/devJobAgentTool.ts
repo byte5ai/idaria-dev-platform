@@ -262,7 +262,7 @@ function errString(prefix: string, err: unknown): string {
   return `Error: ${prefix}: ${msg}`;
 }
 
-export class DevJobOrchestratorTool {
+export class DevJobAgentTool {
   private readonly service: ChatDevJobService;
   private pendingCards: DevJobCardPayload[] = [];
 
@@ -381,8 +381,8 @@ export class DevJobOrchestratorTool {
 // `nativeToolRegistry.register`.
 // ---------------------------------------------------------------------------
 
-export interface DevJobOrchestratorToolRegistrations {
-  readonly tool: DevJobOrchestratorTool;
+export interface DevJobAgentToolRegistrations {
+  readonly tool: DevJobAgentTool;
   readonly registrations: readonly KernelToolRegistration[];
 }
 
@@ -395,10 +395,10 @@ export interface DevJobOrchestratorToolRegistrations {
  * `mcpGrantPolicy.ts`). The returned `tool.takePendingCards()` feeds the chat
  * card stream.
  */
-export function createDevJobOrchestratorTools(
+export function createDevJobAgentTools(
   service: ChatDevJobService,
-): DevJobOrchestratorToolRegistrations {
-  const tool = new DevJobOrchestratorTool(service);
+): DevJobAgentToolRegistrations {
+  const tool = new DevJobAgentTool(service);
   const registrations: KernelToolRegistration[] = [
     {
       name: DEV_JOB_START_TOOL_NAME,

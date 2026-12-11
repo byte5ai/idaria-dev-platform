@@ -6,9 +6,9 @@
  * Anthropic Messages API to this plugin's model proxy, and the proxy forwards
  * each request through two kernel-published services:
  *
- *   operatorJobs@1     opens one OPERATOR JOB per dev job (budget of model
+ *   adminJobs@1     opens one ADMIN JOB per dev job (budget of model
  *                      calls, deadline, administrator cancel, recorded like every
- *                      operator job);
+ *                      admin job);
  *   modelPassthrough@1 forwards one `POST /v1/messages` inside that job; the
  *                      kernel adds the instance's Anthropic credentials and
  *                      admits the call against the job's budget.
@@ -23,11 +23,11 @@
  * plugin cannot import from.
  */
 
-export const OPERATOR_JOBS_SERVICE_NAME = 'operatorJobs';
+export const ADMIN_JOBS_SERVICE_NAME = 'adminJobs';
 export const MODEL_PASSTHROUGH_SERVICE_NAME = 'modelPassthrough';
 
-/** One operator job, opened by the kernel for this plugin. */
-export interface OperatorJob {
+/** One admin job, opened by the kernel for this plugin. */
+export interface AdminJob {
   readonly id: string;
   /** Aborted when an administrator cancels the job and at its deadline. */
   readonly signal: AbortSignal;
@@ -35,19 +35,19 @@ export interface OperatorJob {
   end(outcome?: { readonly failed?: boolean; readonly message?: string }): Promise<void>;
 }
 
-export interface OperatorJobsService {
+export interface AdminJobsService {
   open(input: {
     readonly kind: string;
     readonly startedBy?: string;
     readonly budgetCalls: number;
     readonly deadlineMs: number;
     readonly effects: readonly string[];
-  }): Promise<OperatorJob>;
+  }): Promise<AdminJob>;
 }
 
 export interface ModelPassthroughService {
   forwardAnthropicMessages(input: {
-    readonly job: OperatorJob;
+    readonly job: AdminJob;
     /** The query string of the client's request, e.g. `?beta=true`. */
     readonly query?: string;
     readonly headers: Readonly<Record<string, string | undefined>>;
@@ -85,12 +85,12 @@ export function classifyGatewayError(err: unknown): GatewayRefusal | null {
   const code = typeof rawCode === 'string' ? rawCode : undefined;
   switch (err.name) {
     case 'ModelCallNotCoveredError':
-      // The operator job's model-call budget is used up. 402, like the job's own
+      // The admin job's model-call budget is used up. 402, like the job's own
       // cost budget: a fatal answer the runner converges on by exiting.
       return { status: 402, code: 'dev.model_calls_exhausted', message: err.message };
     case 'ModelWorkBudgetError':
-      // The instance's daily operator-tools budget is used up; no job can open.
-      return { status: 402, code: 'dev.operator_budget_exhausted', message: err.message };
+      // The instance's daily admin-tools budget is used up; no job can open.
+      return { status: 402, code: 'dev.admin_budget_exhausted', message: err.message };
     case 'ModelCallRefusedError':
       return {
         status: (code !== undefined ? REFUSED_STATUS[code] : undefined) ?? 403,

@@ -51,10 +51,10 @@ schema_version: "1"
 identity:
   id: "@idaria/dev-platform"
   name: "Dev Platform"
-  kind: "system-module"
-  version: "0.5.2"
+  kind: "system-function"
+  version: "0.6.0"
   domain: "dev-platform"
-  description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives a model through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own administrator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system function: its model access goes through the kernel's model gateway (operatorJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from the idaria kernel into its own installable plugin (epic byte5ai/idaria#470)."
+  description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives a model through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own administrator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system function: its model access goes through the kernel's model gateway (adminJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from the idaria kernel into its own installable plugin (epic byte5ai/idaria#470)."
   authors:
     - name: "byte5 GmbH"
       email: "info@idaria.ai"
@@ -65,7 +65,7 @@ identity:
   # a browse path, not a tag cloud. Keep it to terms an administrator would actually
   # filter on.
   categories:
-    - "system-module"
+    - "system-function"
     - "developer-tools"
     - "automation"
     - "github"
@@ -74,8 +74,8 @@ compat:
   # History of the floor: `>=1.114.0` named @idaria/plugin-api 1.114.0, the first kernel under the
   # idaria name: a plugin built against `@idaria/*` ids does not load on an
   # older kernel, which still exposes the previous ids. It contains 1.78.0 (byte5ai/idaria#2140, spec 2042
-  # S3a): the kernel that knows the `system-module` kind and publishes the
-  # model gateway (`operatorJobs@1`, `modelPassthrough@1`) this plugin's model
+  # S3a): the kernel that knows the `system-function` kind and publishes the
+  # model gateway (`adminJobs@1`, `modelPassthrough@1`) this plugin's model
   # proxy forwards through. An older kernel does not load the kind, and it has
   # no gateway — the proxy would answer every model call with 503.
   #
@@ -87,10 +87,17 @@ compat:
   # install. It is a declaration to the administrator, so it must be honest rather
   # than permissive.
   #
-  # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8); 1.120.0 is
-  # the first version on npm. (Earlier lower bound: 1.114.0.) `npm run package`
+  # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8). (Earlier
+  # lower bounds: 1.120.0, the first version on npm; 1.114.0.) `npm run package`
   # fails if the two differ.
-  core: ">=1.120.0 <2.0"
+  #
+  # 2.0.0 (0.6.0): the kernel renamed its code names to the product glossary as
+  # a hard cut (byte5ai/idaria#2978). It refuses a package whose range does not
+  # admit plugin-api 2.x, refuses `kind: system-module` and `operatorJobs` by
+  # name, and its migration 0154 moved `dev_repos.approver_role_key` and the
+  # gate principal kind `role` to `group`. A kernel on plugin-api 1.x stays on
+  # 0.5.x.
+  core: ">=2.0.0 <3.0"
   node: ">=20"
 
 lifecycle:
@@ -138,12 +145,12 @@ requires:
 #   usageTelemetry@1 The administrator cost dashboard's ledger. Per-job budgets do
 #                    NOT depend on it — they meter this plugin's own tables.
 #                    See SEAMS.md S6.
-#   conductorRoles@1 Live holder resolution for repos whose approver is a GROUP (`role` in code).
+#   conductorGroups@1 Live holder resolution for repos whose approver is a GROUP.
 #                    Absent means group gates are unapprovable (fail-CLOSED, the
 #                    safe direction, but still a regression the administrator is
 #                    told about). See SEAMS.md S7.
 #
-# KERNEL-PUBLISHED, so never `requires:` — `operatorJobs@1` and
+# KERNEL-PUBLISHED, so never `requires:` — `adminJobs@1` and
 # `modelPassthrough@1` are the kernel's model gateway (spec 2042 §5.10), given
 # only to system functions. The capability resolver builds its provider index
 # from other plugins' `provides:` lists alone, and the kernel publishes
@@ -157,8 +164,8 @@ optional_requires:
   - "turnContext@1"
   - "githubAppJwt@1"
   - "usageTelemetry@1"
-  - "conductorRoles@1"
-  - "operatorJobs@1"
+  - "conductorGroups@1"
+  - "adminJobs@1"
   - "modelPassthrough@1"
 
 permissions:
@@ -253,9 +260,9 @@ setup:
 
       ### Before you install
 
-      **idaria kernel with plugin-api 1.120.0 or newer.** This is a *system
+      **idaria kernel with plugin-api 2.0.0 or newer.** This is a *system
       function*: its model access goes through the kernel's model gateway
-      (`operatorJobs@1` + `modelPassthrough@1`), and it holds no model-provider
+      (`adminJobs@1` + `modelPassthrough@1`), and it holds no model-provider
       key. An older kernel does not load the kind and has no gateway.
 
       **The instance's Anthropic model provider must be configured.** The
@@ -264,7 +271,7 @@ setup:
       Anthropic credentials. There is no API-key field here. Without an
       Anthropic key on the instance every model call answers 503
       `model_passthrough.no_credentials`. Each dev job's model calls run inside
-      one operator job you can see and cancel among the operator jobs.
+      one admin job you can see and cancel among the admin jobs.
 
       **A Postgres-backed knowledge graph is required.** The job spine, repo,
       gate and artifact tables live there. With an in-memory graph the plugin
@@ -346,8 +353,8 @@ setup:
       | `turnContext@1` | The chat dev-job tools are **not registered at all**, rather than registered and always refusing. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Use the administrator UI instead. |
       | `githubAppJwt@1` | The plugin falls back to a local RS256 signer. Functionally equivalent; the App private key is held by the plugin rather than by the kernel. |
       | `usageTelemetry@1` | No rows in the administrator cost dashboard's ledger. **Per-job budgets are unaffected** — they meter this plugin's own tables and keep enforcing. |
-      | `conductorRoles@1` | Repositories whose approver is a GROUP rather than a person cannot have their gates approved. Fail-CLOSED — the safe direction, but a regression you should know about. Assign named approvers instead. |
-      | `operatorJobs@1` + `modelPassthrough@1` | The kernel's model gateway. Without it **no job can reach a model**: the model proxy answers 503 `devplatform.model_gateway_unavailable`. The kernel publishes both to system functions from plugin-api 1.78.0. |
+      | `conductorGroups@1` | Repositories whose approver is a GROUP rather than a person cannot have their gates approved. Fail-CLOSED — the safe direction, but a regression you should know about. Assign named approvers instead. |
+      | `adminJobs@1` + `modelPassthrough@1` | The kernel's model gateway. Without it **no job can reach a model**: the model proxy answers 503 `devplatform.model_gateway_unavailable`. The kernel publishes both to system functions from plugin-api 1.78.0. |
 
       Only `graphPool@1` is mandatory. If the kernel cannot provide it the install is
       refused with `install.missing_capability` (HTTP 409).
@@ -401,7 +408,7 @@ setup:
       your real database BEFORE installing. Dry run is the default:
 
       ```
-      cd <idaria>/middleware && npm run build
+      cd <idaria>/kernel && npm run build
       DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs \
         --plan <zip>/handoff-plan.json
       ```
@@ -434,9 +441,9 @@ setup:
 
       ### Vor der Installation
 
-      **idaria Kernel mit plugin-api 1.120.0 oder neuer.** Das Plugin ist eine
+      **idaria Kernel mit plugin-api 2.0.0 oder neuer.** Das Plugin ist eine
       *Systemfunktion*: Sein Modellzugang läuft über das Modell-Gateway des Kernels
-      (`operatorJobs@1` + `modelPassthrough@1`), und es hält keinen Key eines
+      (`adminJobs@1` + `modelPassthrough@1`), und es hält keinen Key eines
       Modell-Providers. Ein älterer Kernel lädt die Art nicht und hat kein Gateway.
 
       **Der Anthropic-Modell-Provider der Instanz muss eingerichtet sein.** Die
@@ -445,8 +452,8 @@ setup:
       Anthropic-Credentials der Instanz ergänzt. Ein Feld für einen API-Key gibt
       es hier nicht. Ohne Anthropic-Key auf der Instanz antwortet jeder
       Modell-Call mit 503 `model_passthrough.no_credentials`. Die Modell-Calls
-      eines Dev-Jobs laufen in einem Operator-Job, den du unter den
-      Operator-Jobs siehst und abbrechen kannst.
+      eines Dev-Jobs laufen in einem Admin-Job, den du unter den
+      Admin-Jobs siehst und abbrechen kannst.
 
       **Ein Postgres-gestützter Knowledge Graph ist Voraussetzung.** Job-,
       Repo-, Gate- und Artefakt-Tabellen liegen dort. Mit einem In-Memory-Graph
@@ -533,8 +540,8 @@ setup:
       | `turnContext@1` | Die Chat-Tools werden **gar nicht erst registriert**, statt registriert zu sein und jeden Aufruf abzulehnen. Sie autorisieren pro Aufruf gegen den Menschen im Turn; ohne Envelope gibt es nichts, wogegen autorisiert werden könnte. Nutze stattdessen die Administrator-UI. |
       | `githubAppJwt@1` | Rückfall auf einen lokalen RS256-Signer. Funktional gleichwertig; die App-Signaturschlüssel liegen dann beim Plugin statt beim Kernel. |
       | `usageTelemetry@1` | Keine Zeilen im Kosten-Dashboard. **Budgets pro Job sind nicht betroffen** — sie messen die eigenen Tabellen des Plugins und greifen weiter. |
-      | `conductorRoles@1` | Repositories, deren Freigeber eine GRUPPE ist, lassen sich nicht mehr freigeben. Fail-CLOSED — die sichere Richtung, aber eine Einschränkung, die du kennen solltest. Trage stattdessen namentliche Freigeber ein. |
-      | `operatorJobs@1` + `modelPassthrough@1` | Das Modell-Gateway des Kernels. Ohne es **erreicht kein Job ein Modell**: Der Modell-Proxy antwortet mit 503 `devplatform.model_gateway_unavailable`. Der Kernel stellt beide ab plugin-api 1.78.0 für Systemfunktionen bereit. |
+      | `conductorGroups@1` | Repositories, deren Freigeber eine GRUPPE ist, lassen sich nicht mehr freigeben. Fail-CLOSED — die sichere Richtung, aber eine Einschränkung, die du kennen solltest. Trage stattdessen namentliche Freigeber ein. |
+      | `adminJobs@1` + `modelPassthrough@1` | Das Modell-Gateway des Kernels. Ohne es **erreicht kein Job ein Modell**: Der Modell-Proxy antwortet mit 503 `devplatform.model_gateway_unavailable`. Der Kernel stellt beide ab plugin-api 1.78.0 für Systemfunktionen bereit. |
 
       Nur `graphPool@1` ist zwingend. Kann der Kernel es nicht bereitstellen, wird die
       Installation mit `install.missing_capability` (HTTP 409) abgelehnt.
@@ -591,7 +598,7 @@ setup:
       gegen deine echte Datenbank sehen kannst. Dry-Run ist die Voreinstellung:
 
       ```
-      cd <idaria>/middleware && npm run build
+      cd <idaria>/kernel && npm run build
       DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs \
         --plan <zip>/handoff-plan.json
       ```
@@ -708,8 +715,8 @@ setup:
         en: "Max model calls per job"
         de: "Maximale Modell-Calls pro Job"
       help:
-        en: "Ceiling on the model calls one job may make. Each job's calls run inside one kernel operator job with this budget (the kernel caps it at 10000); the call past it is refused and the job's runner stops. Independent of the cost budget, which still applies."
-        de: "Obergrenze für die Modell-Calls eines Jobs. Die Calls eines Jobs laufen in einem Operator-Job des Kernels mit diesem Budget (der Kernel begrenzt es auf 10000); der Call darüber wird abgelehnt und der Runner des Jobs hält an. Unabhängig vom Kostenbudget, das weiter gilt."
+        en: "Ceiling on the model calls one job may make. Each job's calls run inside one kernel admin job with this budget (the kernel caps it at 10000); the call past it is refused and the job's runner stops. Independent of the cost budget, which still applies."
+        de: "Obergrenze für die Modell-Calls eines Jobs. Die Calls eines Jobs laufen in einem Admin-Job des Kernels mit diesem Budget (der Kernel begrenzt es auf 10000); der Call darüber wird abgelehnt und der Runner des Jobs hält an. Unabhängig vom Kostenbudget, das weiter gilt."
       default: "2000"
       required: false
 

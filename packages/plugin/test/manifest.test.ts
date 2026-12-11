@@ -80,14 +80,14 @@ void describe('manifest', () => {
     );
   });
 
-  void it('kind is system-module: the only kind the kernel gives its model gateway', () => {
-    // Spec 2042 §5.10: `operatorJobs@1` + `modelPassthrough@1` are given only to
+  void it('kind is system-function: the only kind the kernel gives its model gateway', () => {
+    // Spec 2042 §5.10: `adminJobs@1` + `modelPassthrough@1` are given only to
     // system functions, and they are this plugin's ONLY way to a model.
-    assert.equal(scalar(2, 'kind'), 'system-module');
+    assert.equal(scalar(2, 'kind'), 'system-function');
   });
 
   void it('compat.core equals the @idaria/plugin-api version the plugin is built against (ADR 0405)', () => {
-    assert.equal(scalar(2, 'core'), '>=1.120.0 <2.0');
+    assert.equal(scalar(2, 'core'), '>=2.0.0 <3.0');
   });
 
   void it('holds no model-provider host and no provider-key setting', () => {
@@ -251,8 +251,8 @@ void describe('manifest', () => {
       'turnContext',
       'githubAppJwt',
       'usageTelemetry',
-      'conductorRoles',
-      'operatorJobs',
+      'conductorGroups',
+      'adminJobs',
       'modelPassthrough',
     ]) {
       assert.ok(declared.has(cap), `manifest declares neither requires: nor optional_requires: '${cap}@1'`);
@@ -272,10 +272,10 @@ void describe('manifest', () => {
       'turnContext@1',
       'githubAppJwt@1',
       'usageTelemetry@1',
-      'conductorRoles@1',
+      'conductorGroups@1',
       // Kernel-published (spec 2042 §5.10) — a `requires:` entry would fail the
       // install gate, which only indexes other plugins' `provides:`.
-      'operatorJobs@1',
+      'adminJobs@1',
       'modelPassthrough@1',
     ]);
   });

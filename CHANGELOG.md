@@ -9,16 +9,51 @@ project versions the ARTIFACT, not the repository: a release is a ZIP an
 administrator can install, so anything that does not change the ZIP does not get a
 version.
 
-## 0.5.2 — unreleased
+## 0.6.0 — unreleased
 
-### Build (ADR 0405)
+Was prepared as 0.5.2; the kernel's renamed code names make it a breaking
+release.
 
-- `@idaria/plugin-api` 1.120.0 comes from npm; building needs no idaria checkout
-  and `npm run link:core` is gone. `npm run package` fails if that version and
-  the `compat.core` lower bound differ.
-- `compat.core` is now `>=1.120.0 <2.0`, so this release installs only on idaria
-  core v0.271.1 or newer. idaria.byte5.net runs v0.267: publish to the idaria Hub only
-  after its next deploy.
+### Breaking: the kernel's glossary code names (byte5ai/idaria#2978)
+
+The kernel renamed its code names to the product glossary as a hard cut, with
+plugin-api 2.0.0. This release follows; it does not run on a kernel with
+plugin-api 1.x, and 0.5.x does not install on a kernel with 2.x.
+
+- `compat.core` is `>=2.0.0 <3.0` and `@idaria/plugin-api` is pinned at 2.0.0.
+- `identity.kind` is `system-function` (was `system-module`, refused by name).
+- The model gateway is read as `adminJobs@1` (was `operatorJobs@1`, refused by
+  name); the optional capability for a gate's approver group is declared as
+  `conductorGroups@1` (was `conductorRoles@1`; no kernel provides either yet).
+- A gate's approver group: the column is `dev_repos.approver_group_key` (was
+  `approver_role_key`), the gate principal kind is `group` (was `role`), in the
+  database, in the routes' JSON and in the code. The kernel's migration 0154
+  moves both on a database that has the tables. The new plugin migration
+  `0031_dev_platform_group_principals.js` does the same for a database that
+  gets the tables after that kernel migration ran (a first install). It is the
+  first migration with no kernel original: hand-written, idempotent, without a
+  ledger witness.
+- Error codes: `dev.admin_budget_exhausted` (was
+  `dev.operator_budget_exhausted`), `devplatform.subscription_admin_only` (was
+  `devplatform.subscription_operator_only`). A job cancelled from idaria Admin
+  records the reason "cancelled by admin".
+- Own names follow: `llmAdminJobs.ts`, `devJobAgentTool.ts`,
+  `adminApprovedGate`, `resolveGroupMembers`.
+
+Unchanged on purpose: the plugin id, the nine adopted migration files and
+their bytes, the ledger name, the `llm_*` setup keys, the gate's
+`resolvedHolders` and `devplatform.gate_not_holder` (who may resolve a gate is
+its holder, not a group member), the session's account `role`, the compose
+service `middleware`, `docs/OPERATOR-GUIDE.md`.
+
+### Build
+
+- A kernel checkout is read under `kernel/` (was `middleware/`): the base
+  migrations for the Postgres suites (`IDARIA_CORE_DIR`, CI's sparse checkout)
+  and `codegen-migrations.mjs`.
+- `@idaria/plugin-api` comes from npm (ADR 0405); building needs no idaria
+  checkout and `npm run link:core` is gone. `npm run package` fails if that
+  version and the `compat.core` lower bound differ.
 
 ### Changed
 
@@ -33,11 +68,8 @@ version.
   orchestrator), group (was role, for a gate's approvers). This covers the
   manifest texts in both locales, the UI messages, error and log messages,
   tool descriptions, the job brief headings (`## Administrator answers`,
-  `## Administrator rejection`), docs and code comments. Code names follow the
-  kernel and are unchanged: `operatorJobs@1`, `kind: system-module`,
-  `conductorRoles@1`, the `llm_*` setup keys, `docs/OPERATOR-GUIDE.md`, the
-  compose service `middleware`. The old anchor `#4-the-two-operator-grants`
-  of the guide still resolves.
+  `## Administrator rejection`), docs and code comments. The old anchor
+  `#4-the-two-operator-grants` of the guide still resolves.
   The operator web interface is called idaria Admin (README, guide, plugin
   README, the clarify comment a job posts on its issue).
 

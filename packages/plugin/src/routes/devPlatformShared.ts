@@ -421,7 +421,7 @@ export function assertAuthModeAdmissible(
     );
   }
   if (job.source !== 'admin') {
-    throw new DevPlatformError(422, 'devplatform.subscription_operator_only', 'subscription auth mode is admin-only');
+    throw new DevPlatformError(422, 'devplatform.subscription_admin_only', 'subscription auth mode is admin-only');
   }
   if (job.backend === 'fly') {
     throw new DevPlatformError(

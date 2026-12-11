@@ -59,7 +59,7 @@
       "approving": "Approving",
       "reject": "Reject",
       "rejecting": "Rejecting",
-      "notHolder": "You are not authorized to resolve this gate. Its holder role has moved to someone else.",
+      "notHolder": "You are not authorized to resolve this gate. It now belongs to someone else.",
       "alreadyResolved": "This gate is no longer pending — it was resolved or expired. The list has been refreshed.",
       "resolveError": "The gate could not be resolved. Try again."
     },

@@ -45,7 +45,7 @@ function repo(over: Partial<DevRepo> = {}): DevRepo {
     runsTests: true,
     branchProtectionOk: true,
     branchProtectionCheckedAt: null,
-    approverRoleKey: null,
+    approverGroupKey: null,
     gateDeadlineIso: 'P7D',
     bootstrapCommand: null,
     testCommand: null,
@@ -613,9 +613,9 @@ describe('createTriggerJob (structural policy)', () => {
     const gs = gateStoreFake();
     await createTriggerJob(
       { jobStore: js.store, gateStore: gs.store },
-      svcInput({ requireGate: true, repo: repo({ approverRoleKey: 'dev-approvers' }) }),
+      svcInput({ requireGate: true, repo: repo({ approverGroupKey: 'dev-approvers' }) }),
     );
-    assert.equal(gs.opened[0]!.principalKind, 'role');
+    assert.equal(gs.opened[0]!.principalKind, 'group');
     assert.equal(gs.opened[0]!.principalRef, 'dev-approvers');
   });
 });

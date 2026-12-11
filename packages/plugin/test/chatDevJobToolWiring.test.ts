@@ -1,13 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { createChatDevJobOrchestratorTools } from '../src/chatDevJobToolWiring.js';
+import { createChatDevJobAgentTools } from '../src/chatDevJobToolWiring.js';
 import {
   DEV_JOB_LIST_TOOL_NAME,
   DEV_JOB_START_TOOL_NAME,
   DEV_JOB_STATUS_TOOL_NAME,
   type KernelToolRegistration,
-} from '../src/devJobOrchestratorTool.js';
+} from '../src/devJobAgentTool.js';
 import { isPermittedLauncher } from '../src/routes/devPlatformShared.js';
 import type {
   ChatDevJobJobStore,
@@ -16,7 +16,7 @@ import type {
 import type { DevJob, DevRepo, NewDevJob } from '../src/types.js';
 
 // ---------------------------------------------------------------------------
-// Minimal fixtures + fakes. `createChatDevJobOrchestratorTools` builds the REAL
+// Minimal fixtures + fakes. `createChatDevJobAgentTools` builds the REAL
 // `createChatDevJobService` internally, so these exercise the whole per-call
 // path — turnContext resolution + launch envelope + isPermittedLauncher.
 // ---------------------------------------------------------------------------
@@ -39,7 +39,7 @@ function makeRepo(over: Partial<DevRepo> = {}): DevRepo {
     runsTests: false,
     branchProtectionOk: true,
     branchProtectionCheckedAt: null,
-    approverRoleKey: null,
+    approverGroupKey: null,
     gateDeadlineIso: 'P7D',
     bootstrapCommand: null,
     testCommand: null,
@@ -147,7 +147,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
   it('resolves the caller from the turnContext seam and launches on a repo the administrator created', async () => {
     let userId: string | undefined = 'operator-1';
     const { repoStore, jobStore } = makeStores([makeRepo({ createdBy: 'operator-1' })]);
-    const { registrations } = createChatDevJobOrchestratorTools({
+    const { registrations } = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,
@@ -174,7 +174,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
 
   it('refuses ALL tools when no userId is on the turn (fail closed)', async () => {
     const { repoStore, jobStore } = makeStores([makeRepo({ createdBy: 'operator-1' })]);
-    const { registrations } = createChatDevJobOrchestratorTools({
+    const { registrations } = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,
@@ -205,7 +205,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
     const { repoStore, jobStore } = makeStores([
       makeRepo({ createdBy: 'operator-1', allowedLaunchers: ['dev-leads'] }),
     ]);
-    const { registrations } = createChatDevJobOrchestratorTools({
+    const { registrations } = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,
@@ -224,7 +224,7 @@ describe('chatDevJobToolWiring (W3 boot wire — turnContext caller resolution)'
 
   it('lists only the administrator-launchable jobs for the resolved caller', async () => {
     const { repoStore, jobStore } = makeStores([makeRepo({ createdBy: 'operator-1' })]);
-    const tools = createChatDevJobOrchestratorTools({
+    const tools = createChatDevJobAgentTools({
       repoStore,
       jobStore,
       isPermittedLauncher,

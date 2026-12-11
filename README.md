@@ -97,9 +97,9 @@ docs/                  administrator guide, secrets, supply chain, acceptance ru
 ```
 
 `packages/plugin` is what installs into an idaria host. Its `manifest.yaml` is
-the file the idaria Hub reads, and `identity.kind` is **`system-module`**: idaria
+the file the idaria Hub reads, and `identity.kind` is **`system-function`**: idaria
 infrastructure, not a capability an agent calls. Its model access goes through
-the kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, plugin-api
+the kernel's model gateway (`adminJobs@1` + `modelPassthrough@1`, plugin-api
 1.78.0), so it holds no model-provider key — the instance's Anthropic model
 provider must be configured. See `packages/plugin/SEAMS.md` S10.
 

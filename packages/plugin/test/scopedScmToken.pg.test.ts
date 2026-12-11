@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { assembleDevPlatform, mountDevPlatform } from '../src/wireDevPlatform.js';
 import { devPlatformTestConfig } from './devPlatformConfig.harness.js';
@@ -68,7 +68,7 @@ describe('dev-platform wiring — the runner gets a SCOPED, revocable App token 
 
   before(async () => {
     pool = new Pool({ connectionString: PG_URL });
-    await runMultiOrchestratorMigrations(pool);
+    await applyCoreMigrations(pool);
     const vault = new InMemorySecretVault();
     const appStore = new DevGithubAppStore(pool, vault);
     const repoStore = new DevRepoStore(pool);

@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { DevGithubAppStore } from '../src/githubApp/appStore.js';
 import { DEV_PLATFORM_AGENT_ID } from '../src/devRepoCredentials.js';
@@ -41,7 +41,7 @@ describe('devplatform/DevGithubAppStore (pg)', { skip: !pgAvailable }, () => {
 
   before(async () => {
     pool = new Pool({ connectionString: PG_URL });
-    await runMultiOrchestratorMigrations(pool);
+    await applyCoreMigrations(pool);
     vault = new InMemorySecretVault();
     store = new DevGithubAppStore(pool, vault);
   });

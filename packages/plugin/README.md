@@ -1,7 +1,7 @@
 # @idaria/dev-platform
 
-The idaria Dev Platform as an installable plugin. `kind: system-module` — its
-model access goes through the kernel's model gateway (`operatorJobs@1` +
+The idaria Dev Platform as an installable plugin. `kind: system-function` — its
+model access goes through the kernel's model gateway (`adminJobs@1` +
 `modelPassthrough@1`); it holds no model-provider key.
 
 This README ships **inside the plugin ZIP**, so it is written for whoever
@@ -22,8 +22,8 @@ workers, and **nine database tables it migrates itself**.
 
 ## Before you install
 
-- **idaria kernel with `@idaria/plugin-api` 1.120.0 or newer** — the version the
-  plugin is built against (ADR 0405); such a kernel loads the `system-module` kind and publishes the model gateway.
+- **idaria kernel with `@idaria/plugin-api` 2.0.0 or newer** — the version the
+  plugin is built against (ADR 0405); such a kernel loads the `system-function` kind and publishes the model gateway.
 - **The instance's Anthropic model provider, configured.** The Claude CLI in a
   job's runner talks to this plugin's model proxy; the proxy forwards each call
   through the kernel, which adds the instance's Anthropic credentials. There is
@@ -82,7 +82,7 @@ before install.
 | `turnContext@1` | The three chat tools are not registered at all. Use the administrator UI. |
 | `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent. |
 | `usageTelemetry@1` | No cost-dashboard rows. **Per-job budgets keep enforcing.** |
-| `conductorRoles@1` | Group-approver gates (`role` in code) become unapprovable (fail-closed). Use named approvers. |
+| `conductorGroups@1` | Group-approver gates (`role` in code) become unapprovable (fail-closed). Use named approvers. |
 
 ## Credentials — you enter these yourself
 
@@ -104,7 +104,7 @@ applied and recorded in **the kernel's** ledger. `handoff-plan.json` ships in th
 so you can dry-run the adoption against your real database before installing:
 
 ```bash
-cd /path/to/idaria/middleware && npm run build
+cd /path/to/idaria/kernel && npm run build
 DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs --plan <this-zip>/handoff-plan.json
 ```
 

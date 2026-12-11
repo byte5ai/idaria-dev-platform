@@ -16,7 +16,7 @@ import { probePgTest } from './_helpers/pgTestDb.js';
 // SEAM: was `@idaria/orchestrator`, a private kernel workspace package. See
 // `_helpers/coreSchema.ts` — it applies the kernel's base migrations 0001-0021 from a
 // checkout, because this plugin's tables reference them.
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 // The shim moved into this repo in P4, which is what unparks this suite
 // (SEAMS.md). It reaches ACROSS packages on purpose: the golden fixture's whole
@@ -352,7 +352,7 @@ describe('dev-platform golden fixture (pg + git)', { skip: !pgAvailable || !gitA
     // Third argument: the kernel's migrations no longer sit two directories up — they
     // live in whatever checkout `IDARIA_CORE_DIR` names (P3). The helper then
     // applies this plugin's own nine from the SHIPPED `.js` artifacts.
-    await runMultiOrchestratorMigrations(pool, undefined, coreMigrationsDir());
+    await applyCoreMigrations(pool, undefined, coreMigrationsDir());
     jobStore = new DevJobStore(pool);
     const repoStore = new DevRepoStore(pool);
     const vault = new InMemorySecretVault();

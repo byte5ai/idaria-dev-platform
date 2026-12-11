@@ -10,7 +10,7 @@
  * which would be the same speculative generality the accessor was.
  *
  * Consumers today: `devJobsHostService.ts`, `chatDevJobService.ts`,
- * `devJobOrchestratorTool.ts`.
+ * `devJobAgentTool.ts`.
  *
  * `DevJobKind` / `DevJobStatus` are NOT redefined here — `./types.ts` already
  * owns them as the single source of truth (derived from the `as const` arrays

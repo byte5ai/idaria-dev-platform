@@ -51,8 +51,8 @@ import type {
   RepoAccessResult,
 } from './routes/devPlatformShared.js';
 import { createDevRunnerRouter } from './routes/devRunnerApi.js';
-import type { ModelPassthroughService, OperatorJobsService } from './host/modelGateway.js';
-import { createDevJobOperatorJobs, operatorJobRevoker, type DevJobOperatorJobs } from './llmOperatorJobs.js';
+import type { ModelPassthroughService, AdminJobsService } from './host/modelGateway.js';
+import { createDevJobAdminJobs, adminJobRevoker, type DevJobAdminJobs } from './llmAdminJobs.js';
 import { createLlmProxyRouter, type LlmModelPolicy } from './llmProxy.js';
 import { createLlmProxyAccounting } from './llmProxyAccounting.js';
 import { priceForModel } from './host/usageTelemetry.js';
@@ -90,11 +90,11 @@ export interface WireDevPlatformDeps {
   shimEntry: string;
 
   // --- the kernel's model gateway (spec 2042 §5.10) -------------------------
-  /** `operatorJobs@1` + `modelPassthrough@1`, resolved by `activate()`. The model
+  /** `adminJobs@1` + `modelPassthrough@1`, resolved by `activate()`. The model
    *  proxy reaches models through them and nothing else; either one absent ⇒
    *  the proxy answers 503 `devplatform.model_gateway_unavailable`. */
   modelGateway?: {
-    operatorJobs?: OperatorJobsService | undefined;
+    adminJobs?: AdminJobsService | undefined;
     modelPassthrough?: ModelPassthroughService | undefined;
   };
 
@@ -118,10 +118,10 @@ export interface WireDevPlatformDeps {
   };
 
   // --- W2 gate keystones (spec §5) ------------------------------------------
-  /** Live gate-holder resolution — the conductor roleStore's `resolve(roleKey)`.
-   *  Absent ⇒ role-principal gates resolve to an empty holder set (nobody can
-   *  approve, a fail-closed default); index.ts threads the real roleStore. */
-  resolveRoleHolders?: (roleKey: string) => Promise<string[]>;
+  /** Live gate-holder resolution — the conductor groupStore's `resolve(groupKey)`.
+   *  Absent ⇒ group-principal gates resolve to an empty holder set (nobody can
+   *  approve, a fail-closed default); index.ts threads the real groupStore. */
+  resolveGroupMembers?: (groupKey: string) => Promise<string[]>;
   /** Gate-deadline worker interval (ms). Default 60s. Injectable so a test can
    *  drive expiry fast — or bypass the timer entirely via
    *  `wired.gateDeadlineWorker.tick()`. */
@@ -182,8 +182,8 @@ export interface WiredDevPlatform {
   backends: readonly RunnerBackend[];
   finalizeDevJob: (jobId: string, status: DevJobStatus, ctx?: FinalizeContext) => Promise<DevJob | null>;
   applyJob: (jobId: string) => Promise<ApplyJobOutcome>;
-  /** The dev jobs' kernel operator jobs; absent without the model gateway. */
-  operatorJobs: DevJobOperatorJobs | undefined;
+  /** The dev jobs' kernel admin jobs; absent without the model gateway. */
+  adminJobs: DevJobAdminJobs | undefined;
   /** Stop every background loop this platform owns (claim worker + gate-deadline
    *  worker). The counterpart to `start()`; index.ts calls it on shutdown. */
   stop: () => void | Promise<void>;
@@ -308,8 +308,8 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
         decision: verdict.decision,
       });
       const repo = await repoStore.getRepo(job.repoId);
-      const principal: { kind: 'user' | 'role'; ref: string } = repo?.approverRoleKey
-        ? { kind: 'role', ref: repo.approverRoleKey }
+      const principal: { kind: 'user' | 'group'; ref: string } = repo?.approverGroupKey
+        ? { kind: 'group', ref: repo.approverGroupKey }
         : { kind: 'user', ref: job.createdBy };
       const gate = await gateStore.open({
         jobId: job.id,
@@ -392,22 +392,22 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   const revokers = new CredentialRevokerRegistry();
   revokers.register(tokenRegistry.revoker);
 
-  // Spec 2042 §5.10: one kernel operator job per dev job, opened by the model
+  // Spec 2042 §5.10: one kernel admin job per dev job, opened by the model
   // proxy on the job's first model call. The same registry ends it, so EVERY
   // terminal path closes the job's model access at the kernel too.
-  const operatorJobs = deps.modelGateway?.operatorJobs
-    ? createDevJobOperatorJobs({
-        service: deps.modelGateway.operatorJobs,
+  const adminJobs = deps.modelGateway?.adminJobs
+    ? createDevJobAdminJobs({
+        service: deps.modelGateway.adminJobs,
         wallClockMs: cfg.wallClockMs,
         ...(cfg.llm?.maxModelCallsPerJob !== undefined ? { budgetCalls: cfg.llm.maxModelCallsPerJob } : {}),
         ...(deps.now ? { now: () => deps.now!().getTime() } : {}),
         log,
       })
     : undefined;
-  if (operatorJobs) revokers.register(operatorJobRevoker(operatorJobs));
-  if (!operatorJobs || !deps.modelGateway?.modelPassthrough) {
+  if (adminJobs) revokers.register(adminJobRevoker(adminJobs));
+  if (!adminJobs || !deps.modelGateway?.modelPassthrough) {
     log(
-      "[dev-platform] the kernel's model gateway (operatorJobs@1 + modelPassthrough@1) is not available — " +
+      "[dev-platform] the kernel's model gateway (adminJobs@1 + modelPassthrough@1) is not available — " +
         'the model proxy answers 503 and no api_key job can reach a model. It needs plugin-api 1.78.0 and ' +
         'this plugin installed as a system function.',
     );
@@ -464,8 +464,8 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     // that could serve a stale approver after an administrator edits the repo.
     gatePrincipal: async (job) => {
       const repo = await repoStore.getRepo(job.repoId);
-      return repo?.approverRoleKey
-        ? { kind: 'role', ref: repo.approverRoleKey }
+      return repo?.approverGroupKey
+        ? { kind: 'group', ref: repo.approverGroupKey }
         : { kind: 'user', ref: job.createdBy };
     },
     gateDeadlineIso: async (job) => (await repoStore.getRepo(job.repoId))?.gateDeadlineIso,
@@ -563,7 +563,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   const llmProxyRouter: ExpressRouter = createLlmProxyRouter({
     resolveJobByToken: (token) => jobStore.resolveJobByToken(token),
     resolvePolicy,
-    operatorJobs,
+    adminJobs,
     modelPassthrough: deps.modelGateway?.modelPassthrough,
     addJobUsage: (jobId, tokensIn, tokensOut) => jobStore.addJobUsage(jobId, tokensIn, tokensOut),
     budget: budgetHook,
@@ -639,10 +639,10 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
   };
 
   // --- W2 human-gate admin router (spec §5) --------------------------------
-  const resolveRoleHolders = deps.resolveRoleHolders ?? (async () => []);
+  const resolveGroupMembers = deps.resolveGroupMembers ?? (async () => []);
   const gatesRouter = createDevPlatformGatesRouter({
     gates: gateStore,
-    resolveRoleHolders,
+    resolveGroupMembers,
     // Approval branches on the gate KIND:
     //   'diff_policy' → re-apply the already-produced diff with gate findings
     //     demoted (a deny still blocks). See onApprovedDiffPolicyGate.
@@ -757,9 +757,9 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     stop: async () => {
       worker.stop();
       await gateDeadlineWorker.stop();
-      // A job that outlives this process gets a new operator job on its next
+      // A job that outlives this process gets a new admin job on its next
       // model call; the ones held here are ended rather than left to time out.
-      await operatorJobs?.endAll('dev platform stopped');
+      await adminJobs?.endAll('dev platform stopped');
     },
     adminRouter,
     runnerRouter,
@@ -768,7 +768,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
     backends,
     finalizeDevJob: boundFinalize,
     applyJob,
-    operatorJobs,
+    adminJobs,
   };
   return wired;
 }

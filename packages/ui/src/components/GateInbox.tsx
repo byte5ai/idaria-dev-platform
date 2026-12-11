@@ -29,7 +29,7 @@ import { PrettyArtifact } from '@/components/PrettyArtifact';
  * PR — this inbox only lets a plan proceed to implementation. The banner says so.
  *
  * Failure handling (spec §5 authorization): a 403 means the caller is not a
- * holder of this gate (a moved role baton re-targeted it) — we say so in place,
+ * holder of this gate (a moved group baton re-targeted it) — we say so in place,
  * without mutating anything. A 409 means the gate is no longer pending (someone
  * else resolved it, or it expired) — we surface it and refresh the list so the
  * stale card drops out. No spinner (Lume §7.3): buttons carry `busy`.

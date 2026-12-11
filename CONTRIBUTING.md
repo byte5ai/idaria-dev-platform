@@ -77,6 +77,11 @@ inside is byte-identical, and `test/migrationSql.test.ts` proves it against
 `client.query`, not the file, so an escaping bug cannot hide behind a
 symmetrical un-escape in the test.
 
+A migration with no kernel original (from `0031` on) is written by hand as a
+`.js` of the same shape: one idempotent statement that guards what it changes.
+List it in `OWN_MIGRATIONS` of `test/migrationSql.test.ts`. It gets no checksum
+and no ledger witness, because the kernel never ran it.
+
 ## Documentation
 
 Four documents are administrator-facing, and two of them ship to people who never see

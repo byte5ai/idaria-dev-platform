@@ -860,7 +860,7 @@ export class DevJobStore {
     // OTHER terminal returns null so a stale-token holder gets no valid/terminal
     // state oracle (the proxy answers 401 for both unknown and stale tokens).
     if (isTerminalDevJobStatus(status) && status !== 'budget_exceeded') return null;
-    // `createdBy` + `startedAt` open the job's kernel operator job (who asked
+    // `createdBy` + `startedAt` open the job's kernel admin job (who asked
     // for it, how much wall clock is left) on its first model call.
     return {
       id: str(row['id']),

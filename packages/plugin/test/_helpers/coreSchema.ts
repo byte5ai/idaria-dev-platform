@@ -1,5 +1,5 @@
 /**
- * SEAM (test-only) — was `runMultiOrchestratorMigrations` from
+ * SEAM (test-only) — was `applyCoreMigrations` from
  * `@idaria/orchestrator`.
  *
  * Fifteen pg suites call it to stand the BASE schema up before the
@@ -9,7 +9,7 @@
  *
  * `@idaria/orchestrator` is a private kernel workspace package, so the plugin
  * cannot depend on it — but the WORK it does is simply "apply
- * `middleware/migrations/*.sql` in filename order, once each, under a ledger".
+ * `kernel/migrations/*.sql` in filename order, once each, under a ledger".
  * This helper does exactly that against a kernel checkout, and it applies ONLY the
  * files below this plugin's own range: the plugin's nine are applied by
  * `ctx.sql.runMigrations()` in production and by `applyPluginMigrations()` here,
@@ -42,7 +42,7 @@ const pkgRoot = process.cwd();
 
 /** The kernel's own ledger table name — unchanged, so a database seeded by this
  *  helper is indistinguishable from one kernel migrated itself. */
-const CORE_LEDGER = '_multi_orchestrator_migrations';
+const CORE_LEDGER = '_core_migrations';
 
 /** The plugin's own slots. Applied by the plugin, never by this helper. */
 const PLUGIN_MIGRATION_RANGE = /^00(2[2-9]|30)_/;
@@ -50,7 +50,7 @@ const PLUGIN_MIGRATION_RANGE = /^00(2[2-9]|30)_/;
 /** Session-scoped advisory-lock key serialising concurrent suite bootstraps. */
 const MIGRATION_LOCK_KEY = 470_0022;
 
-/** Resolve a kernel checkout's `middleware/migrations` directory, or undefined.
+/** Resolve a kernel checkout's `kernel/migrations` directory, or undefined.
  *  `IDARIA_CORE_DIR` first, then the committed sibling default. */
 export function coreMigrationsDir(): string | undefined {
   const candidates = [
@@ -58,18 +58,18 @@ export function coreMigrationsDir(): string | undefined {
     resolve(pkgRoot, '..', '..', '..', 'odoo-bot'),
   ].filter((c): c is string => typeof c === 'string' && c.length > 0);
   for (const c of candidates) {
-    const dir = join(resolve(c), 'middleware', 'migrations');
+    const dir = join(resolve(c), 'kernel', 'migrations');
     if (existsSync(dir)) return dir;
   }
   return undefined;
 }
 
 /**
- * Apply the kernel's base migrations. Drop-in for `runMultiOrchestratorMigrations`,
+ * Apply the kernel's base migrations. Drop-in for `applyCoreMigrations`,
  * minus the advisory lock — a test database has exactly one writer, and adding
  * a lock here would only be ceremony.
  */
-export async function runMultiOrchestratorMigrations(
+export async function applyCoreMigrations(
   pool: Pool,
   log: (msg: string) => void = () => undefined,
   migrationsDir: string | undefined = coreMigrationsDir(),

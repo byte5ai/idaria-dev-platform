@@ -59,7 +59,7 @@
       "approving": "Wird freigegeben",
       "reject": "Ablehnen",
       "rejecting": "Wird abgelehnt",
-      "notHolder": "Du bist nicht berechtigt, dieses Gate aufzulösen. Die Holder-Rolle liegt inzwischen bei jemand anderem.",
+      "notHolder": "Du bist nicht berechtigt, dieses Gate aufzulösen. Es liegt inzwischen bei jemand anderem.",
       "alreadyResolved": "Dieses Gate ist nicht mehr offen — es wurde aufgelöst oder ist abgelaufen. Die Liste wurde aktualisiert.",
       "resolveError": "Das Gate konnte nicht aufgelöst werden. Versuch es erneut."
     },

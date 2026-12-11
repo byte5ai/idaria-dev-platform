@@ -19,7 +19,7 @@
  * Node builtins only.
  */
 
-import type { AgentSessionPhase, OperatorAnswer, ReviewFinding } from './protocol.js';
+import type { AgentSessionPhase, AdminAnswer, ReviewFinding } from './protocol.js';
 
 /** The env var naming the file a phase writes its one JSON artifact to. */
 export const PHASE_ARTIFACT_ENV = 'IDARIA_PHASE_ARTIFACT';
@@ -138,7 +138,7 @@ export interface PhasePromptInputs {
   repo?: { cloneUrl: string; defaultBranch: string; baseSha: string };
   analysis?: string;
   plan?: string;
-  answers?: OperatorAnswer[];
+  answers?: AdminAnswer[];
   attempt?: number;
   priorFindings?: ReviewFinding[];
   diff?: string;

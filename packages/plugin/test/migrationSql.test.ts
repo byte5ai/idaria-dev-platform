@@ -56,6 +56,10 @@ const EXPECTED_SQL_FILES = [
   '0030_dev_job_events_truncated_marker.sql',
 ];
 
+/** Migrations this plugin wrote itself: no kernel original, no checksum, not
+ *  generated. They run after the nine, in filename order. */
+const OWN_MIGRATIONS = ['0031_dev_platform_group_principals.js'];
+
 // rebrand-keep:start — sentinels are bytes of the applied migration files (see scripts/codegen-migrations.mjs).
 const BEGIN = '/*__OMADIA_SQL_BEGIN__*/';
 const END = '/*__OMADIA_SQL_END__*/';
@@ -88,13 +92,13 @@ function payloadOf(statement: string): string {
 }
 
 void describe("codegen'd migrations", () => {
-  void it('ships exactly the nine dev-platform slots, filenames preserved', () => {
+  void it('ships exactly the nine dev-platform slots, filenames preserved, and the migrations of its own', () => {
     const shipped = readdirSync(migrationsDir)
       .filter((f) => f.endsWith('.js'))
       .sort();
     assert.deepEqual(
       shipped,
-      EXPECTED_SQL_FILES.map((f) => f.replace(/\.sql$/, '.js')),
+      [...EXPECTED_SQL_FILES.map((f) => f.replace(/\.sql$/, '.js')), ...OWN_MIGRATIONS].sort(),
       'no renumbering: the ledger is keyed by filename and C11 seeds it from the kernel’s donor rows by that key',
     );
     assert.deepEqual(Object.keys(checksums).sort(), [...EXPECTED_SQL_FILES].sort());
@@ -121,6 +125,14 @@ void describe("codegen'd migrations", () => {
       );
     });
   }
+
+  void it('a migration of its own sends one statement and can run twice', async () => {
+    for (const jsName of OWN_MIGRATIONS) {
+      const issued = await runRecording(jsName);
+      assert.equal(issued.length, 1, `${jsName} must reach the client in ONE query`);
+      assert.match(issued[0] ?? '', /IF (NOT )?EXISTS|IS NOT NULL/, `${jsName} must guard what it changes`);
+    }
+  });
 
   void it('the payload is never empty (a codegen that silently emitted nothing)', async () => {
     for (const sqlName of EXPECTED_SQL_FILES) {

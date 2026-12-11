@@ -454,7 +454,7 @@ export class DevJobWorker {
    *  uploaded. Success ⇒ `done` (+ pr_url); any failure ⇒ `failed` with the diff
    *  artifact RETAINED, then rethrows so the HTTP caller sees the error.
    *
-   *  `opts.operatorApprovedGate` (W3): a repo authority approved the diff-policy
+   *  `opts.adminApprovedGate` (W3): a repo authority approved the diff-policy
    *  gate, so gate-severity findings are demoted on this re-apply (deny findings
    *  are NOT — a deny still fails the job). The default path (no opts) is
    *  unchanged.
@@ -462,7 +462,7 @@ export class DevJobWorker {
    *  The in-flight guard lives HERE, not just in `applyReady`, so a direct caller
    *  (the gate-resume path) and the claim loop can never double-apply the same job
    *  — a second concurrent apply throws `apply_in_progress` and no PR is opened. */
-  async applyJob(jobId: string, opts?: { operatorApprovedGate?: boolean }): Promise<ApplyJobOutcome> {
+  async applyJob(jobId: string, opts?: { adminApprovedGate?: boolean }): Promise<ApplyJobOutcome> {
     if (this.applying.has(jobId)) {
       throw new DevJobWorkerError('devplatform.apply_in_progress', `an apply is already in flight for '${jobId}'`);
     }
@@ -491,7 +491,7 @@ export class DevJobWorker {
     try {
       const resumed = await this.deps.store.resumeApplyAfterGate(jobId);
       if (!resumed) return { skipped: true };
-      return await this.applyJobInner(jobId, { operatorApprovedGate: true });
+      return await this.applyJobInner(jobId, { adminApprovedGate: true });
     } finally {
       this.applying.delete(jobId);
     }
@@ -499,7 +499,7 @@ export class DevJobWorker {
 
   private async applyJobInner(
     jobId: string,
-    opts?: { operatorApprovedGate?: boolean },
+    opts?: { adminApprovedGate?: boolean },
   ): Promise<ApplyJobOutcome> {
     const job = await this.deps.store.getJob(jobId);
     if (!job) throw new DevJobWorkerError('devplatform.job_not_found', `no such job '${jobId}'`);
@@ -525,8 +525,8 @@ export class DevJobWorker {
       // Derive the administrator-approval durably: an explicit resume opt OR a resolved
       // diff-policy gate on this job. Either source demotes ONLY gate-severity
       // findings; a deny still denies (the engine checks deny first, unaffected).
-      const operatorApprovedGate =
-        opts?.operatorApprovedGate === true ||
+      const adminApprovedGate =
+        opts?.adminApprovedGate === true ||
         (this.deps.hasApprovedApplyGate ? await this.deps.hasApprovedApplyGate(job.id) : false);
       const applied = await this.deps.applyService.apply({
         job: { id: job.id, branch, baseSha: job.baseSha ?? '' },
@@ -543,7 +543,7 @@ export class DevJobWorker {
         // DURABLE gate state — not only the explicit resume opt — so a re-apply
         // driven by the periodic sweep or by crash recovery carries the approval
         // too and never re-gates it away (Forge audit #1).
-        ...(operatorApprovedGate ? { operatorApprovedGate: true } : {}),
+        ...(adminApprovedGate ? { adminApprovedGate: true } : {}),
       });
 
       await this.finalize(job.id, 'done', {

@@ -20,7 +20,7 @@ import express from 'express';
 import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 import { listenLoopback } from './_helpers/listenLoopback.js';
 import {
   DEV_PLATFORM_LEDGER,
@@ -288,7 +288,7 @@ void describe('purgeDevPlatformSchema — against Postgres', { skip: !pgAvailabl
 
   before(async () => {
     pool = new Pool({ connectionString: PG_URL, max: 2 });
-    await runMultiOrchestratorMigrations(pool, undefined, coreMigrationsDir());
+    await applyCoreMigrations(pool, undefined, coreMigrationsDir());
   });
 
   after(async () => {
@@ -321,7 +321,7 @@ void describe('purgeDevPlatformSchema — against Postgres', { skip: !pgAvailabl
 
     // And the schema can be rebuilt from scratch afterwards — the purge must
     // leave a database the plugin can reinstall into, not a poisoned one.
-    await runMultiOrchestratorMigrations(pool, undefined, coreMigrationsDir());
+    await applyCoreMigrations(pool, undefined, coreMigrationsDir());
     assert.equal((await present()).length, DEV_PLATFORM_TABLES.length + 1, 'reinstall failed after purge');
   });
 });

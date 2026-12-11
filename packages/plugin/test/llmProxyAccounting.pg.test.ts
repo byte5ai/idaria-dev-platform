@@ -9,7 +9,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import express from 'express';
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { DevJobStore } from '../src/devJobStore.js';
@@ -26,7 +26,7 @@ import {
   type LlmProxyUsageRecord,
 } from '../src/llmProxy.js';
 import { createDevRunnerRouter, type DevRunnerRouterDeps } from '../src/routes/devRunnerApi.js';
-import { createDevJobOperatorJobs } from '../src/llmOperatorJobs.js';
+import { createDevJobAdminJobs } from '../src/llmAdminJobs.js';
 import { fakeModelGateway } from './_helpers/fakeModelGateway.js';
 
 /**
@@ -127,7 +127,7 @@ describe('devplatform/llmProxyAccounting (pg)', { skip: !pgAvailable }, () => {
   const proxyRouter = createLlmProxyRouter({
     resolveJobByToken: (token) => store.resolveJobByToken(token),
     resolvePolicy: async () => ({ allowedModels: [MODEL] }),
-    operatorJobs: createDevJobOperatorJobs({ service: gateway.operatorJobs, wallClockMs: 60 * 60_000 }),
+    adminJobs: createDevJobAdminJobs({ service: gateway.adminJobs, wallClockMs: 60 * 60_000 }),
     modelPassthrough: gateway.modelPassthrough,
     addJobUsage: async () => {}, // unused under the budget path
     budget,
@@ -220,7 +220,7 @@ describe('devplatform/llmProxyAccounting (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
     await new Promise<void>((r) => {
       server = app.listen(0, '127.0.0.1', () => {
@@ -434,7 +434,7 @@ describe('llmProxy — max_tokens clamp (budget hook ceiling)', () => {
   const proxyRouter = createLlmProxyRouter({
     resolveJobByToken: async () => ({ id: 'j1', status: 'running', agentKind: 'claude-cli' }),
     resolvePolicy: async () => ({ allowedModels: [MODEL] }),
-    operatorJobs: createDevJobOperatorJobs({ service: gateway.operatorJobs, wallClockMs: 60 * 60_000 }),
+    adminJobs: createDevJobAdminJobs({ service: gateway.adminJobs, wallClockMs: 60 * 60_000 }),
     modelPassthrough: gateway.modelPassthrough,
     addJobUsage: async () => {},
     budget: { maxOutputTokens: CEILING, meter: async () => ({ exceeded: false }) },

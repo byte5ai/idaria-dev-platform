@@ -1,6 +1,6 @@
 /**
  * Epic #470 W3 §3 — concrete {@link ChatDevJobService} for the built-in
- * agent tools (`devJobOrchestratorTool.ts`).
+ * agent tools (`devJobAgentTool.ts`).
  *
  * Binds the chat-agent dev-job surface to the real stores + the chat session's
  * administrator identity. Boot constructs one per session with:
@@ -35,7 +35,7 @@ import { createDevJobsHostService } from './devJobsHostService.js';
 import type {
   ChatDevJobService,
   DevJobStatusResult,
-} from './devJobOrchestratorTool.js';
+} from './devJobAgentTool.js';
 import { mintRunnerToken as defaultMintRunnerToken } from './jobToken.js';
 import type {
   DevJob,

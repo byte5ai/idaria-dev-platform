@@ -13,7 +13,7 @@
  * | `if (config.devPlatform.enabled)`| the install IS the switch                             |
  * | `graphPool` from the registry    | `ctx.services.get('graphPool')`, gated by `permissions.sql` |
  * | `secretVault`                    | `secretVaultFromContext(ctx.secrets)`                 |
- * | Vault provider key + `fetch`     | the kernel's model gateway: `operatorJobs@1` + `modelPassthrough@1` |
+ * | Vault provider key + `fetch`     | the kernel's model gateway: `adminJobs@1` + `modelPassthrough@1` |
  * | 43 `DEV_*` env keys              | 22 `setup.fields` + deployment env (`pluginConfig.ts`) |
  * | boot refusals in `loadConfig()`  | activation refusals — blast radius is one plugin      |
  * | the kernel's migrator, slots 0022-0030 | `ctx.sql.runMigrations()` on the plugin's own ledger   |
@@ -40,7 +40,7 @@
 import { assembleDevPlatform, type WiredDevPlatform } from './wireDevPlatform.js';
 import { createDevPlatformGithubAppRouter } from './routes/devPlatformGithubApp.js';
 import { createDevWebhooksRouter, type DevWebhooksRouterDeps } from './routes/devWebhooks.js';
-import { createChatDevJobOrchestratorTools } from './chatDevJobToolWiring.js';
+import { createChatDevJobAgentTools } from './chatDevJobToolWiring.js';
 import { isPermittedLauncher } from './routes/devPlatformShared.js';
 import { DevGithubAppStore } from './githubApp/appStore.js';
 import { ManifestFlowStore } from './githubApp/manifestFlow.js';
@@ -58,9 +58,9 @@ import { installAppJwtMinter, type GithubAppJwtMinter } from './host/githubAppJw
 import { installUsageRecorder, droppedUsageRows, type UsageRecorder } from './host/usageTelemetry.js';
 import {
   MODEL_PASSTHROUGH_SERVICE_NAME,
-  OPERATOR_JOBS_SERVICE_NAME,
+  ADMIN_JOBS_SERVICE_NAME,
   type ModelPassthroughService,
-  type OperatorJobsService,
+  type AdminJobsService,
 } from './host/modelGateway.js';
 
 // Side-effect import: declares `Request.session` for the whole compilation, the
@@ -311,21 +311,21 @@ async function activateInner(
   }
   disposers.push(installUsageRecorder(optionalCapability<UsageRecorder>(ctx, 'usageTelemetry', log)));
 
-  // W2: role-principal gates resolve their live holder set against the conductor
-  // role store. The kernel has no `conductorRoles@1` capability, so this degrades to
+  // W2: group-principal gates resolve their live holder set against the conductor
+  // role store. The kernel has no `conductorGroups@1` capability, so this degrades to
   // the assembly's own fail-CLOSED default — an empty holder set, meaning nobody
   // can approve a role gate. That is the safe direction (a gate that cannot be
   // approved blocks a job; a gate approvable by anyone would not), but it IS a
   // capability regression and the administrator must be told, not left to discover it
   // when a job sits in `waiting` forever. SEAMS.md → S7.
-  const roleHolders = optionalCapability<{ resolve(key: string): Promise<string[]> }>(
+  const groupMembers = optionalCapability<{ resolve(key: string): Promise<string[]> }>(
     ctx,
-    'conductorRoles',
+    'conductorGroups',
     log,
   );
-  if (!roleHolders) {
+  if (!groupMembers) {
     log(
-      '[dev-platform] no `conductorRoles@1` capability — repos configured with an approver ROLE cannot ' +
+      '[dev-platform] no `conductorGroups@1` capability — repos configured with an approver ROLE cannot ' +
         'have their gates approved (fail-closed). Configure a user approver until the kernel publishes it (SEAMS.md S7).',
     );
   }
@@ -337,7 +337,7 @@ async function activateInner(
   // module) ⇒ the plugin still activates, and the proxy answers 503 by name;
   // the assembly logs the cause.
   const modelGateway = {
-    operatorJobs: optionalCapability<OperatorJobsService>(ctx, OPERATOR_JOBS_SERVICE_NAME, log),
+    adminJobs: optionalCapability<AdminJobsService>(ctx, ADMIN_JOBS_SERVICE_NAME, log),
     modelPassthrough: optionalCapability<ModelPassthroughService>(ctx, MODEL_PASSTHROUGH_SERVICE_NAME, log),
   };
 
@@ -413,7 +413,7 @@ async function activateInner(
       config,
       shimEntry: resolveShimEntry(),
       modelGateway,
-      ...(roleHolders ? { resolveRoleHolders: (key: string) => roleHolders.resolve(key) } : {}),
+      ...(groupMembers ? { resolveGroupMembers: (key: string) => groupMembers.resolve(key) } : {}),
       log,
     });
 
@@ -492,7 +492,7 @@ async function activateInner(
       log,
     );
     if (turnContext) {
-      const chatTools = createChatDevJobOrchestratorTools({
+      const chatTools = createChatDevJobAgentTools({
         repoStore: wired.repoStore,
         jobStore: wired.jobStore,
         isPermittedLauncher,
@@ -502,7 +502,7 @@ async function activateInner(
       for (const reg of chatTools.registrations) {
         // ONE call, not two. `register` and `registerHandler` are ALTERNATIVE
         // doors into the same name-keyed map in the kernel's NativeToolRegistry
-        // (harness-orchestrator/src/nativeToolRegistry.ts:148 and :198) and both
+        // (harness-agent-runtime/src/nativeToolRegistry.ts:148 and :198) and both
         // THROW on a name already present — they do not compose. Calling both
         // for one name registered the handler, then threw
         // `duplicate native-tool name 'dev_job_start'` on the very first tool,

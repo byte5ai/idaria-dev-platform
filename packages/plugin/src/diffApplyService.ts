@@ -70,7 +70,7 @@ export interface ApplyInput {
   /** A repo authority approved the diff-policy gate (W3): forwarded to the engine
    *  so `gate`-severity findings are demoted on this re-apply. Deny findings are
    *  unaffected — a deny still aborts the apply. Absent ⇒ normal verdict. */
-  operatorApprovedGate?: boolean;
+  adminApprovedGate?: boolean;
 }
 
 export interface ApplyResult {
@@ -176,7 +176,7 @@ export class DiffApplyService {
       trackerComments: input.trackerComments ?? [],
       ...(input.policyOverrides ? { policyOverrides: input.policyOverrides } : {}),
       jobTokens: input.jobTokens ?? [],
-      ...(input.operatorApprovedGate ? { operatorApprovedGate: true } : {}),
+      ...(input.adminApprovedGate ? { adminApprovedGate: true } : {}),
     });
     if (verdict.decision === 'deny') {
       throw new DiffApplyError('policy_deny', policyMessage('denied', verdict), verdict);
