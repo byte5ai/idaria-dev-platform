@@ -17,7 +17,7 @@
  * boot by the WIRING (a clear "run flyctl apps create …" error), not here — this
  * backend just uses `appName`.
  *
- * NETWORKING. `phoneHomeUrl` and `apiBase` are operator-configured, non-user URLs
+ * NETWORKING. `phoneHomeUrl` and `apiBase` are administrator-configured, non-user URLs
  * (on-Fly the apiBase is `http://_api.internal:4280/v1` and the phone-home is a
  * `.internal` 6PN address; the on-/off-Fly selection is the wiring's concern, not
  * this backend's). They are DELIBERATELY not run through `assertPublicHttpsUrl`:
@@ -32,7 +32,7 @@
  * KILL LAYERS (this backend implements its part of all three, spec §2):
  *   1. `terminate()` — graceful stop (SIGTERM, 15s) then force destroy.
  *   2. `reap()` — destroy machines whose job is terminal/unknown or whose lease
- *      expired (a middleware-side backstop against orphans).
+ *      expired (a kernel-side backstop against orphans).
  *   3. `auto_destroy: true` in the create config — the shim's wall-clock watchdog
  *      exits the VM and Fly reaps it.
  * A stop/destroy that 404s (machine already gone) is SUCCESS, not an error —
@@ -128,7 +128,7 @@ export interface FlyMachinesBackendOptions {
   readonly token: () => Promise<string>;
   /** Digest-pinned runner image (e.g. `registry.fly.io/…@sha256:…`). Never a floating tag. */
   readonly image: string;
-  /** Operator-configured phone-home URL handed to the shim as env. NOT SSRF-guarded
+  /** Administrator-configured phone-home URL handed to the shim as env. NOT SSRF-guarded
    *  (it is intentionally a `.internal` 6PN address on Fly). */
   readonly phoneHomeUrl: string;
   /** Requested guest size (wiring resolves the job spec's `runner_guest` override into
@@ -139,7 +139,7 @@ export interface FlyMachinesBackendOptions {
   readonly maxCpus: number;
   /** `DEV_FLY_MAX_MEMORY_MB` ceiling. */
   readonly maxMemoryMb: number;
-  /** reap()'s liveness oracle: does the middleware still consider this job active?
+  /** reap()'s liveness oracle: does the kernel still consider this job active?
    *  The backend never reads the DB directly — it asks this predicate (mirrors how
    *  `DockerBackend.reap` learns liveness from the daemon list). A terminal/unknown
    *  job (predicate → false) is an orphan to destroy. */
@@ -539,7 +539,7 @@ export class FlyMachinesBackend implements RunnerBackend {
           // pull its own spec and report results.
           IDARIA_JOB_TOKEN: input.jobToken,
           IDARIA_BASE_URL: input.baseUrl,
-          // Operator-configured (may be a `.internal` 6PN URL) — see the file header
+          // Administrator-configured (may be a `.internal` 6PN URL) — see the file header
           // on why this is NOT routed through assertPublicHttpsUrl.
           IDARIA_PHONE_HOME_URL: this.phoneHomeUrl,
           IDARIA_LEASE_EXPIRES_AT: leaseExpiresAt,
@@ -575,7 +575,7 @@ export class FlyMachinesBackend implements RunnerBackend {
   }
 
   /** Rebuild a handle for a reaped machine (it may not be in `this.live` after a
-   *  middleware restart — reap reads the Fly list, the authority on what exists). */
+   *  kernel restart — reap reads the Fly list, the authority on what exists). */
   private handleFrom(
     jobId: string,
     machineId: string,

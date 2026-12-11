@@ -3,7 +3,7 @@
  *
  * Two things are proven here, and the second matters more than the first:
  *
- *  1. The purge route drops the schema when — and only when — the operator
+ *  1. The purge route drops the schema when — and only when — the administrator
  *     types the plugin id.
  *  2. Nothing ELSE in the plugin drops anything. `close()` is the uninstall
  *     path, and an uninstall that quietly took the data with it would pass every
@@ -40,7 +40,7 @@ void describe('DEV_PLATFORM_TABLES — the list matches the migrations', () => {
   void it('names every table the nine migrations create, and nothing else', async () => {
     // A hand-written list of things to DROP is exactly the kind of constant that
     // rots silently: a tenth table added in migration 0031 would simply survive
-    // every purge, and the operator who asked for their data to be gone would
+    // every purge, and the administrator who asked for their data to be gone would
     // never learn otherwise. Derive the truth from the migrations themselves.
     const dir = resolve(pkgRoot, 'migrations');
     const files = (await readdir(dir)).filter((f) => f.endsWith('.js')).sort();

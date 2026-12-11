@@ -267,7 +267,7 @@ describe('diffPolicyEngine — determinism', () => {
   });
 });
 
-describe('diffPolicyEngine — operator-approved gate override (W3, spec §6)', () => {
+describe('diffPolicyEngine — administrator-approved gate override (W3, spec §6)', () => {
   // A repo authority who approves a diff-policy gate demotes GATE-severity
   // findings — but can NEVER override a DENY. These are the security counter-proofs
   // for the `operatorApprovedGate` flag; the whole gate-resume path rests on them.
@@ -286,7 +286,7 @@ describe('diffPolicyEngine — operator-approved gate override (W3, spec §6)', 
   it('operatorApproved KEEPS the demoted gate finding in verdict.findings (audit trail)', () => {
     const diff = addFileDiff('.github/workflows/ci.yml', ['on: push']);
     const v = evalDiff(diff, { operatorApprovedGate: true });
-    // Demoted, not erased — the operator's override is auditable.
+    // Demoted, not erased — the administrator's override is auditable.
     assert.ok(ruleIds(v).includes('protected-ci'), 'gate finding must remain recorded even when demoted');
   });
 

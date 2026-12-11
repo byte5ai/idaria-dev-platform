@@ -2,7 +2,7 @@
  * The vocabulary gate — the check that keeps this bundle renderable.
  *
  * A class outside the served sheet does not error. It renders unstyled, on the
- * operator's screen, and nowhere else. These tests are what make the gate
+ * administrator's screen, and nowhere else. These tests are what make the gate
  * trustworthy enough to be the only thing standing between that and a release.
  */
 import { execFileSync } from 'node:child_process';
@@ -41,7 +41,7 @@ describe('the built bundle', () => {
   });
 
   // The whole reason `.css` is absent from the plugin-ZIP allowlist: that
-  // absence is what forces every plugin onto the single sheet core generates
+  // absence is what forces every plugin onto the single sheet the kernel generates
   // from its own tokens. A bundle that emitted one would be rejected at ingest
   // with `zip.forbidden_extension`, after upload, by someone else.
   it('emits NO stylesheet, at any depth', () => {
@@ -49,13 +49,13 @@ describe('the built bundle', () => {
     expect(css).toEqual([]);
   });
 
-  it('links the sheet core serves, and does not inline a bootstrap script', () => {
+  it('links the sheet the kernel serves, and does not inline a bootstrap script', () => {
     const html = readFileSync(join(bundleDir, 'index.html'), 'utf8');
     expect(html).toContain('/bot-api/_harness/plugin-ui.css');
 
     // `pluginUiStatic.ts` serves this document under `script-src 'self'` with
     // no `'unsafe-inline'` and no hash. An inline <script> is therefore dead
-    // code that logs a CSP violation — which is how core's own proof fixture
+    // code that logs a CSP violation — which is how the kernel's own proof fixture
     // sets the theme, and why this bundle does it from the entry module.
     // Comments are stripped first: this file EXPLAINS the CSP rule in prose,
     // and the word '<script' inside that explanation is not a script tag.
@@ -93,11 +93,11 @@ describe('the gate itself', () => {
     expect(offenders.some((o) => o.kind === 'arbitrary-variant')).toBe(true);
   });
 
-  // This is the shape core's ingest scan CANNOT see. `bg-blue-500` is not an
+  // This is the shape the kernel's ingest scan CANNOT see. `bg-blue-500` is not an
   // arbitrary value; it is a perfectly ordinary class that does not exist in
   // the served sheet. If the whitelist diff ever stops catching it, nothing
   // else will.
-  it('rejects a well-formed class that core does not serve — bg-blue-500', () => {
+  it('rejects a well-formed class that the kernel does not serve — bg-blue-500', () => {
     const offenders = check({ bundleDir: fixtures, sourceDir: undefined });
     const unknown = offenders.filter((o) => o.kind === 'unknown-class').map((o) => o.token);
     expect(unknown).toContain('bg-blue-500');
@@ -152,7 +152,7 @@ describe('the vocabulary itself', () => {
   });
 
   /**
-   * Regression pin for a REAL defect in core's vocabulary generation.
+   * Regression pin for a REAL defect in the kernel's vocabulary generation.
    *
    * `plugin-ui.source.css` declares `@source inline("border,border-{0,2,4}")`,
    * `@source inline("divide-y,divide-x")` and
@@ -167,10 +167,10 @@ describe('the vocabulary itself', () => {
    * available, so the doc and the artifact disagree.
    *
    * This test asserts the CURRENT, broken reality, so that regenerating the
-   * vocabulary after core fixes those three lines fails here and prompts
+   * vocabulary after the kernel fixes those three lines fails here and prompts
    * `BORDER` in `src/lib/cx.ts` to collapse back to `'border'`.
    */
-  it('pins the three broken comma-form declarations in core (see lib/cx.ts)', () => {
+  it('pins the three broken comma-form declarations in the kernel (see lib/cx.ts)', () => {
     expect(vocabulary.has('border')).toBe(false);
     expect(vocabulary.has('divide-y')).toBe(false);
     expect(vocabulary.has('transition')).toBe(false);

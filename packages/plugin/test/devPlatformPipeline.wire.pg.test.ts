@@ -28,7 +28,7 @@ const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
 });
 
 const MARK = 'gate-pipeline-wire';
-/** The operator who holds the gate (principal = ('user', createdBy) — no role). */
+/** The administrator who holds the gate (principal = ('user', createdBy) — no role). */
 const HOLDER = MARK;
 
 describe('dev-platform wiring — a real gated job, end to end through the assembled platform', {
@@ -240,7 +240,7 @@ describe('dev-platform wiring — a real gated job, end to end through the assem
     const resumed = await wired.jobStore.getJob(job.id);
     assert.equal(resumed?.status, 'queued', 'the approved job is re-queued');
     assert.equal(resumed?.phase, 'implement', 'the resume runs a fresh implement session');
-    assert.ok(resumed?.brief.includes('## Operator answers'), 'the brief gained the answers section');
+    assert.ok(resumed?.brief.includes('## Administrator answers'), 'the brief gained the answers section');
     assert.ok(resumed?.brief.includes('Q1: which database?'), 'the question text is in the brief');
     assert.ok(resumed?.brief.includes('A1: postgres'), 'the answer text is in the brief');
     assert.ok(resumed?.brief.startsWith('BASE BRIEF'), 'the original brief is preserved');

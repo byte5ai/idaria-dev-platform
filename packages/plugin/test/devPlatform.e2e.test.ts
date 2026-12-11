@@ -58,8 +58,8 @@ import { fakeModelGateway } from './_helpers/fakeModelGateway.js';
 
 // #470 P3: these are ACTIVATION refusals now, not boot refusals. The rule is
 // unchanged — same pairs, same fail-closed direction — but the names in the
-// message are the setup-field keys an operator actually sees, not the env vars
-// core read. Blast radius shrank from "the host does not boot" to "this plugin
+// message are the setup-field keys an administrator actually sees, not the env vars
+// the kernel read. Blast radius shrank from "the host does not boot" to "this plugin
 // does not activate".
 describe('devplatform activation refusals', () => {
   it('refuses subscription mode without the acknowledgment', () => {
@@ -135,8 +135,8 @@ const E2E_DAEMON_TOKEN_OLD = 'e2e-daemon-secret-token-fedcba9876543210';
 const E2E_RUNNER_IMAGE = 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:e2e';
 const E2E_PROVIDER_KEY = 'sk-ant-e2e-REAL-PROVIDER-KEY';
 const E2E_MODEL = 'claude-opus-4-8';
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const probePool = new Pool({ connectionString: PG_URL });
@@ -318,7 +318,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
   }
 
   /** A job flipped to `provisioning` with a freshly minted one-time runner token
-   *  (its hash stored), so the phone-home + LLM-proxy token paths can resolve it. */
+   *  (its hash stored), so the phone-home + model-proxy token paths can resolve it. */
   async function provisionedJob(): Promise<{ jobId: string; token: string }> {
     const jobId = await newQueuedJob();
     const lease = randomUUID();
@@ -352,7 +352,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
     const app = express();
     // Reproduce production's guard topology, not a convenient subset. index.ts
     // mounts `app.use('/api', requireAuth, chatRouter)` BEFORE the dev-platform
-    // routers, and express runs that middleware for every `/api/*` request
+    // routers, and express runs that kernel for every `/api/*` request
     // whichever router answers. A bare express() app here would let the runner
     // router look unguarded while it 401s in production — which is exactly the
     // bug this test exists to prevent. The public-paths allowlist is imported
@@ -371,7 +371,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
         wallClockMs: 10 * 60_000,
         heartbeatTimeoutMs: 10 * 60_000,
         workspaceDir: '/tmp/e2e-dev-jobs',
-        // W1 keystones (spec §4/§6b): the daemon job-policy endpoint + the LLM
+        // W1 keystones (spec §4/§6b): the daemon job-policy endpoint + the model
         // proxy, wired exactly as index.ts does — so this test fails if either is
         // left unmounted, instead of the routes silently not existing.
         daemonToken: `${E2E_DAEMON_TOKEN},${E2E_DAEMON_TOKEN_OLD}`,
@@ -482,7 +482,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
     assert.equal(done?.status, 'done', 'the job is done after the server-side apply');
     assert.equal(done?.prUrl, 'https://example.com/pr/7', 'the PR url is stored on the job');
 
-    // The middleware built the commit + PR from the uploaded diff — the runner
+    // The kernel built the commit + PR from the uploaded diff — the runner
     // never pushed. Exactly one apply + one PR against the pinned branch.
     assert.equal(stubForge.applyCalls.length, 1, 'exactly one server-side apply');
     assert.equal(stubForge.prCalls.length, 1, 'exactly one PR opened');
@@ -565,7 +565,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
       });
 
     // Mid-rotation both halves must work: the daemon presents the first entry,
-    // but an operator may still be running a daemon holding the retiring one.
+    // but an administrator may still be running a daemon holding the retiring one.
     assert.equal((await ask(E2E_DAEMON_TOKEN)).status, 200, 'the incoming token is accepted');
     assert.equal((await ask(E2E_DAEMON_TOKEN_OLD)).status, 200, 'the retiring token is accepted');
     // The list is not a prefix match and not a substring match.
@@ -587,7 +587,7 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
     assert.equal(rejected.status, 401, 'a runner token can never read a job policy');
   });
 
-  it('W1 LLM proxy IS mounted: GET /llm/ probes 2xx and a job token reaches the proxy + model gate', async () => {
+  it('W1 model proxy IS mounted: GET /llm/ probes 2xx and a job token reaches the proxy + model gate', async () => {
     const probe = await fetch(`${baseUrl}/api/v1/dev-runner/llm/`);
     assert.equal(probe.status, 200, 'the CLI origin probe answers 2xx');
     await probe.text();
@@ -621,17 +621,17 @@ describe('devplatform e2e (pg)', { skip: !pgAvailable }, () => {
 });
 
 /**
- * Epic #470 W1 — a middleware restart must not orphan live containers.
+ * Epic #470 W1 — a kernel restart must not orphan live containers.
  *
  * The DockerBackend tracks its containers in memory. Before this, a restart left
  * `this.live` empty: `reap()` saw no jobs to compare against, so a container the
- * daemon still ran was invisible to the middleware forever — it kept running
+ * daemon still ran was invisible to the kernel forever — it kept running
  * until its lease expired, and its job row hung in `running` with nobody
  * renewing. `start()` re-adopts from the persisted `runner_handle` first, and it
  * is the ONLY way to bring the platform online, so this cannot be forgotten
  * again (the twin of the "a component that isn't mounted isn't shipped" bug).
  */
-describe('devplatform — docker rehydration after a middleware restart (pg)', { skip: !pgAvailable }, () => {
+describe('devplatform — docker rehydration after a kernel restart (pg)', { skip: !pgAvailable }, () => {
   const MARK = 'rehydrate-e2e-mark';
   let pool: Pool;
   let jobStore: DevJobStore;

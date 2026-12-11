@@ -1,13 +1,13 @@
 /**
  * Spec 2042 §5.10 — the kernel's model gateway, as this plugin sees it.
  *
- * The dev platform is a SYSTEM MODULE. It holds no model-provider key and
+ * The dev platform is a SYSTEM FUNCTION. It holds no model-provider key and
  * calls no model API itself: the Claude CLI inside a job container speaks the
- * Anthropic Messages API to this plugin's LLM proxy, and the proxy forwards
+ * Anthropic Messages API to this plugin's model proxy, and the proxy forwards
  * each request through two kernel-published services:
  *
  *   operatorJobs@1     opens one OPERATOR JOB per dev job (budget of model
- *                      calls, deadline, operator cancel, recorded like every
+ *                      calls, deadline, administrator cancel, recorded like every
  *                      operator job);
  *   modelPassthrough@1 forwards one `POST /v1/messages` inside that job; the
  *                      kernel adds the instance's Anthropic credentials and
@@ -15,7 +15,7 @@
  *
  * The types are declared STRUCTURALLY, mirroring `@idaria/plugin-api` 1.78.0
  * `modelPassthrough.ts`, for the same reason `DevPlatformPluginContext` is
- * (test/coreApiSurface.test.ts): CI type-checks against core `main`, and an
+ * (test/coreApiSurface.test.ts): CI type-checks against the kernel `main`, and an
  * import of a name that has not landed there would break it.
  *
  * The kernel's refusals are recognised by `name` (and `code`), never by
@@ -29,7 +29,7 @@ export const MODEL_PASSTHROUGH_SERVICE_NAME = 'modelPassthrough';
 /** One operator job, opened by the kernel for this plugin. */
 export interface OperatorJob {
   readonly id: string;
-  /** Aborted when an operator cancels the job and at its deadline. */
+  /** Aborted when an administrator cancels the job and at its deadline. */
   readonly signal: AbortSignal;
   /** End the job. Idempotent; a job not ended ends at its deadline. */
   end(outcome?: { readonly failed?: boolean; readonly message?: string }): Promise<void>;
@@ -64,7 +64,7 @@ export interface GatewayRefusal {
 }
 
 /** `ModelCallRefusedError.code` → HTTP status. A cancelled or expired job is
- *  gone (410); an operator stop or a call outside any context is forbidden
+ *  gone (410); an administrator stop or a call outside any context is forbidden
  *  (403). All of them are 4xx, so the CLI stops instead of retrying. */
 const REFUSED_STATUS: Readonly<Record<string, number>> = {
   cancelled: 410,
@@ -99,7 +99,7 @@ export function classifyGatewayError(err: unknown): GatewayRefusal | null {
       };
     case 'ModelPassthroughError':
       // No Anthropic credentials on the instance, a job the kernel does not
-      // know, or this plugin not being a system module: configuration, not the
+      // know, or this plugin not being a system function: configuration, not the
       // job. 503 names it.
       return {
         status: 503,

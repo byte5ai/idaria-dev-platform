@@ -8,7 +8,7 @@ import type { DevJobGate, DevJobGateStore, GateAnswer } from '../pipeline/gateSt
  *
  * Two endpoints, both behind the admin session (this router is mounted behind
  * `requireAuth`, and re-reads the session as defence-in-depth):
- *   GET  /gates?status=waiting     — the operator inbox.
+ *   GET  /gates?status=waiting     — the administrator inbox.
  *   POST /gates/:gateId/resolve    — approve/reject, holder-authorized.
  *
  * The authorization mirrors conductor's `resolveAwait` holder gate exactly,

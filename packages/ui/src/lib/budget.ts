@@ -1,11 +1,11 @@
 /**
- * Epic #470 W4 — pure budget logic for the operator surface (spec §5).
+ * Epic #470 W4 — pure budget logic for the administrator surface (spec §5).
  *
  * Kept framework-free so it is unit-testable without jsdom/next-intl: the
  * actual currency rendering still goes through next-intl's `useFormatter()`
  * in the component (per web-ui/CLAUDE.md — no hardcoded-locale `Intl.*`). This
  * module owns only the *decisions*: how close a job is to its budget, and
- * whether an operator's budget input is valid.
+ * whether an administrator's budget input is valid.
  */
 
 /** A job at ≥80% of its budget shows the near-budget (warning) affordance. */
@@ -43,7 +43,7 @@ export function budgetState(
   return 'ok';
 }
 
-/** Result of validating an operator's free-text budget entry. */
+/** Result of validating an administrator's free-text budget entry. */
 export type ParsedBudget = { ok: true; value: number | null } | { ok: false };
 
 /**

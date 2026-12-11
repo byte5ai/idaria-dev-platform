@@ -7,7 +7,7 @@ import type { DevJobPhase } from '../types.js';
  * runner result, what happens next" lives here alone so the whole table is one
  * exhaustively-testable unit.
  *
- * The middleware, never the runner, decides transitions. The runner POSTs a
+ * The kernel, never the runner, decides transitions. The runner POSTs a
  * phase result; this computes the outcome.
  */
 

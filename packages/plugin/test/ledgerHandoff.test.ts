@@ -131,14 +131,14 @@ describe('#470 C11 ledger handoff entries', () => {
   });
 
   it('keeps handoff-plan.json in step with the code', () => {
-    // The operator dry-runs the handoff against production BEFORE installing
-    // anything, with core's CLI:
+    // The administrator dry-runs the handoff against production BEFORE installing
+    // anything, with the kernel's CLI:
     //
     //   node middleware/scripts/plugin-ledger-handoff.mjs \
     //     --plan packages/plugin/handoff-plan.json
     //
     // That file is a second copy of the same facts, and a second copy drifts.
-    // Here the drift is worse than usual: the plan an operator reads would
+    // Here the drift is worse than usual: the plan an administrator reads would
     // stop describing the handoff the plugin actually performs, and the dry
     // run — whose entire purpose is to be trustworthy — would be lying.
     const plan = JSON.parse(

@@ -4,11 +4,11 @@
  * ## What `activate()` is
  *
  * It is `middleware/src/index.ts:3352-3499` — the 150-line dev-platform assembly
- * block core used to run behind `DEV_PLATFORM_ENABLED` — expressed against the
- * plugin contract instead of against core's module graph. Same objects, same
+ * block the kernel used to run behind `DEV_PLATFORM_ENABLED` — expressed against the
+ * plugin contract instead of against the kernel's module graph. Same objects, same
  * order, same wire paths. What changed is where each input comes from:
  *
- * | core `index.ts` did              | `activate()` does                                    |
+ * | the kernel `index.ts` did              | `activate()` does                                    |
  * |----------------------------------|------------------------------------------------------|
  * | `if (config.devPlatform.enabled)`| the install IS the switch                             |
  * | `graphPool` from the registry    | `ctx.services.get('graphPool')`, gated by `permissions.sql` |
@@ -16,7 +16,7 @@
  * | Vault provider key + `fetch`     | the kernel's model gateway: `operatorJobs@1` + `modelPassthrough@1` |
  * | 43 `DEV_*` env keys              | 22 `setup.fields` + deployment env (`pluginConfig.ts`) |
  * | boot refusals in `loadConfig()`  | activation refusals — blast radius is one plugin      |
- * | core's migrator, slots 0022-0030 | `ctx.sql.runMigrations()` on the plugin's own ledger   |
+ * | the kernel's migrator, slots 0022-0030 | `ctx.sql.runMigrations()` on the plugin's own ledger   |
  * | `app.use(prefix, requireAuth, r)`| `ctx.routes.register(prefix, r, {auth, body})`         |
  * | `nativeToolRegistry.register`    | `ctx.tools.register`                                  |
  * | `uiRouteCatalog.registerNav('core:…')` | `ctx.uiRoutes.registerNav(...)`                 |
@@ -64,14 +64,14 @@ import {
 } from './host/modelGateway.js';
 
 // Side-effect import: declares `Request.session` for the whole compilation, the
-// way core's `auth/requireAuth.ts` did. See `host/expressSession.ts`.
+// way the kernel's `auth/requireAuth.ts` did. See `host/expressSession.ts`.
 import './host/expressSession.js';
 
 import type { Pool } from 'pg';
 
 /**
  * Re-exported so consumers depend on the DEV PLATFORM's contract rather than on
- * idaria core (#470, G8 — the `DevJob*` types left `@idaria/plugin-api`).
+ * the idaria kernel (#470, G8 — the `DevJob*` types left `@idaria/plugin-api`).
  * `export type`, so nothing is emitted into `dist/plugin.js`.
  */
 export type {
@@ -94,7 +94,7 @@ export const WIRE_PATHS = {
   /** Runner phone-home. Authenticated by the per-job bearer token INSIDE the
    *  router — never by a session, which a runner does not have. */
   runner: '/api/v1/dev-runner',
-  /** Operator admin surface (jobs, repos, gates, GitHub App admin). */
+  /** Administrator surface (jobs, repos, gates, GitHub App admin). */
   admin: '/api/v1/admin/dev-platform',
   /** GitHub App manifest-conversion callback. Authenticated by the state token
    *  the kernel's `flows` machinery minted — no session. */
@@ -120,9 +120,9 @@ export interface DevPlatformPluginHandle {
 
 /** The slice of `PluginContext` this plugin uses. Declared structurally rather
  *  than imported as the concrete type so the unit tests can drive `activate()`
- *  with a hand-built double — and so a core that predates one optional accessor
+ *  with a hand-built double — and so a kernel that predates one optional accessor
  *  is a runtime refusal with a readable message, not a `tsc` error in a repo the
- *  operator cannot rebuild. */
+ *  administrator cannot rebuild. */
 export interface DevPlatformPluginContext {
   readonly agentId: string;
   readonly secrets: {
@@ -139,8 +139,8 @@ export interface DevPlatformPluginContext {
      * OPTIONAL, and the optionality is the version guard — same pattern as
      * {@link DevPlatformPluginContext.sql}'s `seedLedger`.
      *
-     * Added in `@idaria/plugin-api` 1.4.0 (epic #470 C9, core issue #795) as the
-     * accessor an `optional_requires:` entry is consumed through. On a core that
+     * Added in `@idaria/plugin-api` 1.4.0 (epic #470 C9, kernel issue #795) as the
+     * accessor an `optional_requires:` entry is consumed through. On a kernel that
      * has it, an absent provider answers `undefined`; on one that does not, the
      * fallback is `get()` inside a `try` — see {@link optionalCapability}.
      */
@@ -157,11 +157,11 @@ export interface DevPlatformPluginContext {
     /**
      * OPTIONAL, and the optionality is the version guard.
      *
-     * Added in `@idaria/plugin-api` 1.3.0 (epic #470 C11). A core that predates
+     * Added in `@idaria/plugin-api` 1.3.0 (epic #470 C11). A kernel that predates
      * it simply does not have the method, and the correct behaviour there is to
      * let `runMigrations()` apply the nine idempotent files — slower on an
      * upgrade, never wrong. Declaring it required would make this plugin
-     * refuse to activate on a core that can in fact run it.
+     * refuse to activate on a kernel that can in fact run it.
      */
     seedLedger?(opts: {
       entries: readonly { filename: string; witnessSql: string }[];
@@ -188,7 +188,7 @@ export interface DevPlatformPluginContext {
   };
   readonly tools: {
     /**
-     * Full registration: spec + handler + options, mirroring core's
+     * Full registration: spec + handler + options, mirroring the kernel's
      * `ToolsAccessor.register` (@idaria/plugin-api pluginContext.d.ts). The
      * `handler` slot was MISSING from this hand-narrowed type, and that
      * omission is what caused the P5 activation failure: with nowhere to pass
@@ -223,7 +223,7 @@ export interface DevPlatformPluginContext {
  *  TTL. Copied from `index.ts:2547` — the reason is unchanged by the move. */
 const WEBHOOK_SECRETS_TTL_MS = 30_000;
 
-/** The daily retention sweep, at core's cron. Kept identical so an operator's
+/** The daily retention sweep, at the kernel's cron. Kept identical so an operator's
  *  log timestamps do not move when the plugin takes over the job. */
 const RETENTION_CRON = '17 3 * * *';
 
@@ -246,7 +246,7 @@ export async function activate(
     disposers.length = 0;
   };
   // Everything from here on reports its failure on the plugin card, not only in
-  // a log line. An operator whose plugin refused to activate must be able to see
+  // a log line. An administrator whose plugin refused to activate must be able to see
   // WHY without reading stdout — and the refusals below are configuration
   // mistakes, which is exactly the class they will need to fix themselves.
   try {
@@ -265,10 +265,10 @@ async function activateInner(
   undo: () => Promise<void>,
 ): Promise<DevPlatformPluginHandle> {
   // ── 1. Preconditions ─────────────────────────────────────────────────────
-  // Core guarded the whole block on `config.devPlatform.enabled && graphPool`
+  // The kernel guarded the whole block on `config.devPlatform.enabled && graphPool`
   // and, when the pool was absent, warned and carried on. A plugin does better:
   // an installed dev platform with no database can do NOTHING, and reporting
-  // healthy while contributing nothing is the failure mode an operator cannot
+  // healthy while contributing nothing is the failure mode an administrator cannot
   // see. Refuse, loudly, with the fix in the message.
   const pool = ctx.services.get<Pool>('graphPool');
   if (!pool) {
@@ -280,8 +280,8 @@ async function activateInner(
   }
   if (!ctx.sql) {
     throw new Error(
-      '@idaria/dev-platform declares `permissions.sql` but `ctx.sql` is undefined — either this core ' +
-        'predates epic #470 C7, or the operator has not granted the SQL permission. The plugin owns nine ' +
+      '@idaria/dev-platform declares `permissions.sql` but `ctx.sql` is undefined — either this kernel ' +
+        'predates epic #470 C7, or the administrator has not granted the SQL permission. The plugin owns nine ' +
         'tables and will not run against a schema it cannot migrate.',
     );
   }
@@ -312,11 +312,11 @@ async function activateInner(
   disposers.push(installUsageRecorder(optionalCapability<UsageRecorder>(ctx, 'usageTelemetry', log)));
 
   // W2: role-principal gates resolve their live holder set against the conductor
-  // role store. Core has no `conductorRoles@1` capability, so this degrades to
+  // role store. The kernel has no `conductorRoles@1` capability, so this degrades to
   // the assembly's own fail-CLOSED default — an empty holder set, meaning nobody
   // can approve a role gate. That is the safe direction (a gate that cannot be
   // approved blocks a job; a gate approvable by anyone would not), but it IS a
-  // capability regression and the operator must be told, not left to discover it
+  // capability regression and the administrator must be told, not left to discover it
   // when a job sits in `waiting` forever. SEAMS.md → S7.
   const roleHolders = optionalCapability<{ resolve(key: string): Promise<string[]> }>(
     ctx,
@@ -326,13 +326,13 @@ async function activateInner(
   if (!roleHolders) {
     log(
       '[dev-platform] no `conductorRoles@1` capability — repos configured with an approver ROLE cannot ' +
-        'have their gates approved (fail-closed). Configure a user approver until core publishes it (SEAMS.md S7).',
+        'have their gates approved (fail-closed). Configure a user approver until the kernel publishes it (SEAMS.md S7).',
     );
   }
 
-  // Spec 2042 §5.10: the kernel's model gateway. The LLM proxy reaches models
+  // Spec 2042 §5.10: the kernel's model gateway. The model proxy reaches models
   // through these two and nothing else — this plugin holds no provider key. The
-  // kernel gives them only to system modules and adds the instance's Anthropic
+  // kernel gives them only to system functions and adds the instance's Anthropic
   // credentials itself. Absent (older kernel, or not installed as a system
   // module) ⇒ the plugin still activates, and the proxy answers 503 by name;
   // the assembly logs the cause.
@@ -344,20 +344,20 @@ async function activateInner(
   {
     // ── 3. Migrations ──────────────────────────────────────────────────────
     // Nine files, slots 0022-0030, filenames preserved, under an advisory lock
-    // on the plugin's own ledger. C11 seeds that ledger from core's donor rows
+    // on the plugin's own ledger. C11 seeds that ledger from the kernel's donor rows
     // BY FILENAME with per-file schema witnesses, so an installation that
     // already has these tables reports them `skipped` rather than re-running
     // them — and all nine are idempotent even if it does.
-    // C11 — adopt what core already applied, on proof rather than on trust.
-    // Guarded: `seedLedger` is optional on the contract, so a core older than
+    // C11 — adopt what the kernel already applied, on proof rather than on trust.
+    // Guarded: `seedLedger` is optional on the contract, so a kernel older than
     // plugin-api 1.3.0 falls through to the (idempotent) apply loop instead of
     // failing to activate.
     //
-    // C15 (core issue byte5ai/idaria#814) — THIS CALL IS NOW THE FALLBACK, not
+    // C15 (kernel issue byte5ai/idaria#814) — THIS CALL IS NOW THE FALLBACK, not
     // the primary path, and it is deliberately kept.
     //
-    // On a core that runs `permissions.sql.migrations` itself before
-    // `activate()` — which is every core since C7 — this call is structurally
+    // On a kernel that runs `permissions.sql.migrations` itself before
+    // `activate()` — which is every kernel since C7 — this call is structurally
     // too late: the ledger rows are already written by the time we get here, so
     // it can only report `alreadySeeded` and `skippedNoWitness` never fires.
     // The manifest's `permissions.sql.handoff` fixes that by having the kernel
@@ -367,7 +367,7 @@ async function activateInner(
     // done, which is correct and costs one read-only transaction. Against a
     // kernel that does NOT honour `handoff` it is the only thing that performs
     // the handoff at all. Removing it would silently drop the adoption on every
-    // older core; keeping it costs a log line on newer ones. That trade is not
+    // older kernel; keeping it costs a log line on newer ones. That trade is not
     // close.
     if (ctx.sql.seedLedger) {
       const handoff = await ctx.sql.seedLedger({ entries: SEED_LEDGER_ENTRIES });
@@ -378,13 +378,13 @@ async function activateInner(
           (handoff.seeded.length > 0 ? ` — adopted: ${handoff.seeded.join(', ')}` : ''),
       );
       if (handoff.skippedNoWitness.length > 0) {
-        // The alarm. Core's ledger says these ran; the live catalog says their
+        // The alarm. The kernel's ledger says these ran; the live catalog says their
         // schema objects are not there. That is a restore, a rolled-back
         // deploy, or a manual drop — and the naive handoff would have adopted
         // them and left every request against those tables 500ing. The apply
         // loop below is the repair, so this is a WARNING and not a refusal.
         log(
-          `[dev-platform] WARNING — core's ledger records ${String(handoff.skippedNoWitness.length)} migration(s) ` +
+          `[dev-platform] WARNING — the kernel's ledger records ${String(handoff.skippedNoWitness.length)} migration(s) ` +
             `whose schema is NOT present: ${handoff.skippedNoWitness.join(', ')}. ` +
             'This database was most likely restored from a snapshot older than those migrations, or the ' +
             'objects were dropped. They are being re-applied now (all nine are idempotent). If that is a ' +
@@ -393,7 +393,7 @@ async function activateInner(
       }
     } else {
       log(
-        '[dev-platform] this core predates `ctx.sql.seedLedger` (plugin-api 1.3.0) — ' +
+        '[dev-platform] this kernel predates `ctx.sql.seedLedger` (plugin-api 1.3.0) — ' +
           'the nine migrations will be re-applied instead of adopted. They are idempotent, so this is ' +
           'slower on an existing installation, not unsafe.',
       );
@@ -418,9 +418,9 @@ async function activateInner(
     });
 
     // ── 5. Routes ──────────────────────────────────────────────────────────
-    // The mount shapes core hand-wrote, expressed as declarations.
+    // The mount shapes the kernel hand-wrote, expressed as declarations.
     //
-    //   admin   → `auth: 'session'`. Core wrapped these in `requireAuth`; the
+    //   admin   → `auth: 'session'`. The kernel wrapped these in `requireAuth`; the
     //             kernel now composes the same gate INSIDE the deactivation
     //             guard, so a deactivated plugin's prefix stops existing before
     //             any authentication runs.
@@ -430,7 +430,7 @@ async function activateInner(
     //             about a surface that does authenticate. `body: 'none'` because
     //             the router mounts its own per-route JSON parsers with
     //             per-endpoint limits (4mb events, 16kb heartbeat, 256kb result)
-    //             and proxies the LLM stream — exactly as it did under core's
+    //             and proxies the model stream — exactly as it did under the kernel's
     //             global parser.
     //   webhook → `auth: 'custom', body: 'raw'`. G3 exists for this: the bytes
     //             an HMAC is computed over must be the bytes that arrived, so
@@ -478,10 +478,10 @@ async function activateInner(
       });
       log(`[dev-platform] GitHub webhook router registered at ${WIRE_PATHS.webhooks} (raw body, HMAC auth)`);
     } else {
-      log('[dev-platform] webhooks disabled by operator config — no webhook route registered');
+      log('[dev-platform] webhooks disabled by administrator config — no webhook route registered');
     }
 
-    // ── 6. Chat orchestrator tools ─────────────────────────────────────────
+    // ── 6. Chat agent tools ─────────────────────────────────────────
     // ONE global registration; the caller is resolved PER CALL from the turn
     // context (the human driving the turn). No `userId` ⇒ fail closed. That
     // resolution is the whole authorization envelope, so its absence is not a
@@ -521,12 +521,12 @@ async function activateInner(
         );
       }
       log(
-        '[dev-platform] chat orchestrator tools registered (dev_job_start / dev_job_status / dev_job_list)',
+        '[dev-platform] chat agent tools registered (dev_job_start / dev_job_status / dev_job_list)',
       );
     } else {
       // Registering them anyway would publish three tools that refuse every
       // call — worse than not offering them, because the model would keep
-      // trying and the operator would read the refusals as a bug.
+      // trying and the administrator would read the refusals as a bug.
       log(
         '[dev-platform] no `turnContext@1` capability — chat dev-job tools NOT registered. They authorize ' +
           'per call against the human driving the turn, and there is no envelope without it (SEAMS.md S8).',
@@ -540,10 +540,10 @@ async function activateInner(
     //
     // THE HREF MOVED IN P2, and leaving it at the old path would be the
     // quietest possible way to break this plugin. `/admin/dev-platform` was a
-    // page COMPILED INTO web-ui. P2 ports those pages out of core into
-    // `packages/ui`, so core deletes that route — and a nav entry still aimed
+    // page COMPILED INTO web-ui. P2 ports those pages out of the kernel into
+    // `packages/ui`, so the kernel deletes that route — and a nav entry still aimed
     // at it renders a sidebar link to the shell's 404, with nothing in any
-    // build to say so. `/plugin-ui/<id>` is the generic host page core added
+    // build to say so. `/plugin-ui/<id>` is the generic host page the kernel added
     // in C8: it validates the id and iframes
     // `/p/<id>/ui/index.html?theme=&palette=&locale=`, which is where the
     // `ui/` directory in this package's ZIP is served from.
@@ -552,11 +552,11 @@ async function activateInner(
     // is SCOPED (`@idaria/dev-platform`), so the only URL that resolves is the
     // percent-encoded one: Express's `:pluginId` and the Next dynamic segment
     // both split on a raw `/`, making `@idaria/dev-platform` two segments that
-    // match nothing (measured in the P5 run: encoded 200, raw 404). But core's
+    // match nothing (measured in the P5 run: encoded 200, raw 404). But the kernel's
     // `HREF_SEGMENT` is the RFC 3986 unreserved set and refuses `%`, and #798
     // deliberately KEPT it strict — the shell decides "core destinations win"
     // by comparing hrefs for string equality, and admitting `%xx` would weaken
-    // every literal href to fix the one path core can spell for itself.
+    // every literal href to fix the one path the kernel can spell for itself.
     //
     // So a hand-built href here is not merely inelegant, it is unregisterable:
     // `registerNav` throws, the throw propagates out of `activateInner`, and
@@ -629,7 +629,7 @@ async function activateInner(
         await undo();
         const dropped = droppedUsageRows();
         if (dropped > 0) {
-          log(`[dev-platform] ${String(dropped)} LLM usage rows never reached a host ledger (SEAMS.md S6)`);
+          log(`[dev-platform] ${String(dropped)} model usage rows never reached a host ledger (SEAMS.md S6)`);
         }
       },
     };
@@ -645,7 +645,7 @@ async function activateInner(
  *
  * Four of the five capabilities this plugin reaches for are survivable when
  * absent, and the manifest says so: they sit under `optional_requires:` rather
- * than `requires:` (core issue #795, epic #470 C9). Two gates read those lists
+ * than `requires:` (kernel issue #795, epic #470 C9). Two gates read those lists
  * differently — the capability resolver and the install gate consider
  * `requires:` ONLY — so an `optional_requires:` entry can never keep this
  * plugin from installing or activating, which is the whole point of the split.
@@ -653,13 +653,13 @@ async function activateInner(
  * `getOptional` is the accessor that pairs with it: declared-but-unprovided
  * answers `undefined` instead of throwing. It arrived with the manifest key, in
  * plugin-api 1.4.0, so it is called through an optional-method guard — on an
- * older core the fallback is `get()` inside a `try`, which is what this function
+ * older kernel the fallback is `get()` inside a `try`, which is what this function
  * did before C9 and still means the same thing.
  *
  * The `catch` stays on BOTH paths and is not paranoia. `ctx.services.get` throws
  * `ServiceNotDeclaredError` for a name in neither list — a manifest bug, not a
  * missing provider — and the two must not be reported the same way. Catching
- * here keeps a declaration mistake from reading as "this core is too old", while
+ * here keeps a declaration mistake from reading as "this kernel is too old", while
  * still surfacing it in the log.
  */
 function optionalCapability<T>(
@@ -681,7 +681,7 @@ function optionalCapability<T>(
 /**
  * The webhook trigger surface. Built from pool + vault only — the stores are
  * stateless — exactly as `index.ts:2537` did, and deliberately NOT from the
- * assembly's instances: core built these BEFORE the full assembly so the mount
+ * assembly's instances: the kernel built these BEFORE the full assembly so the mount
  * order (raw body ahead of the global JSON parser) stayed correct, and the
  * worker claims the created jobs from the database rather than in memory.
  */

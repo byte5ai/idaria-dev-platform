@@ -23,9 +23,9 @@
  * Env: DATABASE_URL (required),
  *      DEV_PLATFORM_AUDIT_RETENTION_DAYS (default 365, used when --older-than omitted).
  */
-// No `dotenv/config`. In core this script ran inside the middleware checkout,
+// No `dotenv/config`. In the kernel this script ran inside the kernel checkout,
 // where a `.env` was the normal way to reach the database; here it is an
-// OPERATOR tool run against a deployment, and silently sourcing whatever `.env`
+// ADMINISTRATOR tool run against a deployment, and silently sourcing whatever `.env`
 // happens to be in the working directory is how a purge gets pointed at the
 // wrong database. DATABASE_URL is passed explicitly or the script refuses.
 import { Pool } from 'pg';

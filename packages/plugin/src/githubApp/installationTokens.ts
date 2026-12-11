@@ -148,7 +148,7 @@ export interface TokenEvent {
  * (recording the skip honestly rather than hiding the gap), and appends
  * metadata-only events.
  *
- * Host-side and in-memory by design: a middleware crash loses it, and the tokens
+ * Host-side and in-memory by design: a kernel crash loses it, and the tokens
  * self-expire within the hour — the boot reconciliation records
  * `token_revoke_skipped: process_restart` so the audit trail states the gap.
  */

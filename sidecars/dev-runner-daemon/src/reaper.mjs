@@ -2,12 +2,12 @@
  * Epic #470 W1 — lease reaper, orphan sweep, boot-time state rebuild (spec §7).
  *
  * THIS UNIT CLOSES THE GAP EVERY PRIOR AUDIT NOTED: `leaseExpiresAt` was recorded
- * and renewed but never ENFORCED. A wedged or compromised middleware could create
+ * and renewed but never ENFORCED. A wedged or compromised kernel could create
  * allowed-image jobs and leave dind resources pinned indefinitely, because the
- * daemon only ever tore a container down when the middleware ASKED (DELETE). The
+ * daemon only ever tore a container down when the kernel ASKED (DELETE). The
  * reaper makes the daemon self-authoritative for containers: the two-sided
  * authority the spec's §7 table demands — the daemon lease reaper is authoritative
- * for containers (survives middleware death); the middleware `reap()` for DB state.
+ * for containers (survives kernel death); the kernel `reap()` for DB state.
  *
  * Three jobs, one periodic timer:
  *
@@ -61,7 +61,7 @@ import { withDeadline } from './deadline.mjs';
  * @property {(msg: string) => void} [log]
  */
 
-/** Default sweep cadence (spec §7: "its 60 s reaper"). The middleware renews at
+/** Default sweep cadence (spec §7: "its 60 s reaper"). The kernel renews at
  *  TTL/3 and the min lease is 30 s, so a 30 s cadence catches an expired lease
  *  within one interval without hammering the engine. */
 export const DEFAULT_SWEEP_INTERVAL_MS = 30_000;
@@ -189,8 +189,8 @@ export function createReaper(deps) {
       await reapRegistered(jobId, 'boot_stale');
     }
     for (const record of jobManager.list()) {
-      // The lease says "the middleware still wants this". The hard deadline says
-      // "the daemon will not run it any longer, whatever the middleware wants" —
+      // The lease says "the kernel still wants this". The hard deadline says
+      // "the daemon will not run it any longer, whatever the kernel wants" —
       // without it, endless renewals pin a container forever and the daemon is
       // no longer self-authoritative for containers.
       const pastDeadline = isLeaseExpired(record.hardDeadlineAt, nowMs);
@@ -299,8 +299,8 @@ export function createReaper(deps) {
       // with the old daemon. A healthy job renewed for an hour looks, from its
       // label alone, an hour overdue; reaping on the label would kill exactly
       // the jobs this rebuild exists to preserve. So every adopted job gets a
-      // window: long enough for the middleware to re-assert its lease against
-      // the restarted daemon, short enough that a job whose middleware never
+      // window: long enough for the kernel to re-assert its lease against
+      // the restarted daemon, short enough that a job whose kernel never
       // returns still dies — the ordinary sweep then reaps it as
       // `lease_expired`, one interval later, through the same path.
       const labelExpiry = Date.parse(c.leaseExpiresAt);

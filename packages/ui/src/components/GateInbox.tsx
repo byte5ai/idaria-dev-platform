@@ -17,7 +17,7 @@ import {
 import { PrettyArtifact } from '@/components/PrettyArtifact';
 
 /**
- * Epic #470 W2 — the operator gate inbox (UI spec §5). Lists every job parked at
+ * Epic #470 W2 — the administrator gate inbox (UI spec §5). Lists every job parked at
  * `await_human`: its job id, the plan under review (a link to the plan artifact
  * plus its sha256), the agent's clarifying questions, the deadline, and the
  * holders currently authorized to resolve it. Each gate has an approve/reject

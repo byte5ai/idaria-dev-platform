@@ -26,7 +26,7 @@
  *   (d) Never trust caller-supplied policy. The allowlist enters this module ONLY
  *       through `JobRegistry.register`, which the daemon calls over the
  *       bearer-authed control plane from the policy IT fetched from the
- *       middleware — never from the job on the data plane.
+ *       kernel — never from the job on the data plane.
  */
 
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -35,7 +35,7 @@ import { classifyEgressEntry, isInternalIp } from './netClassify.mjs';
 
 /** Ports the proxy will dial by default (spec §6 rule 3: "443 or an explicitly
  *  listed port"). 443 for CONNECT/TLS, 80 for absolute-form plain HTTP. The
- *  middleware host is reached on its own port via the internal-destination rule,
+ *  kernel host is reached on its own port via the internal-destination rule,
  *  which bypasses this gate. */
 export const DEFAULT_ALLOWED_PORTS = Object.freeze([80, 443]);
 
@@ -131,9 +131,9 @@ export function canonicalizeHost(hostname) {
  * Compile an allowlist (bare hosts + `*.suffix` wildcards) into an exact-match set
  * and a suffix list — CANONICALISED, so the proxy matches exactly the host it will
  * resolve. A bare entry is validated by `classifyEgressEntry` (the same classifier
- * the daemon keeps in lockstep with the middleware); a `*.suffix` entry validates
+ * the daemon keeps in lockstep with the kernel); a `*.suffix` entry validates
  * its suffix the same way. Any invalid entry throws — the control-plane push has
- * already been validated middleware-side, so a bad entry reaching the proxy is a
+ * already been validated kernel-side, so a bad entry reaching the proxy is a
  * confused or hostile pusher and fails loudly (lesson (b): build allowlists, never
  * silently drop from them).
  *
@@ -302,7 +302,7 @@ export function parseProxyAuthorization(header) {
  * @property {string | null} reason Stable non-sensitive slug (`bad_auth`,
  *   `port_not_allowed`, `not_allowlisted`, …); null on allow.
  * @property {boolean} allowInternal When true, the resolved-IP internal check is
- *   skipped — the single deliberate internal destination (the middleware) whose
+ *   skipped — the single deliberate internal destination (the kernel) whose
  *   address is legitimately RFC1918.
  * @property {'internal' | 'allowlist' | null} matched Which rule allowed it.
  */
@@ -314,7 +314,7 @@ export function parseProxyAuthorization(header) {
  * allow, in `proxy.mjs`, against exactly the host judged here (lesson (c)).
  *
  *   1. No / bad proxy auth, or unknown/expired job, or wrong token → 407 bad_auth.
- *   2. Target is the single internal destination (middleware host:port) → allow,
+ *   2. Target is the single internal destination (kernel host:port) → allow,
  *      allowInternal (its RFC1918 address is expected, not a rebind).
  *   3. Port not in the allowed set → 403 port_not_allowed.
  *   4. Host on the job's effective allowlist → allow.
@@ -371,7 +371,7 @@ export function decideRequest(req, ctx) {
  * resolves to `169.254.169.254` or an RFC1918 address is a rebind, not a
  * destination. On success it pins to a single vetted IP so the socket connects to
  * exactly the address that was checked, never a re-resolution (lesson (c)). The
- * one internal destination (the middleware) passes `allowInternal` and skips the
+ * one internal destination (the kernel) passes `allowInternal` and skips the
  * internal check.
  *
  * @param {readonly ResolvedAddress[]} addresses
@@ -408,16 +408,16 @@ export function classifyResolvedAddresses(addresses, opts = {}) {
  */
 
 /**
- * Batched event client → the middleware's phone-home surface (spec §6). Flushes
+ * Batched event client → the kernel's phone-home surface (spec §6). Flushes
  * every `flushIntervalMs` or at `maxBatch`, and IMMEDIATELY on any `deny` so a
  * refusal is never delayed behind a batch window. The POST is bounded + pinned
  * exactly like `policyClient` (redirect:'error', one abort signal spanning the
  * whole request); a flush failure is logged and dropped — audit is best-effort and
  * must never wedge the data plane.
  *
- * NOTE (spec §6 / this unit's acceptance): the middleware route this posts to
+ * NOTE (spec §6 / this unit's acceptance): the kernel route this posts to
  * (`POST /api/v1/dev/internal/egress-events`) is NOT built in this unit. The
- * client is defined and wired here per instruction; the middleware surface is a
+ * client is defined and wired here per instruction; the kernel surface is a
  * separate deliverable. Events carry ONLY hostnames/ports/decisions — never a URL
  * path, header, body, or credential — so a token can never leak into the log.
  *

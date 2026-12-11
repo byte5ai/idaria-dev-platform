@@ -17,15 +17,15 @@ implement → review pipeline, and opens a pull request. Human approval gates, a
 diff policy, a per-job cost budget and a default-deny egress proxy bound what it
 can do.
 
-It contributes an operator SPA, HTTP routes, three chat tools, background
+It contributes an administrator SPA, HTTP routes, three chat tools, background
 workers, and **nine database tables it migrates itself**.
 
 ## Before you install
 
-- **idaria core with `@idaria/plugin-api` 1.120.0 or newer** — the version the
+- **idaria kernel with `@idaria/plugin-api` 1.120.0 or newer** — the version the
   plugin is built against (ADR 0405); such a kernel loads the `system-module` kind and publishes the model gateway.
 - **The instance's Anthropic model provider, configured.** The Claude CLI in a
-  job's runner talks to this plugin's LLM proxy; the proxy forwards each call
+  job's runner talks to this plugin's model proxy; the proxy forwards each call
   through the kernel, which adds the instance's Anthropic credentials. There is
   no API-key setting here. Without a key on the instance every model call
   answers 503 `model_passthrough.no_credentials`; without the gateway (an older
@@ -38,7 +38,7 @@ workers, and **nine database tables it migrates itself**.
 `graphPool@1` is the only hard capability requirement. Without a declared
 provider, install is refused with `install.missing_capability` (HTTP 409).
 
-## Two operator grants are required
+## Two administrator grants are required
 
 The manifest asks; a human has to agree. Neither is implied by installing, and
 without them the plugin does not work.
@@ -55,7 +55,7 @@ without them the plugin does not work.
 consent and activates in the same request, and **Skip** grants nothing without
 losing the install. Afterwards, the plugin page has a **Permissions** panel
 (`#grants`) with a toggle per grant. Applying either re-activates the plugin in
-process — **no middleware restart**.
+process — **no kernel restart**.
 
 Skipping the SQL grant leaves the plugin `errored`, because it reaches for the
 database in `activate()`. That is recoverable from the panel at any time; it
@@ -68,7 +68,7 @@ unchanged.
 
 Exact steps, refusal codes, and the hand-INSERT procedure for cores older than
 [byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824):
-[Operator Guide §4](../../docs/OPERATOR-GUIDE.md#4-the-two-operator-grants).
+[Administrator Guide §4](../../docs/OPERATOR-GUIDE.md#4-the-two-administrator-grants).
 
 ## Optional capabilities
 
@@ -79,10 +79,10 @@ before install.
 
 | Absent | You lose |
 |---|---|
-| `turnContext@1` | The three chat tools are not registered at all. Use the operator UI. |
+| `turnContext@1` | The three chat tools are not registered at all. Use the administrator UI. |
 | `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent. |
 | `usageTelemetry@1` | No cost-dashboard rows. **Per-job budgets keep enforcing.** |
-| `conductorRoles@1` | Role-approver gates become unapprovable (fail-closed). Use named approvers. |
+| `conductorRoles@1` | Group-approver gates (`role` in code) become unapprovable (fail-closed). Use named approvers. |
 
 ## Credentials — you enter these yourself
 
@@ -97,10 +97,10 @@ GitHub App is the recommended credential — the runner then receives a freshly
 minted, single-repo, read-only token that is revoked when the job ends. See
 [`docs/SECRETS.md`](../../docs/SECRETS.md).
 
-## Upgrading from the Dev Platform inside core
+## Upgrading from the Dev Platform inside the kernel
 
-If you ran this subsystem inside core, migration slots 0022–0030 are already
-applied and recorded in **core's** ledger. `handoff-plan.json` ships in this ZIP
+If you ran this subsystem inside the kernel, migration slots 0022–0030 are already
+applied and recorded in **the kernel's** ledger. `handoff-plan.json` ships in this ZIP
 so you can dry-run the adoption against your real database before installing:
 
 ```bash
@@ -111,7 +111,7 @@ DATABASE_URL=… node scripts/plugin-ledger-handoff.mjs --plan <this-zip>/handof
 Dry run is the default; `--apply` is the only way to write. Each of the nine
 files is adopted only where a **witness** proves the schema object it creates is
 actually present — the case that matters is rows present, tables absent.
-[Operator Guide §7](../../docs/OPERATOR-GUIDE.md#7-migration-handoff).
+[Administrator Guide §7](../../docs/OPERATOR-GUIDE.md#7-migration-handoff).
 
 ## Uninstall
 
@@ -119,7 +119,7 @@ actually present — the case that matters is rows present, tables absent.
 loops are disposed; the nine `dev_*` tables and all rows survive, so a reinstall
 is lossless. To actually destroy the data there is an explicit, type-to-confirm
 purge route — see
-[Operator Guide §10](../../docs/OPERATOR-GUIDE.md#10-uninstall-and-purge).
+[Administrator Guide §10](../../docs/OPERATOR-GUIDE.md#10-uninstall-and-purge).
 
 **The grants do not survive.** Uninstall purges both grant tables, so a
 reinstall starts un-granted and asks again rather than inheriting the previous

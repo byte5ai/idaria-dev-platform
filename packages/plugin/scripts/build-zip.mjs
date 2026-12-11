@@ -15,7 +15,7 @@
  * Adapted from `idaria-integration-odoo/scripts/build-zip.mjs`. The differences
  * are the workspace layout (this package sits under `packages/plugin`, so the
  * script resolves paths from its own location, not from an assumed CWD) and the
- * `ui/` payload — the compiled operator SPA that `packages/ui` builds into this
+ * `ui/` payload — the compiled administrator SPA that `packages/ui` builds into this
  * package (epic #470 P2).
  *
  * ## It does NOT bundle
@@ -27,7 +27,7 @@
  * ## Archive layout: FLAT, on purpose
  *
  * `manifest.yaml`, `package.json` and `dist/` sit at the archive root — no
- * wrapping `<id>-<version>-package/` directory. This matches what the hub has
+ * wrapping `<id>-<version>-package/` directory. This matches what the idaria Hub has
  * always received from `@idaria/integration-odoo`. The Telegram script nests
  * its payload one level deeper; the two shapes are not interchangeable.
  *
@@ -89,15 +89,15 @@ const repoRoot = resolve(pkgRoot, '..', '..');
  *
  * `handoff-plan.json` is REQUIRED for a narrower but similar reason (epic #470
  * C11). `activate()` performs the ledger handoff unconditionally; the plan file
- * is how an operator DRY-RUNS that handoff against production first, with
- * core's `middleware/scripts/plugin-ledger-handoff.mjs`. A ZIP without it
+ * is how an administrator DRY-RUNS that handoff against production first, with
+ * the kernel's `middleware/scripts/plugin-ledger-handoff.mjs`. A ZIP without it
  * installs perfectly and quietly removes the only step that de-risks the
  * upgrade. `ledgerHandoff.test.ts` proves the file agrees with the code, so a
  * missing one here is a packaging bug, not a choice.
  *
  * `README.md` moved from optional to REQUIRED with issue #11. It is the only
- * documentation that travels with the artifact — the hub renders a storefront
- * page from the manifest and links no repository, so an operator inspecting an
+ * documentation that travels with the artifact — the idaria Hub renders a storefront
+ * page from the manifest and links no repository, so an administrator inspecting an
  * unzipped plugin has this file or has nothing.
  */
 const REQUIRED_FILES = ['manifest.yaml', 'handoff-plan.json', 'README.md'];
@@ -110,10 +110,10 @@ const OPTIONAL_DIRS = ['assets', 'skills'];
  * the same one that made `migrations/` required after the first cut of this
  * script shipped without it.
  *
- * `activate()` registers a nav entry pointing at `/plugin-ui/<id>`, which core
+ * `activate()` registers a nav entry pointing at `/plugin-ui/<id>`, which kernel
  * renders as an iframe onto `/p/<id>/ui/index.html`. A ZIP cut without `ui/`
  * therefore installs cleanly, activates cleanly, adds a nav entry to the
- * operator's sidebar — and answers 404 when they click it. Optional would mean
+ * administrator's sidebar — and answers 404 when they click it. Optional would mean
  * "a build that forgot to run `vite build` ships silently"; required means it
  * fails here, where the fix is one command.
  *
@@ -137,7 +137,7 @@ const OPTIONAL_DIRS = ['assets', 'skills'];
  *
  * `packages/plugin/ui` is in the list because it is `packages/ui`'s output
  * written into this package. A vite run that fails leaves the PREVIOUS bundle
- * there, which stages, zips and installs, serving whatever the operator's last
+ * there, which stages, zips and installs, serving whatever the administrator's last
  * successful build happened to contain.
  */
 const BUILD_OUTPUTS = [
@@ -156,7 +156,7 @@ if (!pkg.name || !pkg.version) {
 }
 
 // --- version drift guard ---------------------------------------------------
-// The version lives in two files and the hub reads the MANIFEST, not
+// The version lives in two files and the idaria Hub reads the MANIFEST, not
 // package.json. When they disagree, the published artifact carries a different
 // version than the repository believes it cut — which is how a release ends up
 // unattributable to a commit. Measured drift of exactly this kind is why the
@@ -171,7 +171,7 @@ if (!manifestVersion) {
 if (manifestVersion !== pkg.version) {
   throw new Error(
     `version drift: package.json says ${pkg.version}, manifest.yaml says ${manifestVersion}. ` +
-      'The hub reads the manifest — bump both.',
+      'The idaria Hub reads the manifest — bump both.',
   );
 }
 
@@ -190,7 +190,7 @@ if (floorVersion !== sdkVersion) {
 }
 
 // --- identity drift guard --------------------------------------------------
-// Same class of bug, one field over. The hub keys a plugin by `identity.id`;
+// Same class of bug, one field over. The idaria Hub keys a plugin by `identity.id`;
 // npm keys it by `name`. If they diverge, an upgrade silently installs a second
 // plugin alongside the first instead of replacing it.
 const manifestId = manifestText.match(/^\s{2}id:\s*["']?([^"'\s]+)/m)?.[1];
@@ -201,7 +201,7 @@ if (manifestId !== pkg.name) {
 }
 
 // --- lockfile drift guard --------------------------------------------------
-// The version lives in a THIRD file, and that one is not read by the hub, by
+// The version lives in a THIRD file, and that one is not read by the idaria Hub, by
 // `tsc` or by `npm ci` — which is why `package-lock.json` sat at 0.3.1 through
 // three releases while everything above it moved (issue #16). A lockfile is the
 // most-read file in a public repository and the least-verified one here, so the
@@ -290,10 +290,10 @@ for (const rel of [...OPTIONAL_FILES, ...OPTIONAL_DIRS]) {
 }
 
 // --- sourcemaps ------------------------------------------------------------
-// Stripped from the ARCHIVE, not from the build. `.map` sits in core's ZIP
+// Stripped from the ARCHIVE, not from the build. `.map` sits in the kernel's ZIP
 // extension allowlist (middleware/src/plugins/zipExtractor.ts:28), so nothing
-// downstream rejects one and nothing downstream reads one either: no operator
-// opens devtools against a plugin bundle inside core's sandboxed iframe, and
+// downstream rejects one and nothing downstream reads one either: no administrator
+// opens devtools against a plugin bundle inside the kernel's sandboxed iframe, and
 // the plugin's own `dist/` runs server-side where the map is never fetched.
 // It is dead weight that is also a disclosure — a `.js.map` carries the full
 // original TypeScript, so shipping it publishes the plugin's source into every

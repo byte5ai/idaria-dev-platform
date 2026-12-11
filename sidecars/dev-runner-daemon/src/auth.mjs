@@ -2,12 +2,12 @@
  * Epic #470 W1 — daemon HTTP bearer auth (spec §4).
  *
  * The daemon control-plane API is a privileged surface: a caller that reaches it
- * can create job containers. It sits on the `dev-control` network the middleware
+ * can create job containers. It sits on the `dev-control` network the kernel
  * alone joins, so the bearer is a SECOND layer, not the only one (review finding
  * S3). This module owns the token contract:
  *
- *   - `DEV_RUNNER_DAEMON_TOKEN` is a COMMA-SEPARATED list so an operator can add
- *     a new token, roll the middleware onto it, then drop the old one — zero
+ *   - `DEV_RUNNER_DAEMON_TOKEN` is a COMMA-SEPARATED list so an administrator can add
+ *     a new token, roll the kernel onto it, then drop the old one — zero
  *     downtime rotation. Every non-empty entry authenticates.
  *   - Each token must be >= 32 chars; the daemon REFUSES TO START otherwise
  *     (`parseDaemonTokens` throws), so a weak/empty secret can never ship.
@@ -15,7 +15,7 @@
  *     token, hashing both sides to a fixed 32-byte digest so neither a token's
  *     length nor its bytes leak through a timing side channel, and iterating the
  *     whole list without an early return so "which token matched" does not leak
- *     either (the same construction the middleware's `verifyRunnerToken` uses).
+ *     either (the same construction the kernel's `verifyRunnerToken` uses).
  */
 
 import { createHash, timingSafeEqual } from 'node:crypto';

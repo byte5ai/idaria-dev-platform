@@ -1,12 +1,12 @@
 /**
  * Epic #470 W1 — parity test for the daemon's egress-entry classifier.
  *
- * `src/netClassify.mjs` is a COPY of the middleware's own classifier
+ * `src/netClassify.mjs` is a COPY of the kernel's own classifier
  * (`middleware/src/devplatform/deriveJobPolicy.ts` → `classifyEgressEntry`, and
  * the `ssrfGuard.ts` IP predicates). The copy is deliberate — the daemon is a
- * standalone sidecar and must not import the middleware's TypeScript — so this
+ * standalone sidecar and must not import the kernel's TypeScript — so this
  * table is the guard against the two drifting: every case below states what the
- * middleware's classifier does, and the daemon copy must agree.
+ * kernel's classifier does, and the daemon copy must agree.
  *
  * Keep this table in lockstep with `middleware/test/ssrfGuard.test.ts` and the
  * `deriveJobPolicy` egress-validation tests: a change on either side that lets
@@ -25,8 +25,8 @@ describe('netClassify — classifyEgressEntry parity with the middleware', () =>
     ['GitHub.com', 'github.com'],
     ['codeload.github.com', 'codeload.github.com'],
     ['registry.npmjs.org', 'registry.npmjs.org'],
-    // operator-chosen internal NAMES are kept (a deliberate allowlist choice,
-    // unlike a raw metadata-range IP literal) — parity with the middleware.
+    // administrator-chosen internal NAMES are kept (a deliberate allowlist choice,
+    // unlike a raw metadata-range IP literal) — parity with the kernel.
     ['artifactory.internal', 'artifactory.internal'],
     ['host.local', 'host.local'],
     // a single trailing FQDN dot is normalised away.
@@ -54,7 +54,7 @@ describe('netClassify — classifyEgressEntry parity with the middleware', () =>
     ['github.com@169.254.169.254', 'path/userinfo'],
     ['*.evil.example', 'wildcard'],
     // `host:port` is scheme-shaped, so it trips the scheme check first — same as
-    // the middleware. The port/IPv6 branch below catches the forms that are NOT
+    // the kernel. The port/IPv6 branch below catches the forms that are NOT
     // scheme-shaped (a bare IPv6 literal starting with ':').
     ['github.com:8080', 'scheme'],
     ['::1', 'port or is an IPv6 literal'],

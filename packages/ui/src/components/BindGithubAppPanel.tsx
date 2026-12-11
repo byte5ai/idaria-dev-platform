@@ -14,14 +14,14 @@ import {
  * Epic #470 W2 — bind an existing repo to a `github_app` credential (UI spec §2,
  * "repo credential step"). This is the W2 upgrade path for a repo onboarded in
  * W0 with a device-flow or PAT credential: pick the GitHub App path and supply
- * the installation that covers this repo. The middleware proves the installation
+ * the installation that covers this repo. The kernel proves the installation
  * actually covers the repo before it persists anything (a wrong id is a 400,
  * never a silent bind), and returns branch-protection `warnings` we surface.
  *
  * Why an installation id INPUT and not a picker: the browser API exposes the
  * App registry and each App's installation COUNT, but not the installation ids
  * (those are minted by GitHub during install and returned to the post-install
- * `setup` redirect). So the operator installs the App, then pastes the id GitHub
+ * `setup` redirect). So the administrator installs the App, then pastes the id GitHub
  * showed — the App list below links straight to each App to install/inspect.
  *
  * No spinner (Lume §7.3): the bind button carries `busy`.

@@ -1,4 +1,4 @@
-# Operator Guide — `@idaria/dev-platform`
+# Administrator Guide — `@idaria/dev-platform`
 
 Everything needed to install, consent to, credential, run, upgrade and remove
 the Dev Platform. The [README](../README.md) is the project overview; this is
@@ -7,7 +7,7 @@ the runbook.
 - [1. What you are installing](#1-what-you-are-installing)
 - [2. Prerequisites](#2-prerequisites)
 - [3. Install](#3-install)
-- [4. The two operator grants](#4-the-two-operator-grants)
+- [4. The two administrator grants](#4-the-two-administrator-grants)
 - [5. Credentials — you enter these yourself](#5-credentials--you-enter-these-yourself)
 - [6. Choosing a runner backend](#6-choosing-a-runner-backend)
 - [7. Migration handoff](#7-migration-handoff)
@@ -28,7 +28,7 @@ request. Human approval gates, a diff policy, a per-job cost budget and a
 default-deny egress proxy bound what it can do.
 
 The plugin contributes nine database tables it migrates itself, three chat
-tools, three background workers, an operator SPA, and HTTP routes — three of
+tools, three background workers, an administrator SPA, and HTTP routes — three of
 which are served without a kernel session and therefore need your explicit
 consent (§4).
 
@@ -36,17 +36,17 @@ consent (§4).
 
 | Requirement | Why |
 |---|---|
-| **idaria core with `@idaria/plugin-api` 1.120.0 or newer** | The version the plugin is built against (ADR 0405; earlier floors: 1.114.0 in 0.5.0, 1.78.0 in 0.4.0): a kernel that loads the `system-module` kind and publishes the model gateway (`operatorJobs@1` + `modelPassthrough@1`). It contains everything older floors named — `ctx.sql.seedLedger` (1.5.0) and `permissions.sql.handoff` (1.6.0, G7, §12). |
+| **idaria kernel with `@idaria/plugin-api` 1.120.0 or newer** | The version the plugin is built against (ADR 0405; earlier floors: 1.114.0 in 0.5.0, 1.78.0 in 0.4.0): a kernel that loads the `system-module` kind and publishes the model gateway (`operatorJobs@1` + `modelPassthrough@1`). It contains everything older floors named — `ctx.sql.seedLedger` (1.5.0) and `permissions.sql.handoff` (1.6.0, G7, §12). |
 | **Postgres-backed knowledge graph** | The job, repo, gate and artifact tables live in `graphPool`. With an in-memory graph the plugin **refuses to activate** rather than pretending to work — set `DATABASE_URL` and install the Neon knowledge-graph plugin first. |
 | **A runner backend** | Fly Machines or local Docker. See §6. |
-| **The instance's Anthropic model provider** | The plugin holds no provider key. Its LLM proxy forwards through the kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, plugin-api 1.78.0), which adds the instance's Anthropic credentials. Each dev job's model calls run inside one kernel operator job (model-call budget `llm_max_model_calls`, deadline = the job's remaining wall clock). |
+| **The instance's Anthropic model provider** | The plugin holds no provider key. Its model proxy forwards through the kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, plugin-api 1.78.0), which adds the instance's Anthropic credentials. Each dev job's model calls run inside one kernel operator job (model-call budget `llm_max_model_calls`, deadline = the job's remaining wall clock). |
 
-`graphPool@1` is the plugin's only hard capability requirement. If core cannot
+`graphPool@1` is the plugin's only hard capability requirement. If the kernel cannot
 provide it, install is refused with HTTP 409 `install.missing_capability`.
 
 ## 3. Install
 
-**From the hub.** In your idaria instance, open **Admin → Registries**, add
+**From the store.** In your idaria instance, open **Admin → Registries**, add
 `https://hub.idaria.ai`, then install **Dev Platform** from
 **Admin → Plugins → Store**.
 
@@ -64,16 +64,18 @@ directory.
 
 > **Never re-upload a changed ZIP under the same version.** The previously
 > `import()`ed module is reused from Node's ESM cache, so the old code keeps
-> serving until you restart the middleware. Bump the version instead. This cost
-> real time during the acceptance run; it will cost an operator more.
+> serving until you restart the kernel. Bump the version instead. This cost
+> real time during the acceptance run; it will cost an administrator more.
 
-## 4. The two operator grants
+<a id="4-the-two-operator-grants"></a>
+
+## 4. The two administrator grants
 
 The manifest *asks*; a human has to *agree*. Neither grant is implied by
 installing — but both are now answered in the admin UI, in the install wizard
-or on the plugin page, and neither needs a middleware restart.
+or on the plugin page, and neither needs a kernel restart.
 
-> **Does your core have this?** The consent surface arrived with core PR
+> **Does your kernel have this?** The consent surface arrived with kernel PR
 > [byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824) (epic #470
 > C16). No `@idaria/plugin-api` type changed with it, so the version number
 > cannot answer the question — ask the server:
@@ -130,14 +132,14 @@ tick the box to grant the ledger the plugin now asks for.
 
 ### 4.3 What you are agreeing to
 
-**The SQL permission (`permissions.sql`).** Core provisions `ctx.sql` only
+**The SQL permission (`permissions.sql`).** The kernel provisions `ctx.sql` only
 against a grant whose ledger matches the manifest character for character; any
 difference is not a partial grant, it is no grant. The ledger is taken from the
 manifest and the granting identity from your session — neither is anything a
 request body can dictate.
 
-The name is not arbitrary: core derives `plg_<sanitized-plugin-id>_` from the id
-*it* knows and rejects anything outside it. `plg_` is kernel-reserved so no core
+The name is not arbitrary: the kernel derives `plg_<sanitized-plugin-id>_` from the id
+*it* knows and rejects anything outside it. `plg_` is kernel-reserved so no kernel
 table can live there, and the folded id means one plugin cannot nominate
 another's ledger and forge its migration history.
 
@@ -157,7 +159,7 @@ activation failure: the route falls through to `requireAuth` and answers 401,
 which is both the fail-closed direction and what every plugin installed before
 this surface existed already depends on.
 
-**Consent can never exceed the declaration.** Core refuses
+**Consent can never exceed the declaration.** The kernel refuses
 `runtime.sql_not_declared` and `runtime.public_path_not_declared` for anything
 this manifest does not ask for, so the consent surface cannot itself be used to
 hand a plugin your database or make an arbitrary URL public.
@@ -165,14 +167,14 @@ hand a plugin your database or make an arbitrary URL public.
 ### 4.4 For automation — the admin API
 
 The UI calls one route, and so can you. Both grants travel together, behind
-operator auth:
+administrator auth:
 
 ```bash
 # What the manifest asks for, what is granted, the resulting state, and what is
 # still missing
 curl -X GET "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants"
 
-# Grant both. Takes effect in-process — no middleware restart.
+# Grant both. Takes effect in-process — no kernel restart.
 curl -X PUT "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants" \
   -H 'Content-Type: application/json' \
   -d '{"sql":true,
@@ -190,7 +192,7 @@ that table), `503` (no database is configured, so nothing was recorded), and the
 two `not_declared` codes above.
 
 The older route keeps its exact request and response shape as an alias over the
-same core, so existing automation does not need rewriting:
+same kernel, so existing automation does not need rewriting:
 
 ```bash
 curl -X PUT "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/public-paths" \
@@ -198,9 +200,9 @@ curl -X PUT "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/public-
   -d '{"paths":["/api/v1/dev-runner","/api/webhooks/github","/api/v1/dev-platform"]}'
 ```
 
-`node scripts/acceptance-local.mjs` drives the unified route when the core under
+`node scripts/acceptance-local.mjs` drives the unified route when the kernel under
 test ships it and falls back to the pre-#824 pair when it does not, so the
-acceptance run exercises whichever path a real operator would be using.
+acceptance run exercises whichever path a real administrator would be using.
 
 ## 5. Credentials — you enter these yourself
 
@@ -208,7 +210,7 @@ acceptance run exercises whichever path a real operator would be using.
 credentials in its own vault namespace, so after installing — and after any
 reinstall — you re-connect each repository by hand.
 
-A one-time core migration hook was rejected because it would move credentials
+A one-time kernel migration hook was rejected because it would move credentials
 silently. The right moment to notice that a GitHub App private key has entered a
 plugin's namespace is *while it is happening*, not during an incident.
 
@@ -245,7 +247,7 @@ Two secrets belong to the deployment rather than the plugin, and live in
 - `DEV_RUNNER_DAEMON_TOKEN` — a **comma-separated list**, for zero-downtime
   rotation. Both ends accept every token in the list and send the first, so the
   procedure is: prepend the new token → restart → drop the old one.
-- **No LLM provider key** — the kernel's model gateway adds the instance's
+- **No model provider key** — the kernel's model gateway adds the instance's
   Anthropic credentials (`modelPassthrough@1`). A key an older version left at
   `core:dev-platform` / `llm/anthropic/api_key` is no longer read.
 
@@ -302,7 +304,7 @@ flyctl apps create <runner-app> --org <org>
 Two boot-time refusals, both of which log and simply skip registration:
 
 - `DEV_FLY_RUNNER_APP` equal to this app's `FLY_APP_NAME` — refusing to
-  provision runners into the middleware's own app.
+  provision runners into the kernel's own app.
 - `DEV_FLY_RUNNER_APP` set but no runner image.
 
 Missing token → `devplatform.fly_deploy_token_missing`. The token is read from
@@ -315,22 +317,22 @@ Sizing: `DEV_FLY_REGION`, `DEV_FLY_GUEST_CPUS` (1), `DEV_FLY_GUEST_MEMORY_MB`
 ### Local process (`kind=local`) — development only
 
 `DEV_PLATFORM_BACKEND=local`, plus setup fields `unsafe_local: true` **and**
-`unsafe_local_uid`. Agent-written code then runs on the middleware host itself.
+`unsafe_local_uid`. Agent-written code then runs on the kernel host itself.
 A missing uid is a hard activation refusal, not a warning.
 
 ## 7. Migration handoff
 
-If you ran the Dev Platform *inside* core, migration slots 0022–0030 are already
-applied and recorded in **core's** ledger. This plugin's ledger starts empty, so
+If you ran the Dev Platform *inside* the kernel, migration slots 0022–0030 are already
+applied and recorded in **the kernel's** ledger. This plugin's ledger starts empty, so
 without a handoff `runMigrations()` re-applies all nine.
 
-`ctx.sql.seedLedger()` records them as applied instead — but never on core's
+`ctx.sql.seedLedger()` records them as applied instead — but never on the kernel's
 word. Each of the nine files carries a **witness** proving the schema object it
 creates is actually present.
 
 The case that makes this necessary is *rows present, tables absent*: a restore
 from a snapshot older than the migrations, a version-skewed rollback, an
-operator who dropped a table during an incident. A handoff that trusted core's
+administrator who dropped a table during an incident. A handoff that trusted the kernel's
 rows would activate green and 500 on every request. With witnesses the seed
 declines, the migration runner applies the files, and that is the repair.
 
@@ -338,7 +340,7 @@ declines, the migration runner applies the files, and that is the repair.
 
 `handoff-plan.json` ships in the ZIP precisely so you can see the plan against
 your real database **before** the plugin is installed and before a single row is
-written. Core ships the CLI (`middleware/scripts/plugin-ledger-handoff.mjs`,
+written. The kernel ships the CLI (`middleware/scripts/plugin-ledger-handoff.mjs`,
 epic #470 C11):
 
 ```bash
@@ -368,8 +370,8 @@ server before it can escape the dry run, and a writing witness is refused before
 it can touch the donor ledger or any bystander table.
 
 The CLI names no plugin and no table — the plan file supplies the id, the
-ledger, the migrations directory and the entries. That is core's decoupling
-ratchet at work, not tidiness: no core file may name the extracted plugin.
+ledger, the migrations directory and the entries. That is the kernel's decoupling
+ratchet at work, not tidiness: no kernel file may name the extracted plugin.
 
 **Reading the report.** `seeded` were adopted on proof · `applied` were left for
 the migration runner · `alreadySeeded` were already in this plugin's ledger ·
@@ -384,9 +386,9 @@ Running the CLI is optional — installing the plugin performs the same handoff
 itself. It exists so the most irreversible-looking step of the epic can be read
 before it is taken.
 
-Since 0.3.1 the manifest also declares `permissions.sql.handoff`, so a core with
+Since 0.3.1 the manifest also declares `permissions.sql.handoff`, so a kernel with
 `@idaria/plugin-api` 1.6.0 or newer runs this plan **before** its own migration
-runner and the handoff reports real numbers. **On an older core the key is
+runner and the handoff reports real numbers. **On an older kernel the key is
 ignored** — the pre-activate migration run gets there first, `seedLedger` can
 only answer `alreadySeeded`, and `skippedNoWitness` never fires. That is exactly
 when running the dry run by hand is worth it: it is the only way to see the
@@ -397,15 +399,15 @@ disagreement. See G7 in §12.
 Four capabilities are declared `optional_requires`. The plugin installs and runs
 without them; each absence is logged, none is silent.
 
-**The registry does not carry this.** The hub reads `requires`, `provides` and
+**The registry does not carry this.** The idaria Hub reads `requires`, `provides` and
 `depends_on` and never `optional_requires`, so the storefront cannot show it.
 
 | Capability | Absent means |
 |---|---|
-| `turnContext@1` | The three chat tools (`dev_job_start`, `dev_job_status`, `dev_job_list`) are **not registered at all**. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Registering tools that refuse every call is worse — the model keeps retrying and the refusals read as a bug. Use the operator UI. |
-| `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent; the cost is a duplicated security primitive. Core publishes no provider today. |
-| `usageTelemetry@1` | No rows in the operator cost dashboard. **Per-job budgets keep enforcing** — they meter the plugin's own tables. Drops are counted and reported at deactivate. |
-| `conductorRoles@1` | Repositories whose approver is a **role** open gates nobody can approve; the job waits until its deadline expires. Fail-closed, the safe direction. **Workaround: configure a named user approver.** This is the largest functional gap. |
+| `turnContext@1` | The three chat tools (`dev_job_start`, `dev_job_status`, `dev_job_list`) are **not registered at all**. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Registering tools that refuse every call is worse — the model keeps retrying and the refusals read as a bug. Use the administrator UI. |
+| `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent; the cost is a duplicated security primitive. The kernel publishes no provider today. |
+| `usageTelemetry@1` | No rows in the administrator cost dashboard. **Per-job budgets keep enforcing** — they meter the plugin's own tables. Drops are counted and reported at deactivate. |
+| `conductorRoles@1` | Repositories whose approver is a **group** (`role` in code) open gates nobody can approve; the job waits until its deadline expires. Fail-closed, the safe direction. **Workaround: configure a named user approver.** This is the largest functional gap. |
 
 ## 9. Supply chain
 
@@ -430,7 +432,7 @@ drift fails CI rather than a daemon launch.
 > Until then, pulling needs `docker login ghcr.io`.
 
 Verification accepts exactly one signer, from the two refs this workflow
-publishes from. The transition pattern that also accepted core's
+publishes from. The transition pattern that also accepted the kernel's
 `publish-images.yml` was **narrowed away in 0.3.4** (see docs/SUPPLY_CHAIN.md):
 
 ```
@@ -455,7 +457,7 @@ daemon now refuses it — release from `main` or from a `vX.Y.Z` tag.
 alone is not a pin. `DEV_IMAGE_VERIFY=off` is the only full escape hatch.
 
 > **Upgrading past 0.3.3?** A daemon whose `DEV_IMAGE_COSIGN_IDENTITY` still
-> names core's `publish-images.yml` was widened for it automatically in 0.3.2 and
+> names the kernel's `publish-images.yml` was widened for it automatically in 0.3.2 and
 > 0.3.3. From 0.3.4 it is not, and that daemon will **refuse to start** on a
 > newly published image. Set `DEV_IMAGE_COSIGN_IDENTITY_REGEXP` to the pattern
 > above (it takes precedence over the exact pin) and keep
@@ -481,7 +483,7 @@ config plus the CI-verified signature at release. Boot-time verification still
 runs everywhere the daemon can reach the registry.
 
 The plugin ZIP deliberately ships **no runner shim**: a second copy would create
-a parallel provenance path verified by nothing, since the hub checks no
+a parallel provenance path verified by nothing, since the idaria Hub checks no
 signature and the ZIP carries no attestation.
 
 **One release after the first publish from this repository**, narrow the regexp
@@ -499,11 +501,11 @@ and granted public paths stop being honoured (`/api/v1/dev-runner/...` goes
 
 What survives: all nine `dev_*` tables and every row, plus the migration ledger.
 
-> **Grants do not survive.** Since core #824 (§4), uninstall purges
+> **Grants do not survive.** Since the kernel #824 (§4), uninstall purges
 > `plugin_sql_grants` and `plugin_public_path_grants` alongside the vault, so a
 > reinstall under the same id starts un-granted and **asks you again** — it does
 > not inherit the previous package's database access or its unauthenticated
-> surface. On a core without #824 the rows stay behind instead: orphaned rather
+> surface. On a kernel without #824 the rows stay behind instead: orphaned rather
 > than a live hole, because the runtime stops honouring them, but they are worth
 > deleting by hand if the plugin is gone for good.
 
@@ -527,7 +529,7 @@ Purge does not touch the vault (§5).
 ## 11. Troubleshooting
 
 **A changed ZIP had no effect.** You re-uploaded the same `id@version`. The
-module was reused from Node's ESM cache. Restart the middleware, and bump the
+module was reused from Node's ESM cache. Restart the kernel, and bump the
 version next time.
 
 **`install.missing_capability` (HTTP 409).**
@@ -546,7 +548,7 @@ this plugin only `graphPool@1` can trigger it; the other four moved to
 **Activation fails naming the ledger.** The ledger must sit inside
 `plg_idaria_dev_platform_` and match `permissions.sql.ledger` exactly. A grant
 row with a different ledger name is not a partial grant — it is no grant. Since
-core #824 the error names the admin route that fixes it, and the Grants panel
+the kernel #824 the error names the admin route that fixes it, and the Grants panel
 (§4.2) shows the mismatch as its own line rather than as a plain "not granted".
 
 **The plugin reads `errored` right after install.** Most likely the Permissions
@@ -559,10 +561,10 @@ of an error: the route returns the state it read back from the registry after
 re-activating, with `last_activation_error` populated when the plugin failed to
 come back up. A 503 means no database is configured and nothing was recorded.
 
-**Every route 404s but the plugin reports `status: "active"`.** Known core bug
+**Every route 404s but the plugin reports `status: "active"`.** Known kernel bug
 (G4, §12). The install path writes `status: 'active'` before running the
 `onInstalled` hook and never revises it when the hook throws. Check the
-middleware log rather than the status field; the boot path is correct.
+kernel log rather than the status field; the boot path is correct.
 
 **Runner starts, then every request inside it fails with 407.** An empty
 `DEV_RUNNER_DAEMON_TOKEN` — the daemon authenticates to its own egress proxy as
@@ -576,7 +578,7 @@ package registry is not in `DEV_EGRESS_BASE_ALLOWLIST` (default
 **The proxy answers 500 with no policy.** `llm_allowed_models` is empty. From
 inside the runner this is indistinguishable from a wiring bug — set it.
 
-**Role-approver gates can never be approved.** `conductorRoles@1` has no
+**Group-approver gates can never be approved.** `conductorRoles@1` has no
 provider. Configure a named user approver (§8).
 
 **Device-flow connect returns 503.** Expected — `devplatform.device_flow_unconfigured`.
@@ -586,15 +588,15 @@ Use a GitHub App or a PAT.
 
 | # | Issue | Status |
 |---|---|---|
-| **G4** | A failed activation still reports `status: "active"`. The install path writes the status before the `onInstalled` hook and never revises it. Makes every other verdict less trustworthy. | **Partly fixed.** Core #824 made the *re-activation* path truthful — a grant applied from §4's panel records `errored` with the reason instead of swallowing the hook's failure. The **install** path still writes `active` first, so the sharp edge remains on a fresh install. |
-| **G6** | Core's `publicPaths.ts` carried two static dev-platform exemptions that collided with this plugin's declarations. This single residue caused all 33 failures of the 2026-08-21 run against `main`. | **Fixed on core `main`** — C12, core PR #807 (`e1e31f62`, 2026-08-21). Use a core at or after that commit. |
-| **G7** | Core's pre-activate migration run happened **before** `activate()`, pre-empting the C11 handoff: `seedLedger` found all nine already applied and `skippedNoWitness` — the one alarm the feature exists to raise — never fired. The 2026-08-21 run measured `0 seeded, 9 already seeded` on the exact upgrade the feature was built for, and nothing went red. | **Fixed in 0.3.1** (C15, core issue byte5ai/idaria#814). `permissions.sql.handoff` declares the plan so the **kernel** runs it ahead of its own migration runner. Needs core with `@idaria/plugin-api` **1.6.0**; on anything older the key is ignored and the `activate()` fallback still runs — so on a core below 1.6.0 the gap remains, and the §7 dry run is the way to see it. |
+| **G4** | A failed activation still reports `status: "active"`. The install path writes the status before the `onInstalled` hook and never revises it. Makes every other verdict less trustworthy. | **Partly fixed.** The kernel #824 made the *re-activation* path truthful — a grant applied from §4's panel records `errored` with the reason instead of swallowing the hook's failure. The **install** path still writes `active` first, so the sharp edge remains on a fresh install. |
+| **G6** | The kernel's `publicPaths.ts` carried two static dev-platform exemptions that collided with this plugin's declarations. This single residue caused all 33 failures of the 2026-08-21 run against `main`. | **Fixed on the kernel `main`** — C12, kernel PR #807 (`e1e31f62`, 2026-08-21). Use a kernel at or after that commit. |
+| **G7** | The kernel's pre-activate migration run happened **before** `activate()`, pre-empting the C11 handoff: `seedLedger` found all nine already applied and `skippedNoWitness` — the one alarm the feature exists to raise — never fired. The 2026-08-21 run measured `0 seeded, 9 already seeded` on the exact upgrade the feature was built for, and nothing went red. | **Fixed in 0.3.1** (C15, kernel issue byte5ai/idaria#814). `permissions.sql.handoff` declares the plan so the **kernel** runs it ahead of its own migration runner. Needs the kernel with `@idaria/plugin-api` **1.6.0**; on anything older the key is ignored and the `activate()` fallback still runs — so on a kernel below 1.6.0 the gap remains, and the §7 dry run is the way to see it. |
 
 Acceptance runs:
 
 | Run | Against | Outcome |
 |---|---|---|
-| [`ACCEPTANCE-RUN-2026-08-20.md`](./ACCEPTANCE-RUN-2026-08-20.md) | 0.2.0 vs. a **patched** core | 71 PASS / 0 FAIL / 2 BLOCKED. Found G1–G6. |
+| [`ACCEPTANCE-RUN-2026-08-20.md`](./ACCEPTANCE-RUN-2026-08-20.md) | 0.2.0 vs. a **patched** kernel | 71 PASS / 0 FAIL / 2 BLOCKED. Found G1–G6. |
 | [`ACCEPTANCE-RUN-2026-08-21.md`](./ACCEPTANCE-RUN-2026-08-21.md) | 0.3.0 vs. **plain** `origin/main`, no patches | 38 / 33 / 2 on `main`; **71 / 0 / 2** with C12. All 33 failures traced to G6 alone. 1,316 tests green. |
 
 Both reproduce with `node scripts/acceptance-local.mjs` (exit code equals the
@@ -602,16 +604,16 @@ FAIL count), driven by `BASE_URL` and `DATABASE_URL`.
 
 ## Appendix A — Older cores
 
-**Only for a core without the consent surface** — one where
+**Only for a kernel without the consent surface** — one where
 `GET /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants` answers 404
-(§4). This was the whole of §4 before core PR
+(§4). This was the whole of §4 before kernel PR
 [byte5ai/idaria#824](https://github.com/byte5ai/idaria/pull/824), and it is kept
-because a plugin release outlives the core release it was written against.
+because a plugin release outlives the kernel release it was written against.
 
 **The SQL permission had no surface at all.** Not a UI, not an API route —
 `middleware/src/platform/pluginSqlGrants.ts` says so twice in its own source:
 *"`plugin_sql_grants` still has no shipped grant surface — nothing in `src/`
-calls `grant()`."* The hardcoded ramp there covers four **bundled** core
+calls `grant()`."* The hardcoded ramp there covers four **bundled** kernel
 plugins; `@idaria/dev-platform` is installed, not bundled, so it never was on it
 and could not be. The row goes in by hand, from a client with database access:
 
@@ -622,18 +624,18 @@ VALUES ('@idaria/dev-platform',
         'you@example.com');
 ```
 
-**Then restart the middleware.** `ctx.services.get` is synchronous, so the grant
+**Then restart the kernel.** `ctx.services.get` is synchronous, so the grant
 is read once, before the plugin's context is built — a row written afterwards
 reaches a context that has already decided. Insert it *before* installing, or
 restart after. This is the step #824 removed, and the reason it was worth
-removing: an operator who has to schedule a restart to find out whether a
+removing: an administrator who has to schedule a restart to find out whether a
 permission was needed learns to grant everything up front.
 
 The ledger name must match `permissions.sql.ledger` character for character
-(§4.3 explains why core constrains the name at all).
+(§4.3 explains why the kernel constrains the name at all).
 
 **The public-path grants did have a route**, and it still works unchanged on
-every core, new and old:
+every kernel, new and old:
 
 ```bash
 curl -X GET "$BASE/api/v1/admin/runtime/installed/@idaria%2Fdev-platform/public-paths"
@@ -652,6 +654,6 @@ hand if the plugin is not coming back.
 
 - [`SECRETS.md`](./SECRETS.md) — the full credential list and rotation
 - [`SUPPLY_CHAIN.md`](./SUPPLY_CHAIN.md) — signing, SBOM, the narrowing step
-- [`../packages/plugin/SEAMS.md`](../packages/plugin/SEAMS.md) — every core seam
+- [`../packages/plugin/SEAMS.md`](../packages/plugin/SEAMS.md) — every kernel seam
   and its degradation
 - [`iframe-credentials.md`](./iframe-credentials.md)

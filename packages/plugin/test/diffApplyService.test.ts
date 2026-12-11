@@ -357,7 +357,7 @@ describe('DiffApplyService.apply', () => {
 
   it('operatorApprovedGate re-applies a previously-GATED diff → PR opens (gate demoted)', async () => {
     const { fetch, calls } = recordingFetch();
-    // The same protected-ci change that gated above; now an operator approved it.
+    // The same protected-ci change that gated above; now an administrator approved it.
     const result = await service(fetch).apply({
       job: JOB,
       repo: REPO,

@@ -11,7 +11,7 @@
  * and prefix every key. `dev_repos.credential_ref` is `repo/<repoId>`, so W2's
  * GitHub-App mode swaps `credential_kind` + ref without touching job code.
  *
- * A device-flow token is minted before the `dev_repos` row exists (the operator
+ * A device-flow token is minted before the `dev_repos` row exists (the administrator
  * authorizes, then names the repo), so it is parked under `pending/<sub>/token`
  * and moved onto the repo row by `promotePending` once the row is created.
  */

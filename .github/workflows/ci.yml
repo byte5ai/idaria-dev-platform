@@ -13,13 +13,13 @@ on:
 permissions:
   contents: read
 
-# `@idaria/plugin-api` comes from npm (ADR 0405). idaria core is still checked
+# `@idaria/plugin-api` comes from npm (ADR 0405). The idaria kernel is still checked
 # out next to this repo, sparsely, for files that are not part of the SDK: its
 # base migrations (the pg suites build on them) and docker-compose.yaml
 # (composeTopology). actions/checkout can only write inside the workspace, so
 # both repos live in subdirectories of it.
 #
-# IDARIA_CORE_REF pins which core ref supplies those files:
+# IDARIA_CORE_REF pins which kernel ref supplies those files:
 #   gh workflow run ci.yml -f core_ref=<ref>
 env:
   SELF: idaria-dev-platform
@@ -33,7 +33,7 @@ jobs:
     # The Postgres suites need a real database and skip loudly without one. A
     # skipped suite that reads as a passing one is the failure this repo cannot
     # afford right after a 60-file port, so CI supplies the database rather than
-    # accepting the skip. `pgvector` because core's base migrations create the
+    # accepting the skip. `pgvector` because the kernel's base migrations create the
     # `vector` extension; a plain `postgres:16` answers the probe and then dies
     # on `CREATE EXTENSION vector`.
     services:
@@ -59,7 +59,7 @@ jobs:
 
       # byte5ai/idaria is public, so the default GITHUB_TOKEN can read it.
       # Cone mode: root files (docker-compose.yaml) plus the base migrations.
-      - name: Checkout idaria core (base migrations, compose file)
+      - name: Checkout idaria kernel (base migrations, compose file)
         uses: actions/checkout@v4
         with:
           repository: byte5ai/idaria
@@ -97,7 +97,7 @@ jobs:
         run: npm run build
 
       # IDARIA_CORE_DIR points the test bootstrap at the sibling checkout for
-      # core's base migrations 0001-0021: this plugin's tables reference them,
+      # the kernel's base migrations 0001-0021: this plugin's tables reference them,
       # so a bare database cannot run its schema at all. The plugin's own nine
       # are then applied from the SHIPPED `.js` artifacts, so the pg suites
       # exercise what the ZIP contains.
@@ -136,7 +136,7 @@ jobs:
       # That passes either way inside the build; here it is the only subject.
       #
       # A class outside the served sheet does not error at runtime. It renders
-      # UNSTYLED, on the operator’s screen, and nowhere else.
+      # UNSTYLED, on the administrator’s screen, and nowhere else.
       - name: Assert the plugin UI vocabulary
         working-directory: idaria-dev-platform/packages/ui
         run: npm run lint:vocabulary
@@ -189,7 +189,7 @@ jobs:
           # production backend it reaches the job baked into the dev-runner
           # IMAGE — signed, attested, digest-pinned (docs/SUPPLY_CHAIN.md). A
           # second copy inside the plugin ZIP would be a parallel provenance path
-          # for exactly that code, verified by nothing: the hub checks no
+          # for exactly that code, verified by nothing: the idaria Hub checks no
           # signature and the ZIP carries no attestation.
           shopt -s nullglob
           zips=(packages/plugin/out/*.zip)

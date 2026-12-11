@@ -26,8 +26,8 @@ import type { DevRepo } from '../src/types.js';
  * real top-level migrations (0022_dev_platform included) via the same runner the app uses.
  */
 const MARK = 'pg-devplatform-test';
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
@@ -283,7 +283,7 @@ describe('devplatform/DevJobStore (pg)', { skip: !pgAvailable }, () => {
 
   it('parkForApplyGate admits a FAILED-after-diff job (retry that gates), not just applying (Forge #6)', async () => {
     // A failed job (a POST /jobs/:id/apply retry that then gated) must be parkable,
-    // else the gate dangles and the operator's later approval silently no-ops.
+    // else the gate dangles and the administrator's later approval silently no-ops.
     const failed = await newQueuedJob(repo.id);
     await store.finishTerminal(TERMINAL_FINISH_BRAND, failed.id, 'failed', { error: 'apply blip' });
     // COUNTER-PROOF: with the old `status = 'applying'` fence this returns false and

@@ -475,7 +475,7 @@ export class DevJobWorker {
   }
 
   /**
-   * Resume an operator-APPROVED diff-policy gate (spec §6): flip the parked job
+   * Resume an administrator-APPROVED diff-policy gate (spec §6): flip the parked job
    * `waiting → applying` and re-apply the already-produced diff with gate findings
    * demoted. The in-flight guard is taken BEFORE the status flip and held across
    * it, so the periodic `applyReady` sweep sees `applying.has(jobId)` and skips —
@@ -522,7 +522,7 @@ export class DevJobWorker {
 
       const { diff, numstat } = splitDiffBundle(artifact.content);
       const branch = job.branch ?? defaultBranchName(job);
-      // Derive the operator-approval durably: an explicit resume opt OR a resolved
+      // Derive the administrator-approval durably: an explicit resume opt OR a resolved
       // diff-policy gate on this job. Either source demotes ONLY gate-severity
       // findings; a deny still denies (the engine checks deny first, unaffected).
       const operatorApprovedGate =
@@ -534,12 +534,12 @@ export class DevJobWorker {
         diff,
         numstat,
         pr: { title: prTitle(job), body: prBody(job, repo) },
-        // The AUTHORITATIVE apply gate reads these (spec §6): the repo's operator
+        // The AUTHORITATIVE apply gate reads these (spec §6): the repo's administrator
         // overrides, and the job's own tokens (see `jobTokensFor`).
         policyOverrides: repo.policyOverrides,
         jobTokens: jobTokensFor(job),
         // W3: demote gate-severity findings (deny findings still block) when an
-        // operator approved this job's diff-policy gate. The signal is taken from
+        // administrator approved this job's diff-policy gate. The signal is taken from
         // DURABLE gate state — not only the explicit resume opt — so a re-apply
         // driven by the periodic sweep or by crash recovery carries the approval
         // too and never re-gates it away (Forge audit #1).

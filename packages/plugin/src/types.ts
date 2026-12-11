@@ -16,7 +16,7 @@
 import type { DiffPolicyOverrides } from './policy/diffPolicyEngine.js';
 
 /**
- * Phone-home wire-protocol version. Bumped whenever the runner <-> middleware
+ * Phone-home wire-protocol version. Bumped whenever the runner <-> kernel
  * contract changes; the shim aborts loudly on a mismatch (spec §5). Baked into
  * both the shim bundle and every `DevJobSpec`.
  */
@@ -119,7 +119,7 @@ export const DEV_JOB_EVENT_TYPES = [
   'gate',
   'phase',
   'approval',
-  // W4 (spec §5): the once-per-job LLM-budget warn-line crossing, emitted by the
+  // W4 (spec §5): the once-per-job model-budget warn-line crossing, emitted by the
   // proxy budget hook. The `dev_job_events.type` column has no DB CHECK (open by
   // design, validated here), so this is an additive, forward-compatible enum entry.
   'budget_warning',
@@ -218,7 +218,7 @@ export interface DevJobSpec {
 
 export type DevPipelineMode = 'gated' | 'collapsed';
 
-/** An operator answer collected at the gate. */
+/** An administrator answer collected at the gate. */
 export interface DevOperatorAnswer {
   questionId: string;
   text: string;
@@ -326,7 +326,7 @@ export interface DevRepo {
   bootstrapCommand: string | null;
   /** W2 test command; null = agent-detected during analyze. */
   testCommand: string | null;
-  /** W3 operator diff-policy overrides (`dev_repos.policy_overrides`, 0024).
+  /** W3 administrator diff-policy overrides (`dev_repos.policy_overrides`, 0024).
    *  Empty object = code defaults; can never remove a `deny` rule. */
   policyOverrides: DiffPolicyOverrides;
   /** W4 webhook trigger config (`0027`). The label whose application fires a job

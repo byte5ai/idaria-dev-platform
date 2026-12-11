@@ -1,10 +1,10 @@
 schema_version: "1"
 
 # ---------------------------------------------------------------------------
-# The hub reads THIS file, not package.json. `identity.version` and the
+# The idaria Hub reads THIS file, not package.json. `identity.version` and the
 # package.json `version` must agree — `npm run package` aborts on drift.
 #
-# WHAT THE HUB KEEPS, AND WHAT IT THROWS AWAY
+# WHAT THE IDARIA HUB KEEPS, AND WHAT IT THROWS AWAY
 # -------------------------------------------
 # `idaria-hub/lib/manifest.ts` does not store this file. It PROJECTS it into a
 # fixed index shape (`parsePublish`, :113-231) and everything it does not name
@@ -20,30 +20,30 @@ schema_version: "1"
 #
 # Everything else is STRIPPED. Three of those matter here:
 #
-#   1. `optional_requires:` is NOT in that list. The hub never reads it
+#   1. `optional_requires:` is NOT in that list. The idaria Hub never reads it
 #      (:221-223 name `provides`, `requires` and `depends_on` and nothing
 #      else), so the four capabilities below and — more importantly — the
 #      degradation each one takes when absent are INVISIBLE on the storefront.
 #      That is why `setup.guide` carries the degradation table in prose. Do not
-#      delete it as duplication: it is the only copy an operator can read
+#      delete it as duplication: it is the only copy an administrator can read
 #      before installing.
 #   2. EVERY COMMENT IN THIS FILE. `parseYaml` keeps values, not trivia. The
 #      rationale comments are for whoever edits this file — never for the
-#      operator. Anything the operator must know belongs in `setup.guide`.
-#   3. `lifecycle.entry`. Core reads it at install; the hub does not.
+#      administrator. Anything the administrator must know belongs in `setup.guide`.
+#   3. `lifecycle.entry`. The kernel reads it at install; the idaria Hub does not.
 #
-# And two rendering traps on the hub's detail page:
+# And two rendering traps on the idaria Hub's detail page:
 #   - `summarizePermission` (app/p/[...id]/page.tsx:309-317) collapses a NESTED
 #     array to its length: `network.outbound` renders as "outbound: [4]", so the
 #     four hosts are invisible. A top-level array value survives, but keyed by
 #     index — `public_paths` renders as "0: /api/v1/dev-runner · 1: …", which is
-#     legible but not self-explanatory. Either way the operator-facing reason
+#     legible but not self-explanatory. Either way the administrator-facing reason
 #     for each entry has to be spelled out in `setup.guide`; the permissions
 #     grid shows values, never rationale.
 #   - `SetupRow` (:243-259) prints `label` through `asText`, which
-#     JSON.stringifies a non-string. The `{en,de}` maps below are the shape core
+#     JSON.stringifies a non-string. The `{en,de}` maps below are the shape the kernel
 #     normalises (`manifestLocalized.ts`, OM-17/#602) and the install wizard
-#     renders correctly; the hub's storefront table still needs a one-line fix
+#     renders correctly; the idaria Hub's storefront table still needs a one-line fix
 #     to resolve them. Tracked — do not flatten these back to bare strings to
 #     work around a display bug in a different repository.
 # ---------------------------------------------------------------------------
@@ -54,15 +54,15 @@ identity:
   kind: "system-module"
   version: "0.5.2"
   domain: "dev-platform"
-  description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives an LLM through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own operator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system module: its model access goes through the kernel's model gateway (operatorJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from idaria core into its own installable plugin (epic byte5ai/idaria#470)."
+  description: "Runs autonomous coding jobs against your GitHub repositories. An agent clones a repo into an isolated runner, drives a model through an analyze/plan/implement/review pipeline, and opens a pull request — bounded at every step by human approval gates, a diff policy, a per-job cost budget and an egress allowlist. Ships its own administrator UI, HTTP routes, chat tools, background workers and nine database tables it migrates itself. Runners execute on Fly Machines or on local Docker; neither ever sees a long-lived credential. A system function: its model access goes through the kernel's model gateway (operatorJobs@1 + modelPassthrough@1), so it holds no model-provider key. Extracted from the idaria kernel into its own installable plugin (epic byte5ai/idaria#470)."
   authors:
     - name: "byte5 GmbH"
       email: "info@idaria.ai"
       url: "https://idaria.ai"
   license: "MIT"
-  # The hub's storefront facets by `kind`, and its category selector is built
+  # The idaria Hub's storefront facets by `kind`, and its category selector is built
   # from the union of every published plugin's `categories` — so a term here is
-  # a browse path, not a tag cloud. Keep it to terms an operator would actually
+  # a browse path, not a tag cloud. Keep it to terms an administrator would actually
   # filter on.
   categories:
     - "system-module"
@@ -75,7 +75,7 @@ compat:
   # idaria name: a plugin built against `@idaria/*` ids does not load on an
   # older kernel, which still exposes the previous ids. It contains 1.78.0 (byte5ai/idaria#2140, spec 2042
   # S3a): the kernel that knows the `system-module` kind and publishes the
-  # model gateway (`operatorJobs@1`, `modelPassthrough@1`) this plugin's LLM
+  # model gateway (`operatorJobs@1`, `modelPassthrough@1`) this plugin's model
   # proxy forwards through. An older kernel does not load the kind, and it has
   # no gateway — the proxy would answer every model call with 503.
   #
@@ -83,8 +83,8 @@ compat:
   # modes, `permissions.sql` with its handoff, `optional_requires` +
   # `getOptional`, `ctx.sql.seedLedger` — is contained in 1.78.0 and so in 1.114.0.
   #
-  # NOTE, so nobody mistakes this for a gate: core does not semver-compare it at
-  # install. It is a declaration to the operator, so it must be honest rather
+  # NOTE, so nobody mistakes this for a gate: the kernel does not semver-compare it at
+  # install. It is a declaration to the administrator, so it must be honest rather
   # than permissive.
   #
   # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8); 1.120.0 is
@@ -105,12 +105,12 @@ lifecycle:
 # `activate()` actually asks for, and an entry removed becomes a throw, not a
 # silent degradation.
 #
-# The SPLIT is what changed in C9 (core issue #795). Two gates — the capability
+# The SPLIT is what changed in C9 (kernel issue #795). Two gates — the capability
 # resolver and the install gate — read `requires:` and nothing else, so a name
 # listed there is a HARD dependency: no installed provider, no install and no
 # activation. Four of the five below are survivable when absent, and each has a
 # written-down degradation. Listing them as `requires:` made this plugin
-# uninstallable on stock core for capabilities it is designed to live without
+# uninstallable on stock kernel for capabilities it is designed to live without
 # (gap G2 of the 2026-08-20 acceptance run). `optional_requires:` grants the
 # same `get()`/`getOptional()` access without the mandate.
 #
@@ -118,8 +118,8 @@ lifecycle:
 #
 #   graphPool@1      The Postgres pool the job spine, repo, gate and artifact
 #                    tables live in. Additionally gated by `permissions.sql` +
-#                    an operator grant (C7) — a `requires:` line is the author's
-#                    own say-so, and that is the wrong bar for the pool core
+#                    an administrator grant (C7) — a `requires:` line is the author's
+#                    own say-so, and that is the wrong bar for the pool the kernel
 #                    writes user data through.
 requires:
   - "graphPool@1"
@@ -127,29 +127,29 @@ requires:
 # optional_requires — declared, never mandated. `activate()` reaches for each
 # through `ctx.services.getOptional` (plugin-api 1.4.0) and takes the documented
 # degradation when it answers `undefined`. Every one of them logs what the
-# operator loses; none of them is silent.
+# administrator loses; none of them is silent.
 #
 #   turnContext@1    The chat dev-job tools authorize PER CALL against the human
 #                    driving the turn; without it there is no envelope, so the
 #                    tools are not registered at all rather than
 #                    registered-and-always-refusing. See SEAMS.md S8.
-#   githubAppJwt@1   Core does not publish it yet; the plugin falls back to a
+#   githubAppJwt@1   The kernel does not publish it yet; the plugin falls back to a
 #                    local RS256 signer. See SEAMS.md S2.
-#   usageTelemetry@1 The operator cost dashboard's ledger. Per-job budgets do
+#   usageTelemetry@1 The administrator cost dashboard's ledger. Per-job budgets do
 #                    NOT depend on it — they meter this plugin's own tables.
 #                    See SEAMS.md S6.
-#   conductorRoles@1 Live holder resolution for repos whose approver is a ROLE.
-#                    Absent means role gates are unapprovable (fail-CLOSED, the
-#                    safe direction, but still a regression the operator is
+#   conductorRoles@1 Live holder resolution for repos whose approver is a GROUP (`role` in code).
+#                    Absent means group gates are unapprovable (fail-CLOSED, the
+#                    safe direction, but still a regression the administrator is
 #                    told about). See SEAMS.md S7.
 #
 # KERNEL-PUBLISHED, so never `requires:` — `operatorJobs@1` and
 # `modelPassthrough@1` are the kernel's model gateway (spec 2042 §5.10), given
-# only to system modules. The capability resolver builds its provider index
-# from other plugins' `provides:` lists alone, and the middleware publishes
+# only to system functions. The capability resolver builds its provider index
+# from other plugins' `provides:` lists alone, and the kernel publishes
 # these two itself, so a `requires:` entry would make the install gate refuse
 # this plugin on every kernel. `optional_requires:` is the declaration the
-# service gate asks for. Absent, the plugin still activates and the LLM proxy
+# service gate asks for. Absent, the plugin still activates and the model proxy
 # answers 503 `devplatform.model_gateway_unavailable` — there is no direct
 # provider call to fall back to. See SEAMS.md S10.
 # ---------------------------------------------------------------------------
@@ -167,7 +167,7 @@ permissions:
   # The ledger name must sit inside the kernel-owned `plg_` namespace, as
   # `plg_<sanitized-plugin-id>_<suffix>`: `@idaria/dev-platform` folds to
   # `idaria_dev_platform`, so this plugin may only claim
-  # `plg_idaria_dev_platform_*`. Two rules in one name — no core table can ever
+  # `plg_idaria_dev_platform_*`. Two rules in one name — no kernel table can ever
   # live under `plg_`, and no plugin can nominate another plugin's ledger and
   # forge its migration history. The prefix is necessary but not sufficient
   # (`acme_tool` and `acme_tool_extra` share a prefix); exclusive ownership is
@@ -176,7 +176,7 @@ permissions:
     migrations: "migrations"
     ledger: "plg_idaria_dev_platform_migrations"
 
-    # Epic #470 C15 (core issue byte5ai/idaria#814) — the ledger handoff, named
+    # Epic #470 C15 (kernel issue byte5ai/idaria#814) — the ledger handoff, named
     # here so the KERNEL performs it, before it runs `migrations:` above.
     #
     # C11 gave this plugin `ctx.sql.seedLedger` and documented it as "call this
@@ -194,7 +194,7 @@ permissions:
     # executes it first.
     #
     # The file is the same one `plugin-ledger-handoff.mjs --plan` reads, so an
-    # operator can dry-run the exact plan against production before installing.
+    # administrator can dry-run the exact plan against production before installing.
     # Its `pluginId` / `ledger` / `migrationsDir` are for that CLI, which has no
     # manifest to read them from; the kernel knows all three authoritatively and
     # ignores the file's copies (it warns if `ledger` disagrees with the one
@@ -206,7 +206,7 @@ permissions:
     handoff: "handoff-plan.json"
 
   # Epic #470 C4 / H1 — the prefixes served WITHOUT a kernel session, declared
-  # here so the operator sees the request at install time and grants it
+  # here so the administrator sees the request at install time and grants it
   # explicitly. Each is authenticated, just not by a session:
   #
   #   /api/v1/dev-runner    per-job bearer token, verified inside the router. A
@@ -225,7 +225,7 @@ permissions:
     - "/api/webhooks/github"
     - "/api/v1/dev-platform"
 
-  # Runtime credential writes. As an operator connects repositories the plugin
+  # Runtime credential writes. As an administrator connects repositories the plugin
   # persists GitHub App signing material, webhook secrets and per-repo clone
   # tokens into its OWN vault namespace. Without this every repository is
   # unconnectable, so `activate()` refuses rather than degrading.
@@ -234,7 +234,7 @@ permissions:
 
   # Outbound hosts. `github.com` for the device/OAuth endpoints,
   # `api.github.com` for the forge + issue APIs, `api.machines.dev` for the Fly
-  # runner backend. NO model-provider host: the LLM proxy forwards through the
+  # runner backend. NO model-provider host: the model proxy forwards through the
   # kernel's model gateway, and the kernel makes the provider call.
   network:
     outbound:
@@ -249,17 +249,17 @@ setup:
 
       Runs coding jobs against your repositories: an agent clones the repo in an
       isolated runner, works the job, and opens a pull request. Human gates,
-      diff policy and per-job LLM budgets bound what it can do.
+      diff policy and per-job model budgets bound what it can do.
 
       ### Before you install
 
-      **idaria core with plugin-api 1.120.0 or newer.** This is a *system
-      module*: its model access goes through the kernel's model gateway
+      **idaria kernel with plugin-api 1.120.0 or newer.** This is a *system
+      function*: its model access goes through the kernel's model gateway
       (`operatorJobs@1` + `modelPassthrough@1`), and it holds no model-provider
-      key. An older core does not load the kind and has no gateway.
+      key. An older kernel does not load the kind and has no gateway.
 
       **The instance's Anthropic model provider must be configured.** The
-      Claude CLI in a job's runner talks to this plugin's LLM proxy; the proxy
+      Claude CLI in a job's runner talks to this plugin's model proxy; the proxy
       forwards each call through the kernel, which adds the instance's
       Anthropic credentials. There is no API-key field here. Without an
       Anthropic key on the instance every model call answers 503
@@ -271,7 +271,7 @@ setup:
       refuses to activate rather than pretending to work — set `DATABASE_URL`
       and install the Neon knowledge-graph plugin first.
 
-      ### Two operator grants — the next step after this form
+      ### Two administrator grants — the next step after this form
 
       This plugin declares two permissions that a manifest alone cannot give it.
       A human has to agree, separately, and neither is implied by installing.
@@ -282,7 +282,7 @@ setup:
       same request. *Skip* grants nothing and does not lose the install — the
       same choices live on the plugin page afterwards, under **Permissions**,
       with a toggle per grant. Either way the plugin is re-activated in place:
-      **no middleware restart.**
+      **no kernel restart.**
 
       **1. The SQL permission (`permissions.sql`).** The plugin owns nine tables
       and migrates them itself into its own ledger,
@@ -309,11 +309,11 @@ setup:
       the login and answers 401. Without them the runner cannot phone home,
       webhooks 401, and GitHub App onboarding cannot complete.
 
-      Consent can never exceed the declaration — core rejects anything this
+      Consent can never exceed the declaration — the kernel rejects anything this
       manifest does not ask for, so the consent surface cannot itself be used to
       hand a plugin your database or make an arbitrary URL public.
 
-      For automation, one route carries both, behind operator auth:
+      For automation, one route carries both, behind administrator auth:
 
       ```
       GET  /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants
@@ -328,28 +328,28 @@ setup:
       COMPLETE set, so omitting a prefix revokes it. The older
       `…/public-paths` route still works unchanged.
 
-      > **On a core older than byte5ai/idaria#824** none of the above exists:
+      > **On a kernel older than byte5ai/idaria#824** none of the above exists:
       > `GET …/grants` answers 404, the SQL grant is a hand-written row in
-      > `plugin_sql_grants` followed by a middleware restart, and only the
+      > `plugin_sql_grants` followed by a kernel restart, and only the
       > `…/public-paths` route is available. The plugin's OPERATOR-GUIDE
       > Appendix A has that procedure in full.
 
       ### What this plugin does without, and what you lose
 
       Six capabilities are declared **optional**. The plugin installs and runs
-      when core does not provide them, and each absence is logged rather than
+      when the kernel does not provide them, and each absence is logged rather than
       silent. This table is the only place you can read it before installing —
       the registry does not carry optional capabilities.
 
       | Capability | Absent means |
       |---|---|
-      | `turnContext@1` | The chat dev-job tools are **not registered at all**, rather than registered and always refusing. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Use the operator UI instead. |
-      | `githubAppJwt@1` | The plugin falls back to a local RS256 signer. Functionally equivalent; the App private key is held by the plugin rather than by core. |
-      | `usageTelemetry@1` | No rows in the operator cost dashboard's ledger. **Per-job budgets are unaffected** — they meter this plugin's own tables and keep enforcing. |
-      | `conductorRoles@1` | Repositories whose approver is a ROLE rather than a person cannot have their gates approved. Fail-CLOSED — the safe direction, but a regression you should know about. Assign named approvers instead. |
-      | `operatorJobs@1` + `modelPassthrough@1` | The kernel's model gateway. Without it **no job can reach a model**: the LLM proxy answers 503 `devplatform.model_gateway_unavailable`. The kernel publishes both to system modules from plugin-api 1.78.0. |
+      | `turnContext@1` | The chat dev-job tools are **not registered at all**, rather than registered and always refusing. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Use the administrator UI instead. |
+      | `githubAppJwt@1` | The plugin falls back to a local RS256 signer. Functionally equivalent; the App private key is held by the plugin rather than by the kernel. |
+      | `usageTelemetry@1` | No rows in the administrator cost dashboard's ledger. **Per-job budgets are unaffected** — they meter this plugin's own tables and keep enforcing. |
+      | `conductorRoles@1` | Repositories whose approver is a GROUP rather than a person cannot have their gates approved. Fail-CLOSED — the safe direction, but a regression you should know about. Assign named approvers instead. |
+      | `operatorJobs@1` + `modelPassthrough@1` | The kernel's model gateway. Without it **no job can reach a model**: the model proxy answers 503 `devplatform.model_gateway_unavailable`. The kernel publishes both to system functions from plugin-api 1.78.0. |
 
-      Only `graphPool@1` is mandatory. If core cannot provide it the install is
+      Only `graphPool@1` is mandatory. If the kernel cannot provide it the install is
       refused with `install.missing_capability` (HTTP 409).
 
       ### Where your runners execute
@@ -364,7 +364,7 @@ setup:
         the egress proxy and one privileged docker-in-docker service. Best for
         evaluation and self-hosting.
 
-      Either way the runner reaches this middleware at the phone-home URL below,
+      Either way the runner reaches this kernel at the phone-home URL below,
       so a loopback address only works when the runner shares the host.
 
       ### What lives here, and what lives in your deployment
@@ -388,10 +388,10 @@ setup:
       deliberate: both modes put a credential or your host filesystem within
       reach of code an agent wrote.
 
-      ### Upgrading from the Dev Platform that ran inside core
+      ### Upgrading from the Dev Platform that ran inside the kernel
 
       Migration slots 0022–0030 are already applied on your database and
-      recorded in CORE's ledger. This plugin adopts them instead of re-applying
+      recorded in the KERNEL's ledger. This plugin adopts them instead of re-applying
       them — but only where a WITNESS proves the schema object each file creates
       is actually present. The case that makes this necessary is rows present,
       tables absent: a restore from an older snapshot, a version-skewed
@@ -407,7 +407,7 @@ setup:
       ```
 
       Read `skippedNoWitness` in the output. Empty is healthy. Non-empty means
-      core's ledger and your live schema disagree — not a failure of the
+      the kernel's ledger and your live schema disagree — not a failure of the
       handoff, but a reason to confirm the database is the one you think it is.
 
       ### After installing — you re-enter the credentials
@@ -434,13 +434,13 @@ setup:
 
       ### Vor der Installation
 
-      **idaria Core mit plugin-api 1.120.0 oder neuer.** Das Plugin ist ein
-      *Systemmodul*: Sein Modellzugang läuft über das Modell-Gateway des Kernels
+      **idaria Kernel mit plugin-api 1.120.0 oder neuer.** Das Plugin ist eine
+      *Systemfunktion*: Sein Modellzugang läuft über das Modell-Gateway des Kernels
       (`operatorJobs@1` + `modelPassthrough@1`), und es hält keinen Key eines
-      Modell-Providers. Älterer Core lädt die Art nicht und hat kein Gateway.
+      Modell-Providers. Ein älterer Kernel lädt die Art nicht und hat kein Gateway.
 
       **Der Anthropic-Modell-Provider der Instanz muss eingerichtet sein.** Die
-      Claude CLI im Runner eines Jobs spricht mit dem LLM-Proxy dieses Plugins;
+      Claude CLI im Runner eines Jobs spricht mit dem Modell-Proxy dieses Plugins;
       der Proxy leitet jeden Call über den Kernel weiter, der die
       Anthropic-Credentials der Instanz ergänzt. Ein Feld für einen API-Key gibt
       es hier nicht. Ohne Anthropic-Key auf der Instanz antwortet jeder
@@ -465,8 +465,8 @@ setup:
       *Überspringen* gibt nichts frei und verwirft die Installation nicht — die
       gleichen Schalter findest du danach auf der Plugin-Seite unter
       **Berechtigungen**, einen pro Freigabe, mit *Übernehmen* zum Speichern. In
-      beiden Fällen wird das Plugin direkt neu aktiviert: **kein Neustart der
-      Middleware.**
+      beiden Fällen wird das Plugin direkt neu aktiviert: **kein Neustart des
+      Kernels.**
 
       **1. Die SQL-Berechtigung (`permissions.sql`).** Das Plugin besitzt neun
       Tabellen und migriert sie selbst in sein eigenes Ledger
@@ -491,15 +491,15 @@ setup:
 
       Eine abgelehnte Freigabe ist kein Aktivierungsfehler: Das Präfix bleibt
       dann einfach hinter dem Login und antwortet mit 401. Ohne die Freigaben
-      erreicht der Runner die Middleware nicht, Webhooks laufen auf 401, und das
+      erreicht der Runner den Kernel nicht, Webhooks laufen auf 401, und das
       GitHub-App-Onboarding kann nicht abschließen.
 
-      Die Zustimmung kann die Deklaration nie überschreiten — Core lehnt alles
+      Die Zustimmung kann die Deklaration nie überschreiten — der Kernel lehnt alles
       ab, was dieses Manifest nicht anfragt. Die Freigabe-Schnittstelle taugt
       also selbst nicht dazu, einem Plugin deine Datenbank zu geben oder eine
       beliebige URL öffentlich zu machen.
 
-      Für Automatisierung trägt eine Route beides, hinter Operator-Auth:
+      Für Automatisierung trägt eine Route beides, hinter Administrator-Auth:
 
       ```
       GET  /api/v1/admin/runtime/installed/@idaria%2Fdev-platform/grants
@@ -515,9 +515,9 @@ setup:
       Präfix wird entzogen. Die alte Route `…/public-paths` funktioniert
       unverändert weiter.
 
-      > **Auf einem Core älter als byte5ai/idaria#824** existiert nichts davon:
+      > **Auf einem Kernel älter als byte5ai/idaria#824** existiert nichts davon:
       > `GET …/grants` antwortet mit 404, die SQL-Freigabe ist eine von Hand
-      > eingetragene Zeile in `plugin_sql_grants` plus Neustart der Middleware,
+      > eingetragene Zeile in `plugin_sql_grants` plus Neustart des Kernels,
       > und verfügbar ist nur die Route `…/public-paths`. Anhang A im
       > OPERATOR-GUIDE des Plugins beschreibt das vollständig.
 
@@ -530,13 +530,13 @@ setup:
 
       | Capability | Abwesenheit bedeutet |
       |---|---|
-      | `turnContext@1` | Die Chat-Tools werden **gar nicht erst registriert**, statt registriert zu sein und jeden Aufruf abzulehnen. Sie autorisieren pro Aufruf gegen den Menschen im Turn; ohne Envelope gibt es nichts, wogegen autorisiert werden könnte. Nutze stattdessen die Operator-UI. |
-      | `githubAppJwt@1` | Rückfall auf einen lokalen RS256-Signer. Funktional gleichwertig; die App-Signaturschlüssel liegen dann beim Plugin statt bei Core. |
+      | `turnContext@1` | Die Chat-Tools werden **gar nicht erst registriert**, statt registriert zu sein und jeden Aufruf abzulehnen. Sie autorisieren pro Aufruf gegen den Menschen im Turn; ohne Envelope gibt es nichts, wogegen autorisiert werden könnte. Nutze stattdessen die Administrator-UI. |
+      | `githubAppJwt@1` | Rückfall auf einen lokalen RS256-Signer. Funktional gleichwertig; die App-Signaturschlüssel liegen dann beim Plugin statt beim Kernel. |
       | `usageTelemetry@1` | Keine Zeilen im Kosten-Dashboard. **Budgets pro Job sind nicht betroffen** — sie messen die eigenen Tabellen des Plugins und greifen weiter. |
-      | `conductorRoles@1` | Repositories, deren Freigeber eine ROLLE ist, lassen sich nicht mehr freigeben. Fail-CLOSED — die sichere Richtung, aber eine Einschränkung, die du kennen solltest. Trage stattdessen namentliche Freigeber ein. |
-      | `operatorJobs@1` + `modelPassthrough@1` | Das Modell-Gateway des Kernels. Ohne es **erreicht kein Job ein Modell**: Der LLM-Proxy antwortet mit 503 `devplatform.model_gateway_unavailable`. Der Kernel stellt beide ab plugin-api 1.78.0 für Systemmodule bereit. |
+      | `conductorRoles@1` | Repositories, deren Freigeber eine GRUPPE ist, lassen sich nicht mehr freigeben. Fail-CLOSED — die sichere Richtung, aber eine Einschränkung, die du kennen solltest. Trage stattdessen namentliche Freigeber ein. |
+      | `operatorJobs@1` + `modelPassthrough@1` | Das Modell-Gateway des Kernels. Ohne es **erreicht kein Job ein Modell**: Der Modell-Proxy antwortet mit 503 `devplatform.model_gateway_unavailable`. Der Kernel stellt beide ab plugin-api 1.78.0 für Systemfunktionen bereit. |
 
-      Nur `graphPool@1` ist zwingend. Kann Core es nicht bereitstellen, wird die
+      Nur `graphPool@1` ist zwingend. Kann der Kernel es nicht bereitstellen, wird die
       Installation mit `install.missing_capability` (HTTP 409) abgelehnt.
 
       ### Wo deine Runner laufen
@@ -551,7 +551,7 @@ setup:
         genau einem privilegierten Docker-in-Docker-Dienst. Gut für Evaluierung
         und Self-Hosting.
 
-      In beiden Fällen erreicht der Runner diese Middleware über die
+      In beiden Fällen erreicht der Runner diesen Kernel über die
       Callback-URL unten — eine Loopback-Adresse funktioniert also nur, wenn der
       Runner denselben Host teilt.
 
@@ -577,7 +577,7 @@ setup:
       Credential oder dein Host-Dateisystem in Reichweite von Code, den ein Agent
       geschrieben hat.
 
-      ### Umstieg von der Dev Platform, die in Core lief
+      ### Umstieg von der Dev Platform, die im Kernel lief
 
       Die Migrations-Slots 0022–0030 sind auf deiner Datenbank bereits angewandt
       und in CORES Ledger vermerkt. Dieses Plugin übernimmt sie, statt sie
@@ -617,12 +617,12 @@ setup:
       dann, wenn es passiert. Nach einer Neuinstallation gilt dasselbe. Die
       vollständige Liste und die Rotation stehen in `docs/SECRETS.md`.
 
-  # `label` and `help` are `{ <locale>: text }` maps. Core normalises both
+  # `label` and `help` are `{ <locale>: text }` maps. The kernel normalises both
   # through `manifestLocalized.normalizeLocalized` (OM-17 / byte5ai/idaria#602)
   # and the catalog projection and the install wizard share that one function,
   # so the store view and the form can never disagree about what a field says.
   # A bare string is still tolerated and read as English — the map is the
-  # canonical form, and it is what puts German in front of a German operator.
+  # canonical form, and it is what puts German in front of a German administrator.
   fields:
     # --- reachability -------------------------------------------------------
     - key: "runner_base_url"
@@ -631,8 +631,8 @@ setup:
         en: "Runner phone-home base URL"
         de: "Callback-URL für Runner"
       help:
-        en: "The base URL a runner reaches this middleware at, e.g. https://bot.example.com. Runners are launched OUTSIDE this process and call back to it, so a loopback address only works when the runner shares the host. Leave empty and the plugin derives it from the incoming request, which is wrong behind a proxy that rewrites Host."
-        de: "Basis-URL, unter der ein Runner diese Middleware erreicht, z. B. https://bot.example.com. Runner laufen AUSSERHALB dieses Prozesses und rufen zurück — eine Loopback-Adresse funktioniert nur, wenn der Runner denselben Host teilt. Leer lassen heißt: aus dem eingehenden Request abgeleitet, was hinter einem Proxy mit umgeschriebenem Host falsch ist."
+        en: "The base URL a runner reaches this kernel at, e.g. https://bot.example.com. Runners are launched OUTSIDE this process and call back to it, so a loopback address only works when the runner shares the host. Leave empty and the plugin derives it from the incoming request, which is wrong behind a proxy that rewrites Host."
+        de: "Basis-URL, unter der ein Runner diesen Kernel erreicht, z. B. https://bot.example.com. Runner laufen AUSSERHALB dieses Prozesses und rufen zurück — eine Loopback-Adresse funktioniert nur, wenn der Runner denselben Host teilt. Leer lassen heißt: aus dem eingehenden Request abgeleitet, was hinter einem Proxy mit umgeschriebenem Host falsch ist."
       required: false
 
     - key: "commit_author"
@@ -680,15 +680,15 @@ setup:
       default: "300000"
       required: false
 
-    # --- LLM policy + budget ------------------------------------------------
+    # --- model policy + budget ------------------------------------------------
     - key: "llm_allowed_models"
       type: "host_list"
       label:
         en: "Allowed models"
         de: "Erlaubte Modelle"
       help:
-        en: "Model ids a job's agent may call through the proxy. EMPTY MEANS NO JOB CAN RUN — with no policy the proxy answers 500, which surfaces inside the runner as a total LLM outage. A model with no entry in the price table cannot have its cost budget enforced; the plugin logs a warning naming it at activation rather than silently metering it at zero."
-        de: "Modell-IDs, die der Agent eines Jobs über den Proxy aufrufen darf. LEER HEISST: KEIN JOB LÄUFT — ohne Policy antwortet der Proxy mit 500, was im Runner wie ein kompletter LLM-Ausfall aussieht. Für ein Modell ohne Eintrag in der Preistabelle lässt sich das Kostenbudget nicht durchsetzen; das Plugin warnt beim Aktivieren mit Modellnamen, statt es still mit 0 zu verrechnen."
+        en: "Model ids a job's agent may call through the proxy. EMPTY MEANS NO JOB CAN RUN — with no policy the proxy answers 500, which surfaces inside the runner as a total model outage. A model with no entry in the price table cannot have its cost budget enforced; the plugin logs a warning naming it at activation rather than silently metering it at zero."
+        de: "Modell-IDs, die der Agent eines Jobs über den Proxy aufrufen darf. LEER HEISST: KEIN JOB LÄUFT — ohne Policy antwortet der Proxy mit 500, was im Runner wie ein kompletter Modell-Ausfall aussieht. Für ein Modell ohne Eintrag in der Preistabelle lässt sich das Kostenbudget nicht durchsetzen; das Plugin warnt beim Aktivieren mit Modellnamen, statt es still mit 0 zu verrechnen."
       required: false
 
     - key: "llm_default_budget_usd"
@@ -697,8 +697,8 @@ setup:
         en: "Default budget per job (USD)"
         de: "Standardbudget pro Job (USD)"
       help:
-        en: "Cost ceiling for one job's LLM spend, unless the repository overrides it. Crossing it marks the job budget_exceeded and terminates the runner mid-call — enforcement is not deferred to the end of the turn."
-        de: "Kostenobergrenze für die LLM-Ausgaben eines Jobs, sofern das Repository sie nicht überschreibt. Wird sie überschritten, markiert das den Job als budget_exceeded und beendet den Runner mitten im Call — die Durchsetzung wartet nicht auf das Ende des Turns."
+        en: "Cost ceiling for one job's model spend, unless the repository overrides it. Crossing it marks the job budget_exceeded and terminates the runner mid-call — enforcement is not deferred to the end of the turn."
+        de: "Kostenobergrenze für die Modell-Ausgaben eines Jobs, sofern das Repository sie nicht überschreibt. Wird sie überschritten, markiert das den Job als budget_exceeded und beendet den Runner mitten im Call — die Durchsetzung wartet nicht auf das Ende des Turns."
       default: "5"
       required: false
 
@@ -845,8 +845,8 @@ setup:
         en: "Unsafe local backend"
         de: "Unsicheres lokales Backend"
       help:
-        en: "Run the shim as a local process instead of in a container. DEVELOPMENT ONLY — agent-written code then executes on the middleware host itself, with only the uid below between it and your filesystem. REQUIRES that uid; activation is refused without it."
-        de: "Startet den Shim als lokalen Prozess statt im Container. NUR FÜR ENTWICKLUNG — von einem Agenten geschriebener Code läuft dann auf dem Middleware-Host selbst, getrennt von deinem Dateisystem nur durch die UID unten. Diese UID ist ERFORDERLICH; ohne sie wird die Aktivierung verweigert."
+        en: "Run the shim as a local process instead of in a container. DEVELOPMENT ONLY — agent-written code then executes on the kernel host itself, with only the uid below between it and your filesystem. REQUIRES that uid; activation is refused without it."
+        de: "Startet den Shim als lokalen Prozess statt im Container. NUR FÜR ENTWICKLUNG — von einem Agenten geschriebener Code läuft dann auf dem Kernel-Host selbst, getrennt von deinem Dateisystem nur durch die UID unten. Diese UID ist ERFORDERLICH; ohne sie wird die Aktivierung verweigert."
       default: "false"
       required: false
 
@@ -856,8 +856,8 @@ setup:
         en: "Local runner uid"
         de: "UID für lokalen Runner"
       help:
-        en: "Dedicated unprivileged uid the jailed shim runs as. NEVER 0, and never the uid the middleware itself runs as — that would give the job write access to the middleware's own files. Required whenever the unsafe local backend is on."
-        de: "Dedizierte unprivilegierte UID, unter der der eingesperrte Shim läuft. NIEMALS 0 und niemals die UID der Middleware selbst — sonst bekäme der Job Schreibzugriff auf deren eigene Dateien. Erforderlich, sobald das unsichere lokale Backend an ist."
+        en: "Dedicated unprivileged uid the jailed shim runs as. NEVER 0, and never the uid the kernel itself runs as — that would give the job write access to the kernel's own files. Required whenever the unsafe local backend is on."
+        de: "Dedizierte unprivilegierte UID, unter der der eingesperrte Shim läuft. NIEMALS 0 und niemals die UID des Kernels selbst — sonst bekäme der Job Schreibzugriff auf dessen eigene Dateien. Erforderlich, sobald das unsichere lokale Backend an ist."
       required: false
 
     # --- dormant ------------------------------------------------------------

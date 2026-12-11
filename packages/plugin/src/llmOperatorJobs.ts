@@ -5,7 +5,7 @@
  * operator job (`operatorJobs@1`). The job is opened lazily, on the dev job's
  * first proxied request, cached by dev-job id and reused for every later
  * request, and ended when the dev job reaches a terminal status (the finalize
- * choke point's revoker, and the LLM proxy when it sees a terminal job).
+ * choke point's revoker, and the model proxy when it sees a terminal job).
  *
  * Its bounds:
  *   - `budgetCalls`  — a ceiling on model calls (config, default 2000). The

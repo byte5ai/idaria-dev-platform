@@ -28,7 +28,7 @@ import {
 } from './_helpers/fakeModelGateway.js';
 
 /**
- * Epic #470 W1 — the LLM proxy (spec §6b), on the kernel's model gateway (spec
+ * Epic #470 W1 — the model proxy (spec §6b), on the kernel's model gateway (spec
  * 2042 §5.10). Covers: mount on the phone-home router + terminal 410, the
  * `GET /` probe, job-token auth with header stripping (the plugin never holds
  * or forwards a key — the fake kernel below adds the instance's), the model
@@ -936,7 +936,7 @@ describe('llmProxy — gateway refusals answer at once, never retried', () => {
     assert.equal(fx.calls.length, 2);
   });
 
-  it('an operator cancel that aborts the call in flight answers 410, not 502', async () => {
+  it('an administrator cancel that aborts the call in flight answers 410, not 502', async () => {
     fx = await makeFixture({
       upstream: (call) => {
         // The kernel aborts the job's signal on cancel; the fetch then rejects.

@@ -112,7 +112,7 @@ export interface DevPlatformRouterDeps {
   jobStore: DevPlatformJobStore;
   credentials: DevPlatformCredentialStore;
   eventBus: DevJobEventBus;
-  /** Validate operator access to a repo and capture its default branch (spec §6). */
+  /** Validate administrator access to a repo and capture its default branch (spec §6). */
   probeRepoAccess: (input: { owner: string; name: string; token: string }) => Promise<RepoAccessResult>;
   /** Build a tracker for one repo (the index unit resolves the token). */
   makeIssuesTracker: (opts: { owner: string; name: string; token: string }) => DevPlatformTracker;
@@ -217,7 +217,7 @@ export function readParam(req: Request, key: string): string {
 export function isPermittedLauncher(repo: DevRepo, caller: DevPlatformCaller): boolean {
   // The creator always may. Otherwise the caller must hold a ROLE named in the
   // allowlist. Spec §6 defines allowed_launchers as role keys, so this matches
-  // only caller.role — not sub or email. Folding those in would let an operator
+  // only caller.role — not sub or email. Folding those in would let an administrator
   // whose opaque sub or IdP-controlled email happened to equal an allowlist
   // entry launch unintended, a cross-namespace match. Empty role never matches.
   if (repo.createdBy === caller.sub) return true;
@@ -401,7 +401,7 @@ export function assertLocalBackendAdmissible(
   }
 }
 
-/** Subscription jobs carry the operator credential inside the runner, so they
+/** Subscription jobs carry the administrator credential inside the runner, so they
  *  are admitted only where no repo code executes beside it (spec §6b / Q4). This
  *  is the route half; the worker enforces the same check at the boundary. */
 export function assertAuthModeAdmissible(
@@ -482,7 +482,7 @@ export async function callerMayReadRepo(
 /**
  * Load a job AND authorize the caller against its repository. The launcher gate
  * that protects who may START a job must equally protect who may read, stream,
- * cancel, or apply one — events carry another operator's agent output and egress
+ * cancel, or apply one — events carry another administrator's agent output and egress
  * targets. A missing and an unauthorized job return the SAME 404 (no id oracle).
  */
 export async function loadAuthorizedJob(

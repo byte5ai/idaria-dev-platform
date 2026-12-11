@@ -1,9 +1,9 @@
 /**
  * Epic #470 W0 — runner shim wire protocol (spec §4/§5).
  *
- * This package runs OUTSIDE the middleware process (a W0 spawned child, a W1
+ * This package runs OUTSIDE the kernel process (a W0 spawned child, a W1
  * image entrypoint) over untrusted repo content, so it MUST NOT import
- * middleware code. The contract below is therefore duplicated deliberately:
+ * kernel code. The contract below is therefore duplicated deliberately:
  * `RUNNER_PROTOCOL_VERSION` is baked into the shim bundle, and the shim aborts
  * loudly if a fetched `DevJobSpec.protocol` disagrees (spec §5 step 1). The
  * source of truth is `middleware/src/devplatform/types.ts`; a change there that
@@ -12,7 +12,7 @@
  * Node builtins only — no dependency may enter this module.
  */
 
-/** Bumped whenever the phone-home contract changes. Mirror of the middleware
+/** Bumped whenever the phone-home contract changes. Mirror of the kernel
  *  constant; a mismatch fails the job with both versions named. */
 export const RUNNER_PROTOCOL_VERSION = 1;
 
@@ -51,7 +51,7 @@ export interface DevJobSpec {
    * W2 gated pipeline (spec §4). All three are OPTIONAL so the W0 collapsed
    * `/spec` payload keeps validating unchanged; the collapsed path
    * (`runShim`) ignores them entirely. THE SEAM: for a gated provision the
-   * middleware `/spec` route must populate `phaseContext` (at minimum the
+   * kernel `/spec` route must populate `phaseContext` (at minimum the
    * start `phase`) and, for a repo that needs it, `bootstrap`.
    */
   phaseContext?: PhaseContext;
@@ -61,11 +61,11 @@ export interface DevJobSpec {
 // ---------------------------------------------------------------------------
 // W2 — gated pipeline additions (spec §4).
 //
-// The runner runs each phase as a FRESH headless CLI session; the MIDDLEWARE,
+// The runner runs each phase as a FRESH headless CLI session; the KERNEL,
 // never the runner, decides transitions. These types mirror
 // `middleware/src/devplatform/{types.ts,pipeline/{phaseEngine,reviewLoop}.ts}`
 // (the source of truth) — the same deliberate duplication as
-// `RUNNER_PROTOCOL_VERSION`: this package must not import middleware code
+// `RUNNER_PROTOCOL_VERSION`: this package must not import kernel code
 // (untrusted-adjacent, a separate bundle), so the contract is restated here and
 // kept honest by the protocol-version gate + tests.
 // ---------------------------------------------------------------------------
@@ -115,7 +115,7 @@ export interface GateQuestion {
   text: string;
 }
 
-/** An operator answer collected at the gate. */
+/** An administrator answer collected at the gate. */
 export interface OperatorAnswer {
   questionId: string;
   text: string;
@@ -127,14 +127,14 @@ export interface OperatorAnswer {
  * the artifacts it just produced, so for it `phase` is all that is needed.
  * Provision B (implement/review) additionally needs the human-APPROVED `plan`
  * and the gate `answers` (produced in provision A, living server-side) — the
- * middleware packs those onto the `/spec` it serves the second provision.
+ * kernel packs those onto the `/spec` it serves the second provision.
  */
 export interface PhaseContext {
   /** Phase the runner begins at (the job's current `dev_jobs.phase`). */
   phase: DevJobPhase;
   /** Provision B: the approved plan artifact content. */
   plan?: string;
-  /** Provision B: operator answers collected at the gate. */
+  /** Provision B: administrator answers collected at the gate. */
   answers?: OperatorAnswer[];
   /** review→implement retry: prior review findings, replayed to implement. */
   priorFindings?: ReviewFinding[];
@@ -144,7 +144,7 @@ export interface PhaseContext {
 
 /**
  * Bootstrap (dependency install) is a COMMAND, not a CLI session (spec §4). The
- * middleware resolves it from `dev_repos.bootstrap_command` or the detected
+ * kernel resolves it from `dev_repos.bootstrap_command` or the detected
  * default and hands it here; the runner executes it under its own timeout.
  */
 export interface BootstrapSpec {
@@ -176,7 +176,7 @@ export interface PhaseResultBody {
  * `{ next: { phase, spec } }` (directive carries the next phase spec), but the
  * shipped engine returns `{ directive: 'next', phase }` and carries NO spec. The
  * shipped shape is authoritative, so the shim builds each phase session locally
- * from its own `phasePrompts.ts` + the artifacts it holds. If the middleware later chooses
+ * from its own `phasePrompts.ts` + the artifacts it holds. If the kernel later chooses
  * to carry the spec on the directive, drop the local prompt copy and read it
  * from here instead.
  */
@@ -223,14 +223,14 @@ export interface ShimEnv {
   workspace: string;
   cliBin: string;
   /**
-   * W0 LLM-auth passthrough acknowledgment. `true` ONLY when the backend sets
+   * W0 model-auth passthrough acknowledgment. `true` ONLY when the backend sets
    * `IDARIA_LLM_ENV_ALLOWED=true`, which the jailed LocalProcessBackend does
    * exclusively when it was itself launched with the W0 jail acknowledgment
    * (`DEV_PLATFORM_UNSAFE_LOCAL=true`). Without it the shim NEVER forwards
    * `IDARIA_ANTHROPIC_*` (a long-lived middleware/proxy secret) into the child
-   * CLI env. W1's per-job, short-lived LLM-proxy tokens replace this
+   * CLI env. W1's per-job, short-lived model-proxy tokens replace this
    * passthrough entirely — the flag exists only to keep the W0 walking
-   * skeleton honest about handing a middleware secret to untrusted-adjacent
+   * skeleton honest about handing a kernel secret to untrusted-adjacent
    * code.
    */
   llmEnvAllowed: boolean;

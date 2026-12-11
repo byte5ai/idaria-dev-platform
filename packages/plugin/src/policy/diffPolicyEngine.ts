@@ -2,9 +2,9 @@
  * Epic #470 W3 — the AUTHORITATIVE diff policy engine.
  *
  * This is the gate that decides whether a runner's uploaded diff may be applied
- * by the middleware. It is PURE and prompt-injection-proof: it reasons only over
+ * by the kernel. It is PURE and prompt-injection-proof: it reasons only over
  * the parsed diff, the uploaded `--numstat`, and outbound text — never over an
- * LLM's say-so. The W2 UI's plan approval is advisory; THIS verdict is binding
+ * model's say-so. The W2 UI's plan approval is advisory; THIS verdict is binding
  * (W0 shipped a stub returning `allow`; W3 fills in the rules).
  *
  * Rule set (spec §6). Verdict precedence is deterministic:
@@ -59,7 +59,7 @@ export interface PolicyVerdict {
 }
 
 /**
- * Operator overrides (`dev_repos.policy_overrides`). Merge is subtract-then-add
+ * Administrator overrides (`dev_repos.policy_overrides`). Merge is subtract-then-add
  * over code defaults and can NEVER remove a `deny` rule.
  */
 export interface DiffPolicyOverrides {
@@ -86,7 +86,7 @@ export interface DiffPolicyInput {
   prBody?: string;
   /** Every outbound tracker comment — scanned for secrets. */
   trackerComments?: string[];
-  /** The repo's operator overrides. */
+  /** The repo's administrator overrides. */
   policyOverrides?: DiffPolicyOverrides;
   /** The job's own token/nonce values, for the secret scan. REQUIRED (Forge W3):
    *  an optional field failed OPEN — a caller that forgot it silently skipped the
@@ -97,7 +97,7 @@ export interface DiffPolicyInput {
    *
    * When true, `gate`-severity findings are DEMOTED: they still appear in
    * `verdict.findings` (the audit trail is intact), but they no longer contribute
-   * to the decision — so an operator-approved diff whose only findings are gates
+   * to the decision — so an administrator-approved diff whose only findings are gates
    * resolves to `allow`. `deny`-severity findings are UNTOUCHED: a deny still
    * denies, with or without this flag. A human can never launder a credential (or
    * any other deny) past the gate by approving it. Absent/false ⇒ the normal
@@ -289,10 +289,10 @@ export function evaluateDiffPolicy(input: DiffPolicyInput): PolicyVerdict {
     });
   }
 
-  // Verdict precedence (spec §6), with the W3 operator-override folded in:
+  // Verdict precedence (spec §6), with the W3 administrator-override folded in:
   //   1. ANY deny finding ⇒ deny. This is checked FIRST and is NEVER affected by
   //      `operatorApprovedGate` — a human cannot override a deny.
-  //   2. else ANY gate finding ⇒ gate, UNLESS the operator approved the gate, in
+  //   2. else ANY gate finding ⇒ gate, UNLESS the administrator approved the gate, in
   //      which case the gate findings are demoted (still in `findings`, but they
   //      do not escalate the decision).
   //   3. else allow.

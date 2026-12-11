@@ -6,7 +6,7 @@
  * explicit `tracker_kind` beats the built-in, and an unbound repo yields null.
  * The behaviour that had to CHANGE is what happens when a declared kind has no
  * provider — the registry silently fell through to GitHub Issues, which polls
- * the wrong tickets for a repo whose operator asked for Jira. That is now a skip
+ * the wrong tickets for a repo whose administrator asked for Jira. That is now a skip
  * with a named log line.
  */
 
@@ -81,7 +81,7 @@ void describe('createTrackerResolver', () => {
       makeGithubTracker: async () => tracker('github'),
       log: (m) => logs.push(m),
     })(repo({ trackerKind: 'jira', credentialKind: 'github_app' }));
-    assert.equal(t, null, 'the operator asked for Jira; quietly polling GitHub Issues creates jobs from the wrong tickets');
+    assert.equal(t, null, 'the administrator asked for Jira; quietly polling GitHub Issues creates jobs from the wrong tickets');
     assert.ok(logs.some((l) => l.includes('devTracker.jira')));
   });
 

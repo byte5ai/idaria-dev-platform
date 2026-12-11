@@ -200,7 +200,7 @@ describe('buildContainerCreateOptions — the DEV_RUNNER_REQUIRE_DIGEST posture'
     );
   });
 
-  it('admits a floating tag ONLY when the operator explicitly relaxes the posture', () => {
+  it('admits a floating tag ONLY when the administrator explicitly relaxes the posture', () => {
     const o = build({ policy: policy({ image: FLOATING }), requireDigest: false });
     assert.equal(o.Image, FLOATING, 'the locally-loaded image is launched verbatim');
   });
@@ -235,7 +235,7 @@ describe('resolveClampLimits — resource bounds are always present and env-tuna
     });
   });
 
-  it('honours operator overrides (e.g. raising memory)', () => {
+  it('honours administrator overrides (e.g. raising memory)', () => {
     const l = resolveClampLimits({ DEV_JOB_MEM: '8g', DEV_JOB_CPUS: '4', DEV_JOB_PIDS: '1024', DEV_JOB_TMPFS_MB: '256' });
     assert.equal(l.memoryBytes, 8 * 1024 ** 3);
     assert.equal(l.nanoCpus, 4_000_000_000);

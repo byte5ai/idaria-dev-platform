@@ -19,7 +19,7 @@
       "createError": "Das App-Setup konnte nicht gestartet werden. Versuch es erneut.",
       "listHeading": "Registrierte Apps",
       "loading": "Lädt…",
-      "unauthorized": "Du brauchst Operator-Zugriff für die Dev-Plattform.",
+      "unauthorized": "Du brauchst Administrator-Zugriff für die Dev-Plattform.",
       "loadError": "Beim Laden ist etwas schiefgelaufen.",
       "retry": "Erneut versuchen",
       "empty": "Noch keine GitHub Apps. Erstell eine, um Repositories mit Scoped Tokens zu verbinden.",
@@ -36,7 +36,7 @@
       "advisoryHeading": "Plan-Freigabe ist beratend",
       "advisoryBody": "Eine Plan-Freigabe lässt den Job nur mit der Umsetzung beginnen. Die maßgebliche Sicherheitsprüfung ist das Diff-Gate, das den tatsächlichen Patch vor jedem Pull Request prüft. idaria merged nie.",
       "loading": "Lädt…",
-      "unauthorized": "Du brauchst Operator-Zugriff für die Dev-Plattform.",
+      "unauthorized": "Du brauchst Administrator-Zugriff für die Dev-Plattform.",
       "loadError": "Beim Laden ist etwas schiefgelaufen.",
       "retry": "Erneut versuchen",
       "empty": "Es warten keine Pläne auf Freigabe.",
@@ -85,7 +85,7 @@
     },
     "loading": "Lädt…",
     "loadError": "Beim Laden ist etwas schiefgelaufen.",
-    "unauthorized": "Du brauchst Operator-Zugriff für die Dev-Plattform.",
+    "unauthorized": "Du brauchst Administrator-Zugriff für die Dev-Plattform.",
     "retry": "Erneut versuchen",
     "repos": {
       "count": {

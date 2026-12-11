@@ -347,7 +347,7 @@ describe('devplatform/localProcessBackend', () => {
     assert.equal(withAck['IDARIA_ANTHROPIC_AUTH_TOKEN'], 'tok');
 
     // Without the acknowledgment the key is OMITTED (not 'false'), and the
-    // LLM credential pair never enters the env either — the shim would refuse
+    // model credential pair never enters the env either — the shim would refuse
     // to wire ANTHROPIC_* into the child CLI, and there is nothing to leak.
     const withoutAck = buildShimEnv({ ...base, unsafeLocalAck: false });
     assert.equal('IDARIA_LLM_ENV_ALLOWED' in withoutAck, false);
@@ -421,7 +421,7 @@ describe('devplatform/localProcessBackend', () => {
   it('reap kills orphan pids from the pid file and removes leftover workspaces', async () => {
     const { backend, procs, root } = await makeBackend();
 
-    // An orphan from a previous middleware process: dir + pid file, no
+    // An orphan from a previous kernel process: dir + pid file, no
     // in-memory tracking, pid still alive.
     const orphanPid = nextFakePid++;
     procs.alive.add(orphanPid);
@@ -445,7 +445,7 @@ describe('devplatform/localProcessBackend', () => {
   it('reap SIGKILLs an orphan group whose leader is already dead but whose CLI child lives', async () => {
     const { backend, procs, root } = await makeBackend();
 
-    // A previous middleware run left a workspace behind. Its shim leader was
+    // A previous kernel run left a workspace behind. Its shim leader was
     // OOM-killed, so the pid file names a dead pid — but the leader's process
     // group still holds the CLI child, which carries ANTHROPIC_* credentials.
     const deadLeaderPid = nextFakePid++;

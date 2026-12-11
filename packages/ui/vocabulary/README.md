@@ -6,14 +6,14 @@ Every Tailwind class this bundle emits must appear in `classes.txt`, and
 ## Why a vendored list and not a lint rule
 
 A plugin installed at runtime from another repository is never scanned by
-Tailwind, so core cannot generate a class it has not been told about in
+Tailwind, so the kernel cannot generate a class it has not been told about in
 advance. It therefore pre-generates a finite, documented vocabulary and serves
 it at `/bot-api/_harness/plugin-ui.css`. A class outside that set does not
-error — it renders **unstyled**, silently, on the operator's screen and
+error — it renders **unstyled**, silently, on the administrator's screen and
 nowhere else. That is the worst failure mode available, which is why it is
 caught here, at build time, in the repo that produced it.
 
-Core catches it a second time at package ingest
+The kernel catches it a second time at package ingest
 (`middleware/src/plugins/tailwindArbitraryValueScan.ts`), but only the
 arbitrary-value shape (`w-[137px]`, `[&>tr]:border`). Ingest does **not**
 reject `bg-blue-500` — that is a perfectly ordinary-looking class that simply
@@ -41,9 +41,9 @@ match.
 The human-readable form of the same set is
 `specs/470-dev-platform-plugin/plugin-ui-vocabulary.md` in the idaria repo.
 
-## Regenerating after core widens the vocabulary
+## Regenerating after the kernel widens the vocabulary
 
-Widening is a **core** change: edit `web-ui/scripts/plugin-ui.source.css`,
+Widening is a **kernel** change: edit `web-ui/scripts/plugin-ui.source.css`,
 run `npm run plugin-ui:css`, commit the regenerated artifact, update the spec.
 Then, here:
 
@@ -54,14 +54,14 @@ node scripts/extract-vocabulary.mjs \
 ```
 
 and commit the diff. Do not hand-edit `classes.txt` — a class added here that
-core does not serve buys nothing but a green build and an unstyled element.
+the kernel does not serve buys nothing but a green build and an unstyled element.
 
 ## What is deliberately absent
 
 There is no Tailwind colour palette. `bg-blue-500` does not exist and will not
 be added; the colour names are the design system's semantic roles
 (`bg-accent`, `text-fg-muted`, `border-border`, `text-danger`), each wired to a
-runtime CSS variable so the plugin follows the operator's active palette and
+runtime CSS variable so the plugin follows the administrator's active palette and
 light/dark mode without knowing a single hex value.
 
 The `harness-*` helpers are present but **frozen** — they exist so an upgrade

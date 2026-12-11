@@ -115,7 +115,7 @@ export function createDevPlatformRouter(deps: DevPlatformRouterDeps): Router {
       assertLocalBackendAdmissible(jobShape, repo);
       assertAuthModeAdmissible(jobShape, repo, { subscriptionModeEnabled: deps.subscriptionModeEnabled });
 
-      // Compose the brief: from a tracker ticket, or from the operator's text.
+      // Compose the brief: from a tracker ticket, or from the administrator's text.
       const capabilities = deriveCapabilities(backend, repo.runsTests);
       const provisionalBranch = provisionalBranchName(kind, body);
       let brief: string;
@@ -213,7 +213,7 @@ export function createDevPlatformRouter(deps: DevPlatformRouterDeps): Router {
 
   // --- DELETE /jobs/:id -------------------------------------------------
   // Removes a terminal job's row (and its events/artifacts, via CASCADE) so it
-  // stops cluttering the operator's job list. Refuses an active job (409) —
+  // stops cluttering the administrator's job list. Refuses an active job (409) —
   // it still has a live backend handle; cancel it first, which finalizes it.
   router.delete(
     '/jobs/:id',
@@ -249,7 +249,7 @@ export function createDevPlatformRouter(deps: DevPlatformRouterDeps): Router {
       const outcome = await deps.applyJob(job.id);
       if ('gated' in outcome) {
         // The AUTHORITATIVE diff policy parked the job for a human (spec §6): no
-        // PR was opened. 202 Accepted — the operator resolves it via the gate API.
+        // PR was opened. 202 Accepted — the administrator resolves it via the gate API.
         res.status(202).json({ gated: true, gateId: outcome.gateId });
         return;
       }
@@ -274,7 +274,7 @@ export function createDevPlatformRouter(deps: DevPlatformRouterDeps): Router {
   // the `analysis` artifact by job id) — those are copied onto the new job's
   // own row so any later phase finds them under its own id, same as if this
   // job had produced them itself. Bootstrap-only failures (this feature's
-  // primary motivation — a real dev job costs ~$1-2 in `analyze` LLM tokens
+  // primary motivation — a real dev job costs ~$1-2 in `analyze` model tokens
   // before ever reaching the free, no-LLM `bootstrap` shell step) need no
   // artifact at all; this still copies whatever exists so it generalizes to
   // any later phase without special-casing which phase needs which artifact.
@@ -410,7 +410,7 @@ function registerJobEventsRoute(router: Router, deps: DevPlatformRouterDeps): vo
       }
       const job = await deps.jobStore.getJob(jobId);
       // Authorize against the job's repo BEFORE opening the stream. Events carry
-      // log/tool/egress/token payloads — another operator's agent output and
+      // log/tool/egress/token payloads — another administrator's agent output and
       // egress targets. A missing and an unauthorized job return the same 404.
       const jobRepo = job ? await deps.repoStore.getRepo(job.repoId) : null;
       if (!job || !jobRepo || !isPermittedLauncher(jobRepo, caller)) {

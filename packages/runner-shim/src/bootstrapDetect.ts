@@ -1,7 +1,7 @@
 /**
  * Epic #470 W2 — auto-detect a dependency-install command when the repo has no
  * explicit `bootstrap_command` configured (`types.ts`'s own doc comment: "null
- * = auto-detect at runtime"). Runs shim-side, not server-side: the middleware
+ * = auto-detect at runtime"). Runs shim-side, not server-side: the kernel
  * derives job policy before the repo is even cloned, so it has no filesystem to
  * inspect — only the runner, once the workspace exists, can look.
  *

@@ -1,12 +1,12 @@
 # Changelog
 
 All notable changes to `@idaria/dev-platform`. The version that matters is
-`packages/plugin/manifest.yaml` — the hub reads the manifest, and `npm run
+`packages/plugin/manifest.yaml` — the idaria Hub reads the manifest, and `npm run
 package` aborts if it disagrees with `packages/plugin/package.json`.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). This
 project versions the ARTIFACT, not the repository: a release is a ZIP an
-operator can install, so anything that does not change the ZIP does not get a
+administrator can install, so anything that does not change the ZIP does not get a
 version.
 
 ## 0.5.2 — unreleased
@@ -26,6 +26,18 @@ version.
   toward `max_tokens`, so 8192 cut long agentic turns off mid-thought. The
   help text of `llm_max_output_tokens` now says what the value bounds: the
   output share of a budget overshoot, per call in flight.
+- **Texts use the words of the binding glossary of 2026-12-08**
+  (`docs/terminology.md` in byte5ai/idaria): administrator (was operator),
+  kernel (was core, middleware), model (was LLM), system function (was system
+  module), idaria Hub or store (was hub), agent or agent runtime (was
+  orchestrator), group (was role, for a gate's approvers). This covers the
+  manifest texts in both locales, the UI messages, error and log messages,
+  tool descriptions, the job brief headings (`## Administrator answers`,
+  `## Administrator rejection`), docs and code comments. Code names follow the
+  kernel and are unchanged: `operatorJobs@1`, `kind: system-module`,
+  `conductorRoles@1`, the `llm_*` setup keys, `docs/OPERATOR-GUIDE.md`, the
+  compose service `middleware`. The old anchor `#4-the-two-operator-grants`
+  of the guide still resolves.
 
 ### Fixed
 

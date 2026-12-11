@@ -2,7 +2,7 @@
  * Epic #470 W3 — outbound-text secret scanner (spec §6, review finding S4).
  *
  * Runs over the diff, the PR body, and every tracker comment BEFORE any of them
- * leave the middleware. A hit is a `deny` in the policy engine, never a `gate`:
+ * leave the kernel. A hit is a `deny` in the policy engine, never a `gate`:
  * a secret in outbound text is never an acceptable diff, and the target branch
  * is a destination the egress proxy cannot police. Pure, zero-dependency.
  *

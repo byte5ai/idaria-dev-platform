@@ -23,8 +23,8 @@ import type { DevRepo } from '../src/types.js';
  */
 const OWNER = 'pg-chatdevjob-test';
 const CALLER = { sub: `${OWNER}:operator`, email: 'op@acme.test', role: 'dev' };
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
@@ -76,7 +76,7 @@ describe('devplatform/createChatDevJobService (pg)', { skip: !pgAvailable }, () 
     await pool.end().catch(() => undefined);
   });
 
-  it('creates a source=chat job attributed to the operator, then reads it back', async () => {
+  it('creates a source=chat job attributed to the administrator, then reads it back', async () => {
     const repo = await newRepo({ createdBy: CALLER.sub }); // caller is creator ⇒ launcher
     const svc = service([repo.id]);
 
@@ -88,7 +88,7 @@ describe('devplatform/createChatDevJobService (pg)', { skip: !pgAvailable }, () 
     assert.equal(d.repoId, repo.id);
     assert.equal(d.status, 'queued');
 
-    // Provenance is persisted as a chat job owned by the operator.
+    // Provenance is persisted as a chat job owned by the administrator.
     const row = await pool.query<{ source: string; created_by: string }>(
       'SELECT source, created_by FROM dev_jobs WHERE id = $1',
       [d.id],
@@ -106,7 +106,7 @@ describe('devplatform/createChatDevJobService (pg)', { skip: !pgAvailable }, () 
     assert.deepEqual(await svc.listJobs({ status: 'done' }), []);
   });
 
-  it('refuses a repo the operator cannot launch (not creator, no launcher role)', async () => {
+  it('refuses a repo the administrator cannot launch (not creator, no launcher role)', async () => {
     const repo = await newRepo({ createdBy: `${OWNER}:someone-else`, allowedLaunchers: ['admins'] });
     const svc = service([repo.id]); // granted to the agent, but caller is not a launcher
 

@@ -157,7 +157,7 @@ export interface DevRunnerRouterDeps {
   /** Clock injection for `expiresAt` (tests). Default `Date.now`. */
   now?: () => number;
   /**
-   * W1 LLM proxy (spec §6b), mounted at `/llm` so the Claude CLI's
+   * W1 model proxy (spec §6b), mounted at `/llm` so the Claude CLI's
    * `ANTHROPIC_BASE_URL` → `/api/v1/dev-runner/llm` reaches it. Built by the wire
    * unit via `createLlmProxyRouter`; the sub-router does its OWN job-token auth
    * (the CLI sends no jobId, only the bearer), so it is mounted without `authMw`.
@@ -304,12 +304,12 @@ export function createDevRunnerRouter(deps: DevRunnerRouterDeps): Router {
     handlePhaseResult,
   } = deps;
 
-  // W1: mount the Anthropic-compatible LLM proxy under `/llm`. It authenticates
+  // W1: mount the Anthropic-compatible model proxy under `/llm`. It authenticates
   // the per-job bearer itself (same `djr_` token the shim holds), so no `authMw`.
   if (llmProxyRouter) router.use('/llm', llmProxyRouter);
 
   // One-shot `scm-token` guard, keyed by `<jobId>#<provision>`. In-memory is the
-  // right scope for W0: the clone token is fetched once, early, and a middleware
+  // right scope for W0: the clone token is fetched once, early, and a kernel
   // restart drops the runner too, so there is nothing to resume.
   const issuedScmTokens = new Set<string>();
 
@@ -624,7 +624,7 @@ export function createDevRunnerRouter(deps: DevRunnerRouterDeps): Router {
   });
 
   // --- POST /jobs/:id/phase-result (W2 pipeline; spec §4) -------------------
-  // The runner reports the phase it just ran; the middleware decides the
+  // The runner reports the phase it just ran; the kernel decides the
   // transition and returns a directive (next / park / done / failed). A phase
   // that does not match the job's current phase is a stale runner → 409, its
   // result discarded. Absent handler ⇒ the endpoint is simply not mounted.

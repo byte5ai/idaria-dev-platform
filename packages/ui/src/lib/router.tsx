@@ -3,7 +3,7 @@
  *
  * ## Why the hash and not the path
  *
- * The bundle is served by core at `/p/<pluginId>/ui/`, and `<pluginId>` is a
+ * The bundle is served by the kernel at `/p/<pluginId>/ui/`, and `<pluginId>` is a
  * property of the INSTALL, not of the build — the same ZIP can be installed
  * under a different id. A History-API router would have to know its own base
  * path to write URLs, and getting that wrong produces links that 404 only on
@@ -30,7 +30,7 @@
  * | `#/repos/new` | Add-repo wizard |
  *
  * The hub's tab lives in the query part of the fragment (`#/?tab=jobs`), which
- * is what the core page did with a real query string. Deep-linking a tab was a
+ * is what the kernel page did with a real query string. Deep-linking a tab was a
  * shipped behaviour and `page.tsx` read it from `useSearchParams`; keeping the
  * shape means the ported component keeps its logic.
  */
@@ -96,7 +96,7 @@ export function RouterProvider({ children }: { children: ReactNode }): ReactElem
       },
       replace: (href) => {
         // `replaceState` keeps a tab switch out of the back stack, which is
-        // what the core page did with `router.replace`. It is guarded because
+        // what the kernel page did with `router.replace`. It is guarded because
         // a sandboxed document without `allow-same-origin` can refuse it, and
         // losing one history entry is a better outcome than a thrown navigation.
         const next = toHref(href);
@@ -168,7 +168,7 @@ function withQuery(path: string, query?: URLSearchParams): string {
 /**
  * The navigation targets `matchRoute` understands. Every link and every
  * `router.push`/`replace` goes through these: the screens were ported from
- * core's `app/admin/dev-platform/…` pages and kept navigating to
+ * the kernel's `app/admin/dev-platform/…` pages and kept navigating to
  * `/admin/dev-platform…`, a path this router has never known, so every view
  * but the start view ended in "Unknown route" (byte5ai/idaria#1466).
  */

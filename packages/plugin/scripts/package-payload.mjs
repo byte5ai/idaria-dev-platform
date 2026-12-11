@@ -14,10 +14,10 @@
  *  1. **Every problem is COLLECTED, then reported together.** Throwing on the
  *     first missing thing turns one broken build into a sequence of edit-run
  *     cycles, each revealing one more absence. The whole list, once, is what an
- *     operator can act on.
+ *     administrator can act on.
  *  2. **The checks read the STAGE, not the source tree.** A source tree can be
  *     perfect while the archive is empty; only the staged payload is what the
- *     hub receives.
+ *     idaria Hub receives.
  *
  * Pure: no I/O beyond reading the stage directory, no process exit, no logging.
  * `build-zip.mjs` owns the exit codes and the console; the tests own the
@@ -45,7 +45,7 @@ export const MIN_ZIP_BYTES = 400 * 1024;
  * ways this archive has grown by accident (sourcemaps, a staged `node_modules`),
  * so the ceiling is deliberately loose: it is here to catch the growth nobody
  * predicted — a vendored binary, a bundled dependency tree, an `assets/`
- * directory someone dropped a video into — before the hub receives it, rather
+ * directory someone dropped a video into — before the idaria Hub receives it, rather
  * than to police normal UI growth.
  */
 export const MAX_ZIP_BYTES = 2 * 1024 * 1024;
@@ -64,12 +64,12 @@ export const MIN_MIGRATION_COUNT = 9;
  * Files that must exist in the staged archive, at these exact paths.
  *
  * `dist/plugin.js` is the manifest's `lifecycle.entry` — absent means `tsc` did
- * not finish. `ui/index.html` is what core's iframe loads at
+ * not finish. `ui/index.html` is what the kernel's iframe loads at
  * `/p/<id>/ui/index.html` — absent means `vite build` did not finish, and the
  * plugin installs, activates, adds a nav entry and 404s when it is clicked.
- * `handoff-plan.json` is how an operator dry-runs the ledger handoff that
+ * `handoff-plan.json` is how an administrator dry-runs the ledger handoff that
  * `activate()` performs unconditionally (epic #470 C11). `README.md` is the only
- * documentation that travels with the artifact — the hub renders no repository.
+ * documentation that travels with the artifact — the idaria Hub renders no repository.
  */
 export const REQUIRED_STAGED_FILES = [
   'manifest.yaml',
@@ -155,12 +155,12 @@ export function collectPayloadProblems({ stageDir, sourceMigrationCount }) {
   // --- migrations ----------------------------------------------------------
   // The kernel THROWS on an empty or missing migrations directory rather than
   // treating it as "nothing to run", so a short set is an activation failure
-  // with the plugin's tables absent — discovered by an operator, not here.
+  // with the plugin's tables absent — discovered by an administrator, not here.
   const stagedMigrations = entries.filter((e) => /^migrations\/[^/]+\.js$/.test(e));
   if (stagedMigrations.length < MIN_MIGRATION_COUNT) {
     problems.push(
       `migrations/: ${stagedMigrations.length} .js file(s), at least ${MIN_MIGRATION_COUNT} required — ` +
-        'run `npm run codegen:migrations` against a core checkout',
+        'run `npm run codegen:migrations` against a kernel checkout',
     );
   }
   if (sourceMigrationCount > 0 && stagedMigrations.length !== sourceMigrationCount) {
@@ -169,7 +169,7 @@ export function collectPayloadProblems({ stageDir, sourceMigrationCount }) {
         'the archive would install a schema the repository does not describe',
     );
   }
-  // `.sql` is NOT in core's ZIP extension allowlist (zipExtractor.ts), which is
+  // `.sql` is NOT in the kernel's ZIP extension allowlist (zipExtractor.ts), which is
   // why these are `.js` at all. A staged `.sql` is dropped silently on install.
   const strayJsSql = entries.filter((e) => e.startsWith('migrations/') && e.endsWith('.sql'));
   if (strayJsSql.length > 0) {
@@ -182,7 +182,7 @@ export function collectPayloadProblems({ stageDir, sourceMigrationCount }) {
   // --- must NOT be there ---------------------------------------------------
   // A `.js.map` carries the full original TypeScript, so shipping one publishes
   // this plugin's source into every installation that unzips it. `.map` IS in
-  // core's allowlist, so nothing downstream rejects it and nothing reads it.
+  // the kernel's allowlist, so nothing downstream rejects it and nothing reads it.
   const maps = entries.filter((e) => e.toLowerCase().endsWith('.map'));
   if (maps.length > 0) {
     problems.push(
@@ -198,7 +198,7 @@ export function collectPayloadProblems({ stageDir, sourceMigrationCount }) {
   if (styles.length > 0) {
     problems.push(
       `${styles.length} stylesheet(s) staged (${styles.join(', ')}) — plugins ship no CSS; the bundle ` +
-        'links the sheet core serves (see packages/ui/vocabulary/README.md)',
+        'links the sheet the kernel serves (see packages/ui/vocabulary/README.md)',
     );
   }
 
@@ -231,7 +231,7 @@ export function assertStagedPayload(opts) {
       `the staged payload is not shippable — ${problems.length} problem(s):\n` +
         problems.map((p) => `  ✗ ${p}`).join('\n') +
         '\n\nRefusing to cut an archive that would install and then fail. ' +
-        'A broken ZIP is indistinguishable from a good one once it reaches the hub.',
+        'A broken ZIP is indistinguishable from a good one once it reaches the idaria Hub.',
     );
   }
   return { entries: walkStage(opts.stageDir) };

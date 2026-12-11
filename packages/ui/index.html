@@ -10,14 +10,14 @@
 
       `.css` is absent from the plugin-ZIP extension allowlist and from the
       static router's Content-Type table, deliberately and permanently: that
-      absence is what forces every plugin onto the one sheet core generates
+      absence is what forces every plugin onto the one sheet the kernel generates
       from web-ui's own Lume tokens. This single link is the entire styling
       channel a distributed plugin has, and it is why the SPA follows the
-      operator's active palette and light/dark mode without knowing one hex
+      administrator's active palette and light/dark mode without knowing one hex
       value. `vite.config.ts` emits no CSS and `scripts/check-ui-vocabulary.mjs`
       fails the build if that ever stops being true.
 
-      Absolute, not relative: the sheet is served by core at the web-ui origin,
+      Absolute, not relative: the sheet is served by the kernel at the web-ui origin,
       not from inside the plugin's `/p/<id>/ui/` bundle. `plugin-ui.css` is the
       current name; `admin-ui.css` is the frozen alias serving the same bytes
       for plugin admin UIs written before this contract existed.
@@ -27,7 +27,7 @@
     <!--
       NO INLINE BOOTSTRAP SCRIPT HERE, ON PURPOSE.
 
-      The proof fixture in core (`middleware/test/fixtures/plugin-ui-proof/`)
+      The proof fixture in the kernel (`middleware/test/fixtures/plugin-ui-proof/`)
       mirrors `?theme=&palette=&locale=` onto <html> from an inline <script>.
       That cannot work for a real bundle: `pluginUiStatic.ts` serves this
       document with `Content-Security-Policy: … script-src 'self' …`, which

@@ -1,11 +1,11 @@
 /**
- * The migrations shipped as `.js` must carry the SAME SQL core shipped as
+ * The migrations shipped as `.js` must carry the SAME SQL the kernel shipped as
  * `.sql` — byte for byte.
  *
  * ## Why this is the load-bearing test of the whole port
  *
  * Slots `0022`–`0030` are ALREADY APPLIED on every existing installation, from
- * core's ledger. C11 seeds this plugin's ledger from those donor rows BY
+ * the kernel's ledger. C11 seeds this plugin's ledger from those donor rows BY
  * FILENAME with a per-file schema witness; the plugin then reports them
  * `skipped` and never runs them again.
  *
@@ -25,8 +25,8 @@
  * cannot hide behind a symmetrical un-escape in the test, because the test does
  * not un-escape anything.
  *
- * `migrations/checksums.json` holds the SHA-256 of each ORIGINAL core `.sql`,
- * committed at codegen time, so this needs no core checkout and is a real
+ * `migrations/checksums.json` holds the SHA-256 of each ORIGINAL kernel `.sql`,
+ * committed at codegen time, so this needs no kernel checkout and is a real
  * oracle in CI rather than a skip.
  */
 
@@ -43,7 +43,7 @@ const checksums = JSON.parse(readFileSync(join(migrationsDir, 'checksums.json'),
   string
 >;
 
-/** The nine dev-platform slots, in core's contiguous range. */
+/** The nine dev-platform slots, in the kernel's contiguous range. */
 const EXPECTED_SQL_FILES = [
   '0022_dev_platform.sql',
   '0023_dev_platform_pipeline.sql',
@@ -95,7 +95,7 @@ void describe("codegen'd migrations", () => {
     assert.deepEqual(
       shipped,
       EXPECTED_SQL_FILES.map((f) => f.replace(/\.sql$/, '.js')),
-      'no renumbering: the ledger is keyed by filename and C11 seeds it from core’s donor rows by that key',
+      'no renumbering: the ledger is keyed by filename and C11 seeds it from the kernel’s donor rows by that key',
     );
     assert.deepEqual(Object.keys(checksums).sort(), [...EXPECTED_SQL_FILES].sort());
   });
@@ -117,7 +117,7 @@ void describe("codegen'd migrations", () => {
         checksums[sqlName],
         `SQL drift in ${jsName}. The plugin would create a different schema than the one already applied from ` +
           `core's ledger, and C11's filename seeding would hide it. Re-run \`npm run codegen:migrations\` ` +
-          `against a core checkout rather than editing the generated file.`,
+          `against a kernel checkout rather than editing the generated file.`,
       );
     });
   }

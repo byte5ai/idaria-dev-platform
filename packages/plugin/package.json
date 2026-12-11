@@ -44,7 +44,7 @@
     "yaml": "^2.9.0",
     "zod": "^4.1.0"
   },
-  "description": "The idaria Dev Platform as an installable plugin — dev jobs, runner orchestration, the job pipeline, its own HTTP routes, chat tools and database migrations. Extracted from idaria core per epic byte5ai/idaria#470 (P3: the middleware tree).",
+  "description": "The idaria Dev Platform as an installable plugin — dev jobs, runner orchestration, the job pipeline, its own HTTP routes, chat tools and database migrations. Extracted from the idaria kernel per epic byte5ai/idaria#470 (P3: the middleware tree).",
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -1,11 +1,11 @@
 /**
- * Dev-platform view types shared by the core dev-job surfaces.
+ * Dev-platform view types shared by the kernel dev-job surfaces.
  *
  * These used to live on the published `@idaria/plugin-api` surface because they
  * were the wire shape of `ctx.devJobs`. That accessor is gone (epic #470 —
  * `specs/470-dev-platform-plugin/dormant-capabilities.md` §2: zero providers,
  * zero consumers, threw on every call), so the types are no longer part of any
- * plugin contract. They stay CORE-LOCAL and travel with the dev-platform tree
+ * plugin contract. They stay KERNEL-LOCAL and travel with the dev-platform tree
  * when it moves to its own repo — deliberately NOT a new published package,
  * which would be the same speculative generality the accessor was.
  *

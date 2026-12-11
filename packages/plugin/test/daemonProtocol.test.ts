@@ -12,13 +12,13 @@ import * as mw from '../src/daemonProtocol.js';
 import * as daemon from '../../../sidecars/dev-runner-daemon/src/protocol.js';
 
 /**
- * Epic #470 W1 — contract test for the daemon <-> middleware control-plane wire
+ * Epic #470 W1 — contract test for the daemon <-> kernel control-plane wire
  * protocol (spec §4). Two things are proven:
  *
- *  1. PARITY. The schema is DUPLICATED — once in the middleware
+ *  1. PARITY. The schema is DUPLICATED — once in the kernel
  *     (`packages/plugin/src/daemonProtocol.ts`) and once in the standalone daemon
  *     package (`sidecars/dev-runner-daemon/src/protocol.ts`), because the daemon
- *     must not import middleware code. This test snapshots BOTH copies to JSON
+ *     must not import kernel code. This test snapshots BOTH copies to JSON
  *     Schema and deep-diffs them, so drift between the two fails CI.
  *  2. THE `POST /v1/jobs` CLAMP. The request body is EXACTLY
  *     `{ protocol, jobId, leaseTtlSec }`; a body carrying `env`, `image`,
@@ -50,7 +50,7 @@ describe('devplatform/daemonProtocol — dual-defined schema parity', () => {
     );
   });
 
-  it('every schema is byte-identical across the middleware and daemon copies', () => {
+  it('every schema is byte-identical across the kernel and daemon copies', () => {
     // This is the drift gate: a field changed on one side alone fails here.
     assert.deepStrictEqual(
       snapshot(mw.DAEMON_WIRE_SCHEMAS),

@@ -332,7 +332,7 @@ describe('devPlatformGithubApp — callback (public /bot-api)', () => {
     assert.equal(h.state.saved.length, 0, 'nothing saved on a failed conversion');
   });
 
-  it('a save failure tells the operator to delete the orphan', async () => {
+  it('a save failure tells the administrator to delete the orphan', async () => {
     const fetchImpl: FetchStub = async (url) =>
       url.includes('/app-manifests/') ? jsonResponse(201, conversion) : jsonResponse(404, {});
     const h = await harness({ fetchImpl, failSave: true });

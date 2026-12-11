@@ -331,7 +331,7 @@ class FakeJobStore implements ChatDevJobJobStore {
 const CALLER: ChatDevJobCaller = { sub: 'op-42', email: 'op@acme.test', role: 'dev' };
 
 describe('createChatDevJobService (authorization, fake stores)', () => {
-  it('starts a source=chat job attributed to the operator on a granted, launchable repo', async () => {
+  it('starts a source=chat job attributed to the administrator on a granted, launchable repo', async () => {
     const r = repo({ id: 'r1', name: 'backend', createdBy: 'op-42' }); // caller is creator ⇒ launcher
     const repoStore = new FakeRepoStore([r]);
     const jobStore = new FakeJobStore();
@@ -356,7 +356,7 @@ describe('createChatDevJobService (authorization, fake stores)', () => {
     assert.equal(jobStore.created[0]!.authMode, 'api_key');
   });
 
-  it('refuses a repo the operator is not a permitted launcher of (no oracle)', async () => {
+  it('refuses a repo the administrator is not a permitted launcher of (no oracle)', async () => {
     // Repo exists and is granted, but the caller neither created it nor holds a
     // launcher role ⇒ isPermittedLauncher is false ⇒ resolve is null.
     const r = repo({ id: 'r1', name: 'backend', createdBy: 'someone-else', allowedLaunchers: ['admins'] });

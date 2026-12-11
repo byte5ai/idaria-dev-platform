@@ -1,6 +1,6 @@
 /**
  * The kernel's model gateway (`operatorJobs@1` + `modelPassthrough@1`, spec
- * 2042 §5.10), faked for the LLM-proxy suites. Only this fake holds a provider
+ * 2042 §5.10), faked for the model-proxy suites. Only this fake holds a provider
  * key — exactly as only the kernel does in production.
  */
 

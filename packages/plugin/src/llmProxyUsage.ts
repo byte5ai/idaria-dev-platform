@@ -1,5 +1,5 @@
 /**
- * Usage metering for the LLM proxy: pull Anthropic `usage` numbers out of a
+ * Usage metering for the model proxy: pull Anthropic `usage` numbers out of a
  * streamed (SSE) or buffered (JSON) Messages response. Metering reads the raw
  * upstream bytes; what reaches the runner is the redacted copy.
  */

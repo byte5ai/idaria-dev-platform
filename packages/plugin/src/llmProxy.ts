@@ -1,5 +1,5 @@
 /**
- * Epic #470 W1 — the middleware LLM proxy (spec §6b), the security keystone.
+ * Epic #470 W1 — the kernel model proxy (spec §6b), the security keystone.
  *
  * An Anthropic-Messages-compatible reverse proxy mounted on the phone-home
  * router at `/llm` (so the full prefix is `/api/v1/dev-runner/llm/*`). It is the
@@ -9,7 +9,7 @@
  * applies the job's policy and forwards. No provider key ever exists in a job
  * container's env or filesystem.
  *
- * Spec 2042 §5.10 — the dev platform is a system module and holds NO provider
+ * Spec 2042 §5.10 — the dev platform is a system function and holds NO provider
  * key either. The forward goes through the kernel's model gateway: each dev
  * job's calls run inside one kernel operator job (`operatorJobs@1`, see
  * `llmOperatorJobs.ts`), and `modelPassthrough@1` adds the instance's
@@ -68,7 +68,7 @@ export interface LlmProxyJob {
   readonly startedAt?: string | null | undefined;
 }
 
-/** Effective LLM policy for a job's agent kind (the `ctx.llm` gate's allowlist
+/** Effective model policy for a job's agent kind (the `ctx.llm` gate's allowlist
  *  semantics, not a second one). */
 export interface LlmModelPolicy {
   /** Exact model ids this agent kind may call. A model outside the list → 403. */
@@ -158,7 +158,7 @@ export interface LlmProxyDeps {
 const DEFAULT_MAX_BODY_BYTES = 25 * 1024 * 1024;
 /** Hard ceiling on the response the ENFORCED (buffered) path holds in memory before
  *  committing it — the OOM backstop that does not depend on the optional max_tokens
- *  clamp being wired (Forge W4 audit #2). A real LLM response is far under this. */
+ *  clamp being wired (Forge W4 audit #2). A real model response is far under this. */
 const MAX_ENFORCED_BUFFER_BYTES = 32 * 1024 * 1024;
 const USAGE_SOURCE = 'dev-job';
 const DEFAULT_ANTHROPIC_VERSION = '2023-06-01';
@@ -280,7 +280,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     //    normally did already; this covers a finalize on another replica).
     if (job.status === 'budget_exceeded') {
       endOperatorJob(job);
-      fail(res, 402, 'dev.budget_exceeded', 'job LLM budget exhausted');
+      fail(res, 402, 'dev.budget_exceeded', 'job model budget exhausted');
       return;
     }
     if (isTerminalDevJobStatus(job.status)) {
@@ -321,7 +321,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     // 4. Resolve provider + model allowlist (the ctx.llm gate semantics).
     const policy = await resolvePolicy(job.agentKind);
     if (!policy) {
-      fail(res, 500, 'devplatform.no_provider', 'no LLM policy configured for this agent kind');
+      fail(res, 500, 'devplatform.no_provider', 'no model policy configured for this agent kind');
       return;
     }
     if (!policy.allowedModels.includes(model)) {
@@ -351,7 +351,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
 
     // 5. The kernel's model gateway is the only way to a model. A kernel
     //    without it (older than plugin-api 1.78.0, or this plugin not running
-    //    as a system module) gets a named 503 — never a direct provider call.
+    //    as a system function) gets a named 503 — never a direct provider call.
     if (!operatorJobs || !modelPassthrough) {
       fail(
         res,
@@ -480,7 +480,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
           return;
         }
         if (operatorJob.signal.aborted) {
-          // The operator cancelled the job (or its deadline passed) mid-call.
+          // The administrator cancelled the job (or its deadline passed) mid-call.
           fail(res, 410, 'dev.model_call_refused.cancelled', 'the operator job of this dev job was cancelled or reached its deadline');
           return;
         }
@@ -686,7 +686,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         const buf = Buffer.from(chunk);
         // Hard independent byte ceiling (Forge W4 audit #2): the enforced path
         // BUFFERS the whole response to meter it before committing, so a hostile job
-        // that sets a huge `max_tokens` could OOM the middleware. The `max_tokens`
+        // that sets a huge `max_tokens` could OOM the kernel. The `max_tokens`
         // clamp normally bounds this, but it is an OPTIONAL wire dep — this ceiling
         // is the defense-in-depth backstop that does NOT depend on wire discipline.
         bytesRead += buf.length;
@@ -739,7 +739,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     }
 
     if (decision.exceeded) {
-      fail(res, 402, 'dev.budget_exceeded', 'job LLM budget exhausted');
+      fail(res, 402, 'dev.budget_exceeded', 'job model budget exhausted');
       return;
     }
 

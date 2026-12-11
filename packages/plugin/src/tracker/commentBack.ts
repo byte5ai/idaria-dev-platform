@@ -80,7 +80,7 @@ export function buildFailedBody(jobId: string): string {
     '',
     `**idaria dev platform — job did not complete**`,
     '',
-    `The job (\`${jobId}\`) ended without opening a pull request. An operator has the details.`,
+    `The job (\`${jobId}\`) ended without opening a pull request. An administrator has the details.`,
   ].join('\n');
 }
 

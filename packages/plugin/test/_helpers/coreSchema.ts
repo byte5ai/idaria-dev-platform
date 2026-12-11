@@ -4,19 +4,19 @@
  *
  * Fifteen pg suites call it to stand the BASE schema up before the
  * dev-platform tables are created. That is not incidental: migrations
- * `0022`–`0030` reference tables core's `0001`–`0021` create, so a bare database
+ * `0022`–`0030` reference tables the kernel's `0001`–`0021` create, so a bare database
  * cannot run this plugin's schema at all.
  *
- * `@idaria/orchestrator` is a private core workspace package, so the plugin
+ * `@idaria/orchestrator` is a private kernel workspace package, so the plugin
  * cannot depend on it — but the WORK it does is simply "apply
  * `middleware/migrations/*.sql` in filename order, once each, under a ledger".
- * This helper does exactly that against a core checkout, and it applies ONLY the
+ * This helper does exactly that against a kernel checkout, and it applies ONLY the
  * files below this plugin's own range: the plugin's nine are applied by
  * `ctx.sql.runMigrations()` in production and by `applyPluginMigrations()` here,
  * and running them twice from two ledgers is precisely the divergence C11's
  * witness-based seeding exists to prevent.
  *
- * When no core checkout is reachable the suites skip LOUDLY, the same
+ * When no kernel checkout is reachable the suites skip LOUDLY, the same
  * convention `pgTestDb.ts` uses for a missing database (issue #572): a skipped
  * suite must never read as a silently-passing one.
  */
@@ -40,8 +40,8 @@ import type { Pool } from 'pg';
  */
 const pkgRoot = process.cwd();
 
-/** Core's own ledger table name — unchanged, so a database seeded by this
- *  helper is indistinguishable from one core migrated itself. */
+/** The kernel's own ledger table name — unchanged, so a database seeded by this
+ *  helper is indistinguishable from one kernel migrated itself. */
 const CORE_LEDGER = '_multi_orchestrator_migrations';
 
 /** The plugin's own slots. Applied by the plugin, never by this helper. */
@@ -50,7 +50,7 @@ const PLUGIN_MIGRATION_RANGE = /^00(2[2-9]|30)_/;
 /** Session-scoped advisory-lock key serialising concurrent suite bootstraps. */
 const MIGRATION_LOCK_KEY = 470_0022;
 
-/** Resolve a core checkout's `middleware/migrations` directory, or undefined.
+/** Resolve a kernel checkout's `middleware/migrations` directory, or undefined.
  *  `IDARIA_CORE_DIR` first, then the committed sibling default. */
 export function coreMigrationsDir(): string | undefined {
   const candidates = [
@@ -65,7 +65,7 @@ export function coreMigrationsDir(): string | undefined {
 }
 
 /**
- * Apply core's base migrations. Drop-in for `runMultiOrchestratorMigrations`,
+ * Apply the kernel's base migrations. Drop-in for `runMultiOrchestratorMigrations`,
  * minus the advisory lock — a test database has exactly one writer, and adding
  * a lock here would only be ceremony.
  */
@@ -77,7 +77,7 @@ export async function runMultiOrchestratorMigrations(
   await runCoreMigrations(pool, log, migrationsDir);
   // Then the plugin's own nine, from the SHIPPED `.js` artifacts — so a pg
   // suite exercises what the ZIP contains, not the `.sql` it was generated
-  // from. Under core one call did both halves because `0022`-`0030` sat in the
+  // from. Under the kernel one call did both halves because `0022`-`0030` sat in the
   // same directory; they are this package's now, and fourteen call sites should
   // not each have to learn that.
   await applyPluginMigrations(pool);
@@ -91,7 +91,7 @@ async function runCoreMigrations(
   if (!migrationsDir) {
     throw new Error(
       'core migrations not found — set IDARIA_CORE_DIR to a byte5ai/idaria checkout. ' +
-        'The dev-platform schema builds on core tables 0001-0021 and cannot be created without them.',
+        'The dev-platform schema builds on kernel tables 0001-0021 and cannot be created without them.',
     );
   }
   const client = await pool.connect();
@@ -102,7 +102,7 @@ async function runCoreMigrations(
     // create the same types against one database and lose with
     // `duplicate key value violates unique constraint "pg_type_typname_nsp_index"`.
     // That is bug B3 from `implementation.md` reproduced inside the test
-    // harness — core's migrator holds this lock for exactly this reason.
+    // harness — the kernel's migrator holds this lock for exactly this reason.
     await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
     lockHeld = true;
     await client.query(
@@ -153,7 +153,7 @@ export async function applyPluginMigrations(
   const applied: string[] = [];
   let lockHeld = false;
   try {
-    // Same reason as the core half: `node --test` runs suite files in parallel,
+    // Same reason as the kernel half: `node --test` runs suite files in parallel,
     // and two of them creating `dev_jobs` at once lose on a unique index rather
     // than on anything that names the real problem.
     await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY + 1]);

@@ -3,7 +3,7 @@
  * body. Split from `phaseLoop.ts` to keep both files within the 500-line rule.
  *
  * A `PhaseRunner` NEVER throws: any failure becomes `{ ok: false, error }` so the
- * MIDDLEWARE engine, not the runner, decides the job's fate. Each agent phase is
+ * KERNEL engine, not the runner, decides the job's fate. Each agent phase is
  * a fresh `claude -p` process with a fresh per-phase HOME (no context bleed);
  * `bootstrap` is a plain command; nothing is ever pushed. Node builtins only.
  */
@@ -217,10 +217,10 @@ export class PhaseRunner {
 
     // W1: `ANTHROPIC_BASE_URL` (policy-supplied, deriveJobPolicy.ts) plus the
     // per-job bearer already on ShimEnv (`jobToken`, required, sourced from
-    // `IDARIA_JOB_TOKEN`) ARE the "W1's per-job, short-lived LLM-proxy tokens"
+    // `IDARIA_JOB_TOKEN`) ARE the "W1's per-job, short-lived model-proxy tokens"
     // ShimEnv.llmEnvAllowed's own doc comment says replace the W0 passthrough
     // entirely -- a short-lived, per-job token is a different threat model
-    // from W0's long-lived middleware secret, so its presence stands in for
+    // from W0's long-lived kernel secret, so its presence stands in for
     // the W0 jail acknowledgment rather than requiring it. Falls back to the
     // legacy IDARIA_ANTHROPIC_* pair (still gated behind llmEnvAllowed) only
     // when there is no W1 base URL, i.e. genuinely running under W0.
@@ -349,9 +349,9 @@ function runCommand(
 }
 
 /**
- * Minimal hermetic env for the bootstrap command — no LLM auth, job-scoped
+ * Minimal hermetic env for the bootstrap command — no model auth, job-scoped
  * HOME. "Minimal" deliberately excludes ANTHROPIC_* and IDARIA_JOB_TOKEN and
- * any other LLM-session secret (bootstrap is a plain shell command, not a CLI
+ * any other model-session secret (bootstrap is a plain shell command, not a CLI
  * session — it has no business seeing them). It must NOT exclude proxy
  * config, though: bootstrap is a spawned child of THIS shim process, which
  * does not inherit the shim's own process.env automatically (same reason

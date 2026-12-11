@@ -32,8 +32,8 @@ const SUBSCRIPTION_ENV: Readonly<Record<string, string>> = {
 };
 
 /** Egress hosts a subscription job needs to reach Anthropic directly (spec §6b).
- *  API-key jobs never get these — they reach Anthropic only via the middleware
- *  LLM proxy, which is the middleware host and thus already allowlisted. */
+ *  API-key jobs never get these — they reach Anthropic only via the kernel
+ *  model proxy, which is the kernel host and thus already allowlisted. */
 const SUBSCRIPTION_HOSTS: readonly string[] = ['api.anthropic.com', 'claude.ai', 'platform.claude.com'];
 
 /** Config the derivation needs beyond the repo/job rows. All values are
@@ -41,15 +41,15 @@ const SUBSCRIPTION_HOSTS: readonly string[] = ['api.anthropic.com', 'claude.ai',
  *  the per-job inputs (`repo`, `job`) are read live on every call so a mutated
  *  `dev_repos.egress_allowlist` takes effect on the next job with no restart. */
 export interface DeriveJobPolicyConfig {
-  /** Hostname the job container uses to reach the middleware (phone-home + LLM
+  /** Hostname the job container uses to reach the kernel (phone-home + model
    *  proxy). Implicit, always-present allowlist entry (spec §6). */
   readonly middlewareHost: string;
-  /** `DEV_EGRESS_BASE_ALLOWLIST` — operator default (e.g. `registry.npmjs.org`);
-   *  may be emptied by the operator. */
+  /** `DEV_EGRESS_BASE_ALLOWLIST` — administrator default (e.g. `registry.npmjs.org`);
+   *  may be emptied by the administrator. */
   readonly baseAllowlist: readonly string[];
   /** Digest-pinned runner image the job runs (`DEV_RUNNER_DEFAULT_IMAGE`). */
   readonly image: string;
-  /** `ANTHROPIC_BASE_URL` for API-key jobs → the middleware LLM proxy. NEVER
+  /** `ANTHROPIC_BASE_URL` for API-key jobs → the kernel model proxy. NEVER
    *  set for subscription jobs (spec §6b / Q4). */
   readonly llmProxyBaseUrl: string;
 }
@@ -143,7 +143,7 @@ const HOSTNAME_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
  * port, no path/query/fragment, no wildcard, no whitespace/control chars — and
  * NOT an IP literal (a private-IP literal such as `169.254.169.254` or `10.0.0.1`
  * would otherwise become effective egress policy for the sandboxed job). We keep
- * operator-chosen internal *names* (e.g. `artifactory.internal`) — those are a
+ * administrator-chosen internal *names* (e.g. `artifactory.internal`) — those are a
  * deliberate allowlist choice, unlike a raw metadata-range IP literal — but drop
  * everything that is not a plain resolvable hostname. Returns null for a valid
  * host (its lowercased form), or a reason string for the caller to log.
@@ -190,7 +190,7 @@ function classifyEgressEntry(raw: unknown): { host: string } | { reject: string 
 }
 
 /** Append trimmed, non-empty, not-yet-seen hosts to `out` (preserves order).
- *  Trusted, server-derived hosts (middleware + forge) skip validation; the two
+ *  Trusted, server-derived hosts (kernel + forge) skip validation; the two
  *  untrusted allowlists (base + repo row) are validated by the caller. */
 function pushHosts(out: string[], seen: Set<string>, hosts: Iterable<string>): void {
   for (const raw of hosts) {
@@ -228,7 +228,7 @@ function pushValidatedHosts(
  * source of truth for both the internal endpoint and `DockerBackend.provision`.
  *
  * Effective egress allowlist (spec §6, evaluated in this order, deduped):
- *   { middleware host } ∪ { forge host(s) from clone_url }
+ *   { kernel host } ∪ { forge host(s) from clone_url }
  *     ∪ DEV_EGRESS_BASE_ALLOWLIST ∪ dev_repos.egress_allowlist
  *     ∪ { Anthropic direct hosts }   // subscription jobs only
  */
@@ -250,7 +250,7 @@ export function deriveJobPolicy(
   env['IDARIA_PIPELINE_MODE'] = job.pipelineMode === 'gated' ? 'gated' : 'collapsed';
 
   // --- egress allowlist -----------------------------------------------------
-  // Server-derived hosts (middleware + forge) are trusted; the two operator/repo
+  // Server-derived hosts (kernel + forge) are trusted; the two operator/repo
   // allowlists are validated as bare hostnames, dropping malformed/IP-literal
   // entries (review S-finding: '*', schemes, ports, CIDRs, private-IP literals
   // must never become effective egress policy).

@@ -13,15 +13,15 @@ npm ci
 of `compat.core` in `packages/plugin/manifest.yaml`; `npm run package` fails if
 they differ, so raise both together.
 
-### Where a core checkout is still needed — `IDARIA_CORE_DIR`
+### Where a kernel checkout is still needed — `IDARIA_CORE_DIR`
 
 Not for building. Two things read files of [byte5ai/idaria][idaria] that are not
 part of the SDK (default `../odoo-bot`):
 
 | Consumer | Uses it for |
 |---|---|
-| `packages/plugin/scripts/codegen-migrations.mjs` | reading core's `.sql` originals |
-| `packages/plugin/test/_helpers/coreSchema.ts` | core's base migrations, for the pg suites |
+| `packages/plugin/scripts/codegen-migrations.mjs` | reading the kernel's `.sql` originals |
+| `packages/plugin/test/_helpers/coreSchema.ts` | the kernel's base migrations, for the pg suites |
 
 [idaria]: https://github.com/byte5ai/idaria
 
@@ -50,7 +50,7 @@ export IDARIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
 npm test
 ```
 
-The plugin's schema builds on core's, so the bootstrap applies core's base
+The plugin's schema builds on the kernel's, so the bootstrap applies the kernel's base
 migrations first and then this package's nine — from the **shipped `.js`
 artifacts**, so a pg suite exercises what the ZIP contains rather than the `.sql`
 they were generated from.
@@ -71,7 +71,7 @@ IDARIA_CORE_DIR=../odoo-bot npm run codegen:migrations
 ```
 
 Filenames are preserved (`.sql` → `.js`) because the ledger is keyed by filename
-and C11 seeds this plugin's ledger from core's donor rows by that key. The SQL
+and C11 seeds this plugin's ledger from the kernel's donor rows by that key. The SQL
 inside is byte-identical, and `test/migrationSql.test.ts` proves it against
 `migrations/checksums.json` — hashing what the migration passes to
 `client.query`, not the file, so an escaping bug cannot hide behind a
@@ -79,31 +79,31 @@ symmetrical un-escape in the test.
 
 ## Documentation
 
-Four documents are operator-facing, and two of them ship to people who never see
+Four documents are administrator-facing, and two of them ship to people who never see
 this repository. Keep them in step:
 
 | File | Audience | Ships in the ZIP |
 |---|---|---|
-| `packages/plugin/manifest.yaml` → `setup.guide` | Whoever browses the hub or runs the install wizard | **yes**, and it is the only operator text the hub renders |
+| `packages/plugin/manifest.yaml` → `setup.guide` | Whoever browses the store or runs the install wizard | **yes**, and it is the only administrator text the idaria Hub renders |
 | `packages/plugin/README.md` | Whoever unzips the artifact | **yes** |
 | `docs/OPERATOR-GUIDE.md` | Whoever runs it in production | no — linked from both |
 | `README.md` | Whoever builds or contributes | no |
 
 Two rules that are easy to get wrong:
 
-- **The hub strips every manifest block it does not name**, including
-  `optional_requires` and *all comments*. Anything an operator must know before
+- **The idaria Hub strips every manifest block it does not name**, including
+  `optional_requires` and *all comments*. Anything an administrator must know before
   installing has to live in `identity.description`, `setup.fields` or
   `setup.guide` — see the header comment in `manifest.yaml` for the kept/stripped
   list with `idaria-hub` file:line references.
-- **`setup.fields` `label` and `help` are `{ en, de }` maps.** Core normalises
+- **`setup.fields` `label` and `help` are `{ en, de }` maps.** The kernel normalises
   them through `manifestLocalized.normalizeLocalized` (byte5ai/idaria#602). A
   bare string is tolerated and read as English; adding a field with an
   English-only label is how the German install wizard ends up half-translated.
 
-Changing anything an operator does — a new permission, a new required grant, a
+Changing anything an administrator does — a new permission, a new required grant, a
 changed default, a capability moving between `requires` and `optional_requires`
-— means updating `setup.guide` in **both locales** and the operator guide in the
+— means updating `setup.guide` in **both locales** and the administrator guide in the
 same PR.
 
 ## Conventions
@@ -121,7 +121,7 @@ same PR.
 ## Versioning
 
 The version lives in **three** files: `packages/plugin/package.json`,
-`packages/plugin/manifest.yaml` and the root `package-lock.json`. The hub reads
+`packages/plugin/manifest.yaml` and the root `package-lock.json`. The idaria Hub reads
 the manifest. `npm run package` aborts on drift between any of them, and on drift
 between `identity.id` and the package name — do not work around the guard, fix
 the version. CI runs the lockfile half of that check on its own, before `npm ci`.
@@ -139,9 +139,9 @@ the drift went unnoticed for three releases ([#16][issue16]).
 
 ## Publishing
 
-Before publishing to the hub, read the live `registry/index.json` and check that
+Before publishing to the idaria Hub, read the live `registry/index.json` and check that
 the version it serves descends from what you are about to push. A higher version
-number is not proof of newer content; the hub has served a build that `main` did
+number is not proof of newer content; the idaria Hub has served a build that `main` did
 not contain. Never blind-overwrite an existing version — download the live ZIP
 and diff it first.
 

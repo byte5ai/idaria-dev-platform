@@ -7,7 +7,7 @@
  * future trigger source inherits them for free:
  *
  *   1. STRUCTURAL REFUSALS. A trigger job may never run on the `local` backend
- *      (it shares the middleware host) and never on a `device_flow` repo. A
+ *      (it shares the kernel host) and never on a `device_flow` repo. A
  *      `webhook` job additionally REQUIRES `github_app` credentials — the webhook
  *      secret only exists in that mode, so any other credential kind is a
  *      contradiction. A violation returns `refused_policy` and NO job is created.

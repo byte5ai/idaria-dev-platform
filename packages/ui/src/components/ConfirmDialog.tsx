@@ -10,7 +10,7 @@ import { BORDER, cx } from '@/lib/cx';
  * destructive action, so Enter cancels and confirming needs an explicit Tab or
  * click), Escape cancels, a backdrop click cancels.
  *
- * Only the classes changed. Core paints the backdrop with
+ * Only the classes changed. The kernel paints the backdrop with
  * `bg-[color:var(--bg-modal-overlay)]`, an arbitrary value; the served
  * vocabulary has no overlay token, so `bg-bg-soft` stands in. It is opaque
  * rather than translucent — the dialog still reads as modal because it is

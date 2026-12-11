@@ -1,5 +1,5 @@
 /**
- * Epic #470 W1 — `DockerBackend`: the middleware's client for the runner daemon
+ * Epic #470 W1 — `DockerBackend`: the kernel's client for the runner daemon
  * (spec §4/§5). It supersedes the W0 `LocalProcessBackend` as the shipping
  * execution path; the local backend is demoted to a `DEV_PLATFORM_UNSAFE_LOCAL`
  * escape hatch (see `wireDevPlatform.buildBackends`).
@@ -8,7 +8,7 @@
  * dictates policy. `provision()` therefore posts EXACTLY `{ protocol, jobId,
  * leaseTtlSec }` to the daemon and nothing else — no env, no image, no egress
  * allowlist, no limits. The daemon fetches the job's policy itself from the
- * middleware's job-policy endpoint and derives it from the `dev_repos` row
+ * kernel's job-policy endpoint and derives it from the `dev_repos` row
  * (spec §4, review finding S3: "a clamp that trusts caller-supplied policy is
  * not a clamp"). The wire schema (`daemonProtocol.ts`) enforces the exact shape
  * at both ends; a body smuggling extra keys is rejected before any handler runs.
@@ -18,7 +18,7 @@
  * daemon 404 as success (the container is already gone, idempotent) but a `502
  * daemon.cleanup_failed` is re-thrown with the handle kept so the caller retries
  * — never dropping the only handle on a live, possibly credential-bearing
- * container. `reap()` returns the handles the middleware still tracks that the
+ * container. `reap()` returns the handles the kernel still tracks that the
  * daemon no longer knows about, so the worker finalizes those jobs `stalled`.
  *
  * Every daemon call is bearer-authenticated, bounded by one timeout that spans
@@ -170,7 +170,7 @@ export class DockerBackend implements RunnerBackend {
   /** The renewal cadence — spec §7's "roughly TTL/3". */
   private readonly renewIntervalMs: number;
 
-  /** Live jobs this middleware tracks, keyed by jobId. The reap join source AND
+  /** Live jobs this kernel tracks, keyed by jobId. The reap join source AND
    *  the lease-loop's work set: a job leaves it only when terminated or reaped. */
   private readonly live = new Map<string, DockerRunnerHandle>();
   private renewTimer: ReturnType<typeof setInterval> | undefined;
@@ -259,7 +259,7 @@ export class DockerBackend implements RunnerBackend {
         // SAME jobId again later. That is only safe if nothing was created. A 429
         // from the daemon itself precedes creation — but a retry or proxy layer
         // between us and it can turn a successful create into a 429 we see, and
-        // requeueing then leaks a container the middleware has no handle for.
+        // requeueing then leaks a container the kernel has no handle for.
         // So: confirm absence before promising the worker a clean retry.
         if (mapped.retryable) {
           const outcome = await this.confirmAbsentOrAdopt(jobId, mapped);
@@ -334,16 +334,16 @@ export class DockerBackend implements RunnerBackend {
   // -------------------------------------------------------------------------
 
   /**
-   * Re-adopt a handle the middleware persisted before it restarted.
+   * Re-adopt a handle the kernel persisted before it restarted.
    *
-   * `reap()` answers "which jobs does the middleware still think are running that
+   * `reap()` answers "which jobs does the kernel still think are running that
    * the daemon has lost?" — a question only answerable from BOTH views. The
    * daemon's view survives a restart because it rebuilds from docker labels; the
-   * middleware's view lives in `this.live`, which does not. Without rehydration a
-   * restarted middleware reaps nothing, and a job whose container died stays
+   * kernel's view lives in `this.live`, which does not. Without rehydration a
+   * restarted kernel reaps nothing, and a job whose container died stays
    * `running` in the database forever.
    *
-   * The store is the middleware's durable view, so the wiring hands every active
+   * The store is the kernel's durable view, so the wiring hands every active
    * docker-backend job's handle back at boot.
    */
   adopt(jobId: string, handle: RunnerHandle): boolean {
@@ -359,12 +359,12 @@ export class DockerBackend implements RunnerBackend {
   }
 
   /**
-   * Rebuild `this.live` after a middleware restart, preferring the daemon's view.
+   * Rebuild `this.live` after a kernel restart, preferring the daemon's view.
    *
-   * The rows are the middleware's durable view (`dev_jobs.runner_handle`); the
+   * The rows are the kernel's durable view (`dev_jobs.runner_handle`); the
    * daemon's `GET /v1/jobs` is the authority on what actually exists. Where both
    * speak, the daemon wins: a stale or tampered `runner_handle` must not be the
-   * thing we later show an operator, or log as the container we ran.
+   * thing we later show an administrator, or log as the container we ran.
    *
    * A job the daemon does NOT list is still adopted, deliberately. It is exactly
    * the job whose container died while we were down, and only an adopted job is
@@ -373,7 +373,7 @@ export class DockerBackend implements RunnerBackend {
    *
    * If the daemon cannot be read at all, every narrowing handle is adopted from
    * the database. Adopting nothing would make every live container invisible to
-   * this middleware forever — the "a delete-decider with an empty registry"
+   * this kernel forever — the "a delete-decider with an empty registry"
    * failure, inverted.
    */
   /** Test/introspection seam: is this job's lease forfeit? */
@@ -432,15 +432,15 @@ export class DockerBackend implements RunnerBackend {
   }
 
   /**
-   * Reconcile the middleware's tracked jobs against the daemon's live set
-   * (`GET /v1/jobs`). A job this middleware still tracks that the daemon no
+   * Reconcile the kernel's tracked jobs against the daemon's live set
+   * (`GET /v1/jobs`). A job this kernel still tracks that the daemon no
    * longer knows about is lost (its container died/was reaped daemon-side); its
    * handle is returned so the worker finalizes the job `stalled`
    * (`runner_lost`). A daemon read failure yields NO reaps (a transient blip
    * must never mass-finalize healthy jobs).
    */
   async reap(): Promise<RunnerHandle[]> {
-    // Empty after `adopt()` has run means the middleware genuinely tracks nothing.
+    // Empty after `adopt()` has run means the kernel genuinely tracks nothing.
     if (this.live.size === 0) return [];
     let daemonIds: Set<string>;
     try {
@@ -675,7 +675,7 @@ export class DockerBackend implements RunnerBackend {
         { httpStatus: status },
       );
     }
-    // 401/403 — a bad/absent bearer. Terminal; the operator must fix the token.
+    // 401/403 — a bad/absent bearer. Terminal; the administrator must fix the token.
     if (status === 401 || status === 403) {
       return new DockerBackendError(
         'devplatform.daemon_unauthorized',

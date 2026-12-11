@@ -128,7 +128,7 @@ jobs:
           # Unknown or unreachable `before` (first push on a branch, force-push,
           # a rewritten history) builds rather than skips. Guessing "nothing
           # changed" from a diff we could not compute is the failure mode that
-          # leaves an operator pinned to an image that was never rebuilt.
+          # leaves an administrator pinned to an image that was never rebuilt.
           if [ -z "${BEFORE}" ] || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ] \
              || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
             echo 'build=true' >> "$GITHUB_OUTPUT"
@@ -196,7 +196,7 @@ jobs:
           short="$(git rev-parse --short HEAD)"
           if [ -n "${VERSION}" ]; then
             # Strip a leading v for the bare-number tags, and keep both spellings
-            # the way core's publish-images.yml does, so an operator's pin does
+            # the way the kernel's publish-images.yml does, so an administrator's pin does
             # not have to change shape along with the publisher.
             bare="${VERSION#v}"
             minor="$(echo "${bare}" | cut -d. -f1-2)"
@@ -206,7 +206,7 @@ jobs:
             tags="${IMAGE}:${bare},${IMAGE}:v${bare},${IMAGE}:${minor},${IMAGE}:v${minor},${IMAGE}:latest,${IMAGE}:sha-${short}"
           elif [ "${GITHUB_REF_TYPE}" = "branch" ] && [ "${GITHUB_REF_NAME}" = "main" ]; then
             # The continuously-published head of main. `:main` is the floating
-            # ref an operator tracking trunk points at; `:sha-<short>` is the
+            # ref an administrator tracking trunk points at; `:sha-<short>` is the
             # immutable one that makes any given digest findable again.
             tags="${IMAGE}:main,${IMAGE}:sha-${short}"
           else
@@ -295,7 +295,7 @@ jobs:
 
       # A brand-new GHCR package is PRIVATE, whatever the repository's
       # visibility. This repo is public and the image it documents must be
-      # pullable by the operators reading those docs, so try to flip it — with
+      # pullable by the administrators reading those docs, so try to flip it — with
       # the default GITHUB_TOKEN, which is very likely NOT enough (org package
       # visibility wants an admin:packages PAT). Advisory, never fatal: a red
       # publish job because a cosmetic setting could not be changed would be a
@@ -344,7 +344,7 @@ jobs:
 
   # ── The consumer's check, run against the artifact we just published ───────
   # Not a repeat of the publish job's own verification: this pulls the pushed
-  # digest from GHCR as an operator would and checks it with the SAME regexp the
+  # digest from GHCR as an administrator would and checks it with the SAME regexp the
   # daemon ships as its default. The point is that a drift between publisher and
   # consumer fails a CI JOB, visibly, rather than failing a daemon launch on
   # someone else's deployment days later.

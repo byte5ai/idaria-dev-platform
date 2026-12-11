@@ -137,7 +137,7 @@ export function mountJobPolicyRoute(router: Router, deps: JobPolicyRouteDeps): v
       return;
     }
     // The docker backend's actual provision moment (see file docstring) — mint
-    // the token the runner authenticates back to the middleware with here,
+    // the token the runner authenticates back to the kernel with here,
     // never earlier: `createJob`'s original token was never handed to a
     // container for this backend, so reissuing (not reusing it) keeps exactly
     // one plaintext copy in existence, matching every other backend's contract.

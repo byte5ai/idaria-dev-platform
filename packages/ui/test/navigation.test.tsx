@@ -1,13 +1,13 @@
 /**
  * Every in-app navigation target must be a route the hash router knows
- * (byte5ai/idaria#1466). The screens were ported from core's
+ * (byte5ai/idaria#1466). The screens were ported from the kernel's
  * `app/admin/dev-platform/…` pages and kept navigating to
  * `/admin/dev-platform…`, which `matchRoute` has never known — every view
  * but the start view ended in "Unknown route".
  *
  * Three layers: the route builders round-trip through `matchRoute`; real
  * clicks on the hub reach their screens; and no source file navigates to a
- * core path again.
+ * kernel path again.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -115,7 +115,7 @@ describe('source', () => {
     });
   }
 
-  it('never navigates to a core /admin/dev-platform path', () => {
+  it('never navigates to a kernel /admin/dev-platform path', () => {
     const src = join(__dirname, '..', 'src');
     const offenders: string[] = [];
     for (const file of walk(src).filter((f) => /\.tsx?$/.test(f))) {

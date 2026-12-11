@@ -38,7 +38,7 @@ import { SEED_LEDGER_ENTRIES } from '../src/ledgerHandoff.js';
  * between the two is exactly the failure this has to catch: `ctx.services.get`
  * throws for a name in neither `requires:` nor `optional_requires:` (C2b), so
  * a capability `activate()` reaches for but the manifest forgot is an
- * activation throw against a real core, and a hardcoded set here would hide it.
+ * activation throw against a real kernel, and a hardcoded set here would hide it.
  * Binding the double to the file the kernel actually reads makes it a failure
  * in this suite instead.
  */
@@ -96,11 +96,11 @@ function makeCtx(over: {
   noPool?: boolean;
   noSql?: boolean;
   readOnlySecrets?: boolean;
-  /** Simulate a core older than plugin-api 1.3.0: no `seedLedger` at all. */
+  /** Simulate a kernel older than plugin-api 1.3.0: no `seedLedger` at all. */
   noSeedLedger?: boolean;
   /** Files the seed declined because their witness was false. */
   skippedNoWitness?: readonly string[];
-  /** Simulate a core older than plugin-api 1.4.0: no `services.getOptional`. */
+  /** Simulate a kernel older than plugin-api 1.4.0: no `services.getOptional`. */
   noGetOptional?: boolean;
 }): { ctx: DevPlatformPluginContext; rec: Recorded } {
   const rec: Recorded = {
@@ -138,7 +138,7 @@ function makeCtx(over: {
       // `requires:` nor `optional_requires:` THROWS rather than answering
       // undefined. The previous stub answered undefined for everything, so a
       // manifest that forgot a capability stayed green here and threw against a
-      // real core — the same class of fidelity gap that let the P1 double
+      // real kernel — the same class of fidelity gap that let the P1 double
       // registration through.
       get: <T,>(n: string) => {
         rec.optionalLookups.push({ name: n, via: 'get' });
@@ -150,7 +150,7 @@ function makeCtx(over: {
         return caps[n] as T | undefined;
       },
       has: (n: string) => n in caps,
-      // #795 / plugin-api 1.4.0. `over.noGetOptional` simulates a core that
+      // #795 / plugin-api 1.4.0. `over.noGetOptional` simulates a kernel that
       // predates it, which must still resolve every optional capability through
       // the `get()` fallback rather than degrading.
       ...(over.noGetOptional
@@ -220,7 +220,7 @@ function makeCtx(over: {
       // (harness-orchestrator/src/nativeToolRegistry.ts:148, :198). The previous
       // stub accepted anything and returned a disposer, which is why it stayed
       // green while activate() double-registered every tool and died on the
-      // first one against a real core.
+      // first one against a real kernel.
       register: (spec, handler, options) => {
         if (rec.toolNames.includes(spec.name)) {
           throw new Error(`NativeToolRegistry: duplicate native-tool name '${spec.name}'`);
@@ -298,7 +298,7 @@ void describe('activate() preconditions', () => {
     assert.deepEqual(
       rec.status.map((s) => s.status),
       ['error'],
-      'the operator must see the refusal on the plugin card, not only in a log',
+      'the administrator must see the refusal on the plugin card, not only in a log',
     );
   });
 });
@@ -325,7 +325,7 @@ void describe('activate() registrations', () => {
     // runner, which has no session.
     const runner = byPrefix('/api/v1/dev-runner')[0];
     assert.equal(runner?.auth, 'custom');
-    assert.equal(runner?.body, 'none', 'the router owns its per-endpoint parsers and proxies the LLM stream');
+    assert.equal(runner?.body, 'none', 'the router owns its per-endpoint parsers and proxies the model stream');
 
     // Webhook: HMAC over the RAW bytes. G3 exists for exactly this.
     const hook = byPrefix('/api/webhooks/github')[0];
@@ -337,7 +337,7 @@ void describe('activate() registrations', () => {
     await handle.close();
   });
 
-  void it('registers no webhook route at all when the operator disabled webhooks', async () => {
+  void it('registers no webhook route at all when the administrator disabled webhooks', async () => {
     const { ctx, rec } = makeCtx({ answers: { webhooks_enabled: false } });
     const handle = await activate(ctx);
     assert.equal(rec.routes.filter((r) => r.prefix === '/api/webhooks/github').length, 0);
@@ -351,7 +351,7 @@ void describe('activate() registrations', () => {
     await handle.close();
   });
 
-  void it('registers the retention cron at core’s schedule', async () => {
+  void it('registers the retention cron at the kernel’s schedule', async () => {
     const { ctx, rec } = makeCtx({});
     const handle = await activate(ctx);
     assert.deepEqual(rec.jobs, ['dev-retention']);
@@ -380,7 +380,7 @@ void describe('activate() registrations', () => {
     // P5 acceptance run. activate() called BOTH `ctx.tools.registerHandler(...)`
     // and `ctx.tools.register(...)` per tool. They are alternative doors into
     // one name-keyed kernel map and both throw on duplicate, so against a real
-    // core the first tool threw `duplicate native-tool name 'dev_job_start'`,
+    // the kernel the first tool threw `duplicate native-tool name 'dev_job_start'`,
     // activate() rolled back, and the plugin served NOTHING while the installed
     // registry still read `status: active`.
     //
@@ -443,7 +443,7 @@ void describe('close() symmetry (#470 B2)', () => {
 
 // ── C11: the migration handoff ───────────────────────────────────────────────
 
-describe('#470 C11 — activate() adopts core\'s ledger before applying', () => {
+describe('#470 C11 — activate() adopts the kernel\'s ledger before applying', () => {
   void it('seeds the ledger BEFORE running migrations, with every shipped witness', async () => {
     const { ctx, rec } = makeCtx({});
     const handle = await activate(ctx);
@@ -462,13 +462,13 @@ describe('#470 C11 — activate() adopts core\'s ledger before applying', () => 
     assert.equal(
       rec.seedCalls[0]?.dryRun,
       undefined,
-      'activation performs the real handoff; dryRun is the operator CLI\'s job',
+      'activation performs the real handoff; dryRun is the administrator CLI\'s job',
     );
   });
 
-  void it('still activates against a core that has no seedLedger, and says so', async () => {
-    // A core older than plugin-api 1.3.0. Declaring the method required would
-    // make this plugin refuse to activate on a core that can in fact run it.
+  void it('still activates against a kernel that has no seedLedger, and says so', async () => {
+    // A kernel older than plugin-api 1.3.0. Declaring the method required would
+    // make this plugin refuse to activate on a kernel that can in fact run it.
     const { ctx, rec } = makeCtx({ noSeedLedger: true });
     const handle = await activate(ctx);
     await handle.close();
@@ -481,7 +481,7 @@ describe('#470 C11 — activate() adopts core\'s ledger before applying', () => 
     );
   });
 
-  void it('warns loudly when core recorded migrations whose schema is absent', async () => {
+  void it('warns loudly when the kernel recorded migrations whose schema is absent', async () => {
     // Rows present, tables absent: a restore from an older snapshot, a
     // rolled-back deploy, or a manual drop. The seed declines, the apply loop
     // repairs — so this is a WARNING, not a refusal.
@@ -502,10 +502,10 @@ describe('#470 C11 — activate() adopts core\'s ledger before applying', () => 
 });
 
 /**
- * C9 (core issue #795 / #796): the two contract shapes that a unit test can pin
+ * C9 (kernel issue #795 / #796): the two contract shapes that a unit test can pin
  * and a fake context alone cannot.
  *
- * Both were found by running against a real core, not by reading code, and both
+ * Both were found by running against a real kernel, not by reading code, and both
  * fail the same way — a throw out of `registerNav` or `services.get` aborts
  * `activateInner`, so the plugin does not activate AT ALL. A recording double
  * accepts anything, which is exactly why the shape has to be asserted here
@@ -515,7 +515,7 @@ void describe('C9 host contracts', () => {
   void it('registers nav with pluginUi, never a hand-built href', async () => {
     // `HREF_SEGMENT` is the RFC 3986 unreserved set and #798 kept it strict, so
     // the percent-encoded href this plugin's SCOPED id needs is precisely the
-    // one core refuses — while the raw spelling 404s (two path segments). The
+    // one kernel refuses — while the raw spelling 404s (two path segments). The
     // kernel renders `pluginUiHref(id)` itself when the entry says
     // `pluginUi: true`; that is the only registrable shape.
     const { ctx, rec } = makeCtx({});
@@ -533,7 +533,7 @@ void describe('C9 host contracts', () => {
     assert.equal(entry['navId'], 'devPlatform');
   });
 
-  void it('resolves optional capabilities through getOptional when core has it', async () => {
+  void it('resolves optional capabilities through getOptional when the kernel has it', async () => {
     const { ctx, rec } = makeCtx({});
     const handle = await activate(ctx);
     await handle.close();
@@ -552,8 +552,8 @@ void describe('C9 host contracts', () => {
     assert.ok(rec.optionalLookups.some((l) => l.name === 'graphPool' && l.via === 'get'));
   });
 
-  void it('falls back to get() on a core older than plugin-api 1.4.0', async () => {
-    // The optionality of `getOptional` IS the version guard. A core without it
+  void it('falls back to get() on a kernel older than plugin-api 1.4.0', async () => {
+    // The optionality of `getOptional` IS the version guard. A kernel without it
     // must still activate, resolving the same names through `get()` — which is
     // granted by `optional_requires:` just as it is by `requires:`.
     const { ctx, rec } = makeCtx({ noGetOptional: true });
@@ -568,10 +568,10 @@ void describe('C9 host contracts', () => {
     assert.equal(rec.navs, 1, 'activation completed');
   });
 
-  void it('an undeclared capability is reported as a manifest bug, not an old core', async () => {
+  void it('an undeclared capability is reported as a manifest bug, not an old kernel', async () => {
     // `ctx.services.get`/`getOptional` throw `ServiceNotDeclaredError` for a
     // name in neither list. `optionalCapability` catches it so a declaration
-    // mistake does not read as "this core is too old" — but it must still reach
+    // mistake does not read as "this kernel is too old" — but it must still reach
     // the log, or the plugin degrades in silence.
     const { ctx, rec } = makeCtx({});
     const handle = await activate(ctx);

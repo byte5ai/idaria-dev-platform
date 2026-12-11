@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
-  "description": "Types-only public DevJob* contract for the idaria Dev Platform plugin. Consumers of dev-platform depend on this instead of on idaria core (epic byte5ai/idaria#470, G8).",
+  "description": "Types-only public DevJob* contract for the idaria Dev Platform plugin. Consumers of dev-platform depend on this instead of on the idaria kernel (epic byte5ai/idaria#470, G8).",
   "license": "MIT",
   "engines": {
     "node": ">=20"

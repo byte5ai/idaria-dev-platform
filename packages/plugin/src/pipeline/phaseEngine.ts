@@ -9,7 +9,7 @@ import type { DevJobGateStore, GateQuestion } from './gateStore.js';
  * revocation to persistence, and answers the runner's `POST /phase-result` with a
  * directive.
  *
- * The middleware, never the runner, decides transitions. The runner reports what
+ * The kernel, never the runner, decides transitions. The runner reports what
  * it did; this validates the report against the job's current phase (a stale
  * runner is rejected), persists the artifact, computes the outcome, applies it in
  * the store, and returns the directive that tells the runner to continue, park,

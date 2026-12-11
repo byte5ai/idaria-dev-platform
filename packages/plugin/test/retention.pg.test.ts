@@ -21,8 +21,8 @@ import type { DevJob, DevJobEvent, DevRepo } from '../src/types.js';
  */
 const MARK = 'pg-devplatform-retention-test';
 const MS_PER_DAY = 86_400_000;
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({

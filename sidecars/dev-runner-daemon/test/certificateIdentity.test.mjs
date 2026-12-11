@@ -9,7 +9,7 @@
  * published here would not be refused by every daemon pinned to the old signer.
  *
  * 0.3.2 was that first publish. Per the schedule in docs/SUPPLY_CHAIN.md — narrow
- * one release after — the core alternative and the automatic widening of a core
+ * one release after — the kernel alternative and the automatic widening of a kernel
  * pin are gone. This suite is now the COUNTER-PROOF: the cases that used to
  * assert the old signer is accepted assert that it is rejected, and the widening
  * cases assert that nothing is widened.
@@ -85,15 +85,15 @@ describe('DEFAULT_IDENTITY_REGEXP — what it accepts', () => {
 
   it('accepts the dev-platform signer on refs/heads/main', () => {
     // The workflow publishes on every runner-relevant push to main, and those
-    // images are what an operator running `:main` actually pulls. Refusing this
+    // images are what an administrator running `:main` actually pulls. Refusing this
     // ref would make the automatic build unverifiable — the exact failure the
     // workflow's own `verify` job exists to catch before a daemon does.
     assert.match(`${PLUGIN_SIGNER_IDENTITY}@refs/heads/main`, re);
   });
 
-  it('REJECTS the retired core signer — the counter-proof for the narrowing', () => {
+  it('REJECTS the retired kernel signer — the counter-proof for the narrowing', () => {
     // This is the assertion that changed direction in 0.3.4. Until this release
-    // both of these matched. An image still signed only by core is now refused,
+    // both of these matched. An image still signed only by the kernel is now refused,
     // which is the whole point of narrowing: the transition window is a window,
     // not a permanent second door.
     assert.doesNotMatch(`${RETIRED_CORE_SIGNER}@refs/tags/v1.2.3`, re);
@@ -161,7 +161,7 @@ describe('resolveCertificateIdentity — flag selection', () => {
     //
     // The default lives in `docker-compose.dev-platform.yaml` instead, where
     // the rest of this deployment's infrastructure config already lives and
-    // where an operator can see it. See docs/SUPPLY_CHAIN.md.
+    // where an administrator can see it. See docs/SUPPLY_CHAIN.md.
     assert.equal(resolveCertificateIdentity({}), null);
   });
 
@@ -181,9 +181,9 @@ describe('resolveCertificateIdentity — flag selection', () => {
     assert.equal(out.source, 'operator-regexp');
   });
 
-  it('does NOT widen a stale core pin any more — it is passed through exactly', () => {
+  it('does NOT widen a stale kernel pin any more — it is passed through exactly', () => {
     // The narrowing, at the resolution layer. Until 0.3.4 this returned the
-    // transition regexp with `source: 'widened'`. An operator who never updated
+    // transition regexp with `source: 'widened'`. An administrator who never updated
     // their config now gets exactly what they configured: a pin on a publisher
     // that no longer signs anything, which fails against a newly published image
     // with a message naming the image. That is the intended end state — a silent
@@ -206,7 +206,7 @@ describe('resolveCertificateIdentity — flag selection', () => {
   });
 
   it('passes an out-of-set pin through unchanged, as it always did', () => {
-    // An operator who signs their own fork gets exactly what they asked for.
+    // An administrator who signs their own fork gets exactly what they asked for.
     const own = 'https://github.com/acme/idaria-fork/.github/workflows/sign.yml@refs/tags/v9';
     const out = resolveCertificateIdentity({ identity: own });
     assert.equal(out.flag, '--certificate-identity');
@@ -235,7 +235,7 @@ describe('resolveCertificateIdentity — flag selection', () => {
     );
   });
 
-  it('refuses an unanchored operator regexp', () => {
+  it('refuses an unanchored administrator regexp', () => {
     // The single most likely way to write a regexp that looks right and pins
     // nothing. Refuse it at boot with the reason, not at 3am with a bad image.
     assert.throws(
@@ -244,9 +244,9 @@ describe('resolveCertificateIdentity — flag selection', () => {
     );
   });
 
-  it('accepts DEFAULT_IDENTITY_REGEXP as an operator regexp', () => {
+  it('accepts DEFAULT_IDENTITY_REGEXP as an administrator regexp', () => {
     // The shipped default has to survive the validation the daemon applies to
-    // operator input — it is the value `docker-compose.dev-platform.yaml` sets.
+    // administrator input — it is the value `docker-compose.dev-platform.yaml` sets.
     const out = resolveCertificateIdentity({ identityRegexp: DEFAULT_IDENTITY_REGEXP });
     assert.equal(out.value, DEFAULT_IDENTITY_REGEXP);
     assert.equal(out.source, 'operator-regexp');
@@ -282,7 +282,7 @@ describe('verifyRunnerImage — regexp argv', () => {
     ]);
   });
 
-  it('a stale core pin reaches cosign as an EXACT identity, unrewritten', async () => {
+  it('a stale kernel pin reaches cosign as an EXACT identity, unrewritten', async () => {
     // What the removed widening used to do was rewrite this argv. It does not
     // any more, and the difference is visible where it matters: in the arguments
     // cosign receives.
@@ -302,7 +302,7 @@ describe('verifyRunnerImage — regexp argv', () => {
   it('says nothing about widening, for any pin', async () => {
     // The warning was the transition's own alarm clock. With the transition over
     // it must be gone, not merely unreachable — a warning about a behaviour that
-    // no longer happens teaches an operator the wrong model of their daemon.
+    // no longer happens teaches an administrator the wrong model of their daemon.
     for (const identity of [
       `${RETIRED_CORE_SIGNER}@refs/tags/v1.2.3`,
       `${PLUGIN_SIGNER_IDENTITY}@refs/heads/main`,
@@ -390,7 +390,7 @@ describe('the release workflow and the daemon agree', () => {
     // The workflow re-verifies its own freshly-signed image before it finishes.
     // That check is only worth something if it uses the pattern the daemon will
     // use — a signature the consumer would reject is not a signature, and CI is
-    // the only place that can be discovered before an operator's daemon refuses
+    // the only place that can be discovered before an administrator's daemon refuses
     // to boot on it. The regexp cannot be imported into YAML, so it is pinned.
     assert.ok(
       workflow.includes(DEFAULT_IDENTITY_REGEXP),
@@ -404,19 +404,19 @@ describe('the release workflow and the daemon agree', () => {
     // an image the daemon would refuse — CI green, deployment dead.
     //
     // Scoped to the identity URL, not to the substring `publish-images`: the
-    // workflow legitimately mentions core's publish workflow elsewhere, as the
+    // workflow legitimately mentions the kernel's publish workflow elsewhere, as the
     // precedent for its DOCKER TAG shapes. That is a naming convention, not a
     // trust decision, and a test that conflated the two would be reworded away
     // the first time it fired for the wrong reason.
     assert.equal(
       workflow.includes(RETIRED_CORE_SIGNER),
       false,
-      'the workflow still names core’s signer identity',
+      'the workflow still names the kernel’s signer identity',
     );
     assert.equal(
       workflow.includes(RETIRED_CORE_SIGNER.replace(/\./g, '\\.')),
       false,
-      'the workflow still carries core’s signer identity in escaped (regexp) form',
+      'the workflow still carries the kernel’s signer identity in escaped (regexp) form',
     );
   });
 

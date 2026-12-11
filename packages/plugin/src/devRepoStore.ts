@@ -60,8 +60,8 @@ function toRepo(r: Row): DevRepo {
  * Trigger label of a newly registered repo, written EXPLICITLY on insert.
  *
  * The column default cannot be trusted for it: `0027` (frozen, byte-identical
- * to core's applied file) still sets the default to the previous brand's label, and only the
- * kernel's own series moves that default (core `0126`). A database the plugin
+ * to the kernel's applied file) still sets the default to the previous brand's label, and only the
+ * kernel's own series moves that default (the kernel `0126`). A database the plugin
  * migrated itself would otherwise hand every new repo the old brand. Rows that
  * already exist keep the label they store, which is also their GitHub label.
  */
