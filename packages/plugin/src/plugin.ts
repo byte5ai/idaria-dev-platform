@@ -223,7 +223,7 @@ export interface DevPlatformPluginContext {
  *  TTL. Copied from `index.ts:2547` — the reason is unchanged by the move. */
 const WEBHOOK_SECRETS_TTL_MS = 30_000;
 
-/** The daily retention sweep, at the kernel's cron. Kept identical so an operator's
+/** The daily retention sweep, at the kernel's cron. Kept identical so an administrator's
  *  log timestamps do not move when the plugin takes over the job. */
 const RETENTION_CRON = '17 3 * * *';
 

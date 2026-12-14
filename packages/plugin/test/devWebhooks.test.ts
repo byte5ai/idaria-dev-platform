@@ -608,7 +608,7 @@ describe('createTriggerJob (structural policy)', () => {
     assert.equal(gs.opened[0]!.principalRef, 'user-1');
   });
 
-  it('first-source gate targets the approver role when the repo sets one', async () => {
+  it('first-source gate targets the approver group when the repo sets one', async () => {
     const js = jobStoreFake();
     const gs = gateStoreFake();
     await createTriggerJob(

@@ -5,7 +5,7 @@
  * backend NAMES a job to a runner daemon that owns all policy, there is no daemon
  * on Fly: this backend IS the create-r. It talks the Fly Machines API directly and
  * therefore builds the machine config itself — image, guest, metadata, env — from
- * digest-pinned/operator-configured OPTIONS. It still never mints or forwards a
+ * digest-pinned/administrator-configured OPTIONS. It still never mints or forwards a
  * long-lived secret: the only credential it plants in the VM is the one-time runner
  * job token (`input.jobToken`), and the only auth it carries to Fly is a deploy
  * token scoped to the runner app, read from Vault per call.

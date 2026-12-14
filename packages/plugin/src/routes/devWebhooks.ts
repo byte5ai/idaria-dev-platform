@@ -124,7 +124,7 @@ export function createDevWebhooksRouter(deps: DevWebhooksRouterDeps): Router {
   // `/api/webhooks/github`; the plugin registers it at that prefix instead
   // (`ctx.routes.register('/api/webhooks/github', router, {auth:'custom',
   // body:'raw'})`), so keeping the absolute path here would serve
-  // `/api/webhooks/github/api/webhooks/github`. The wire path an operator's
+  // `/api/webhooks/github/api/webhooks/github`. The wire path an administrator's
   // GitHub App posts to is UNCHANGED — that is a #470 invariant — and
   // `test/devWebhooks.test.ts` mounts at the same prefix to prove it.
   //

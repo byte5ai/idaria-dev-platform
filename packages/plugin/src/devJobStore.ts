@@ -475,7 +475,7 @@ export class DevJobStore {
    * `await_human` — so this is fenced on the STATUS, NOT the phase. The apply also
    * runs on a `failed`-after-diff retry (`POST /jobs/:id/apply`); if THAT re-apply
    * gates, the job is `failed`, so the fence admits `applying` OR `failed` —
-   * otherwise the gate would dangle on a job that never parks and the operator's
+   * otherwise the gate would dangle on a job that never parks and the administrator's
    * later approval silently no-ops (Forge W3 gate-resume audit #6). The phase is
    * left untouched: the resume re-applies the diff, it does not re-run a phase.
    * `waiting` is outside the active set, so a parked job holds no runner slot and
