@@ -134,9 +134,9 @@ visible in operations rather than only in this file.
 ## S7 — group-principal gate holders · **FAIL-CLOSED**
 
 W2 gates whose approver is a **group** resolve their live holder set against the
-Conductor role store. `index.ts` built a `ConductorGroupStore(graphPool)` and
+Conductor group store. `index.ts` built a `ConductorGroupStore(graphPool)` and
 passed `resolve` in. The kernel publishes `conductorAwaitResolver`,
-`conductorChannelBindings` and `conductorEventRouter` — but **no role store**.
+`conductorChannelBindings` and `conductorEventRouter` — but **no group store**.
 
 `activate()` looks for `conductorGroups@1` and, absent it, leaves the assembly's own
 default: an empty holder set.
@@ -147,11 +147,11 @@ is the safe direction — a gate approvable by anyone would be the unsafe one �
 it is a real regression, so `activate()` logs it by name at startup rather than
 letting an administrator discover it when a job sits in `waiting`.
 
-**Workaround:** configure a **user** approver instead of a role. **To close it:**
+**Workaround:** configure a **user** approver instead of a group. **To close it:**
 publish `conductorGroups@1` from the kernel; this package needs no change beyond the
 manifest line it already declares.
 
-Reading the role table directly through the granted pool was considered and
+Reading the group table directly through the granted pool was considered and
 rejected: it would couple this package to a kernel table's schema across a repo
 boundary — precisely the coupling this epic exists to remove.
 

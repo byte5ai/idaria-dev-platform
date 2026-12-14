@@ -37,7 +37,7 @@ const SUBSCRIPTION_ENV: Readonly<Record<string, string>> = {
 const SUBSCRIPTION_HOSTS: readonly string[] = ['api.anthropic.com', 'claude.ai', 'platform.claude.com'];
 
 /** Config the derivation needs beyond the repo/job rows. All values are
- *  operator/deploy configuration, resolved once at wiring time and passed in;
+ *  administrator/deploy configuration, resolved once at wiring time and passed in;
  *  the per-job inputs (`repo`, `job`) are read live on every call so a mutated
  *  `dev_repos.egress_allowlist` takes effect on the next job with no restart. */
 export interface DeriveJobPolicyConfig {
@@ -86,7 +86,7 @@ export class JobPolicyError extends Error {
  * (spec §6). GitHub additionally serves archive/redirect traffic from
  * `codeload.github.com`, so a `github.com` clone URL yields both.
  *
- * SSRF hardening (review S-finding): the clone_url is operator/repo-supplied and
+ * SSRF hardening (review S-finding): the clone_url is administrator/repo-supplied and
  * flows straight into the job's egress allowlist, so a hostile row like
  * `https://github.com@169.254.169.254/x` (userinfo confusion) would otherwise
  * allowlist the cloud-metadata endpoint. We therefore require an https scheme,
@@ -250,7 +250,7 @@ export function deriveJobPolicy(
   env['IDARIA_PIPELINE_MODE'] = job.pipelineMode === 'gated' ? 'gated' : 'collapsed';
 
   // --- egress allowlist -----------------------------------------------------
-  // Server-derived hosts (kernel + forge) are trusted; the two operator/repo
+  // Server-derived hosts (kernel + forge) are trusted; the two administrator/repo
   // allowlists are validated as bare hostnames, dropping malformed/IP-literal
   // entries (review S-finding: '*', schemes, ports, CIDRs, private-IP literals
   // must never become effective egress policy).

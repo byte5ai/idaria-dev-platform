@@ -9,7 +9,7 @@ project versions the ARTIFACT, not the repository: a release is a ZIP an
 administrator can install, so anything that does not change the ZIP does not get a
 version.
 
-## 0.6.0 — unreleased
+## 0.6.0
 
 Was prepared as 0.5.2; the kernel's renamed code names make it a breaking
 release.
@@ -38,7 +38,9 @@ plugin-api 1.x, and 0.5.x does not install on a kernel with 2.x.
   `devplatform.subscription_operator_only`). A job cancelled from idaria Admin
   records the reason "cancelled by admin".
 - Own names follow: `llmAdminJobs.ts`, `devJobAgentTool.ts`,
-  `adminApprovedGate`, `resolveGroupMembers`.
+  `adminApprovedGate`, `resolveGroupMembers`. The startup log line about a
+  missing `conductorGroups@1` and the note an approved diff-policy gate writes
+  into its review artifact say group and admin.
 
 Unchanged on purpose: the plugin id, the nine adopted migration files and
 their bytes, the ledger name, the `llm_*` setup keys, the gate's
@@ -70,7 +72,7 @@ service `middleware`, `docs/OPERATOR-GUIDE.md`.
   tool descriptions, the job brief headings (`## Administrator answers`,
   `## Administrator rejection`), docs and code comments. The old anchor
   `#4-the-two-operator-grants` of the guide still resolves.
-  The operator web interface is called idaria Admin (README, guide, plugin
+  The kernel's web interface is called idaria Admin (README, guide, plugin
   README, the clarify comment a job posts on its issue).
 
 ### Fixed
@@ -97,7 +99,7 @@ service `middleware`, `docs/OPERATOR-GUIDE.md`.
   link of the chain: other timeouts on the way (the CLI's own idle limit, the
   runner daemon's egress proxy) can still end a long silent wait earlier.
 
-### Operator notes
+### Administrator notes
 
 - **An instance that saved `llm_max_output_tokens` keeps its value.** If the
   field holds the old default 8192, raise it to 32000 by hand; only instances

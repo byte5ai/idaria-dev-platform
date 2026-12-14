@@ -82,7 +82,7 @@ before install.
 | `turnContext@1` | The three chat tools are not registered at all. Use the administrator UI. |
 | `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent. |
 | `usageTelemetry@1` | No cost-dashboard rows. **Per-job budgets keep enforcing.** |
-| `conductorGroups@1` | Group-approver gates (`role` in code) become unapprovable (fail-closed). Use named approvers. |
+| `conductorGroups@1` | Group-approver gates (`group` in code, `role` before 0.6.0) become unapprovable (fail-closed). Use named approvers. |
 
 ## Credentials — you enter these yourself
 

@@ -407,7 +407,7 @@ without them; each absence is logged, none is silent.
 | `turnContext@1` | The three chat tools (`dev_job_start`, `dev_job_status`, `dev_job_list`) are **not registered at all**. They authorize per call against the human driving the turn; with no envelope there is nothing to authorize against. Registering tools that refuse every call is worse — the model keeps retrying and the refusals read as a bug. Use the administrator UI. |
 | `githubAppJwt@1` | Falls back to a local RS256 signer. Functionally equivalent; the cost is a duplicated security primitive. The kernel publishes no provider today. |
 | `usageTelemetry@1` | No rows in the administrator cost dashboard. **Per-job budgets keep enforcing** — they meter the plugin's own tables. Drops are counted and reported at deactivate. |
-| `conductorGroups@1` | Repositories whose approver is a **group** (`role` in code) open gates nobody can approve; the job waits until its deadline expires. Fail-closed, the safe direction. **Workaround: configure a named user approver.** This is the largest functional gap. |
+| `conductorGroups@1` | Repositories whose approver is a **group** (`group` in code, `role` before 0.6.0) open gates nobody can approve; the job waits until its deadline expires. Fail-closed, the safe direction. **Workaround: configure a named user approver.** This is the largest functional gap. |
 
 ## 9. Supply chain
 

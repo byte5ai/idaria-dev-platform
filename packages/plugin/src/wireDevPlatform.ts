@@ -99,7 +99,7 @@ export interface WireDevPlatformDeps {
   };
 
   // --- test seams for the model proxy (spec §6b) ------------------------------
-  /** Non-operator overrides for the always-mounted model proxy. Nothing here comes
+  /** Non-administrator overrides for the always-mounted model proxy. Nothing here comes
    *  from env; the real boot passes none of it. */
   llmSeams?: {
     /** `ANTHROPIC_BASE_URL` handed to api_key jobs. Defaults to `<baseUrl>/api/v1/dev-runner/llm`. */
@@ -109,7 +109,7 @@ export interface WireDevPlatformDeps {
   };
 
   // --- test seams for the Fly Machines backend (spec §2) --------------------
-  /** Non-operator overrides for `FlyMachinesBackend`. Whether the backend is
+  /** Non-administrator overrides for `FlyMachinesBackend`. Whether the backend is
    *  registered at all is decided from `config.fly` + `config.runnerImage`. */
   flySeams?: {
     fetchImpl?: typeof fetch;
@@ -604,7 +604,7 @@ export function assembleDevPlatform(deps: WireDevPlatformDeps): WiredDevPlatform
         gateId: gate.id,
         resolvedBy,
         resolvedAt: gate.resolvedAt,
-        note: 'operator approved the diff-policy gate; gate-severity findings demoted, deny findings still block',
+        note: 'admin approved the diff-policy gate; gate-severity findings demoted, deny findings still block',
       }),
       { source: 'diff_policy_override', gateId: gate.id, resolvedBy },
     );

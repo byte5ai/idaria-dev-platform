@@ -312,9 +312,9 @@ async function activateInner(
   disposers.push(installUsageRecorder(optionalCapability<UsageRecorder>(ctx, 'usageTelemetry', log)));
 
   // W2: group-principal gates resolve their live holder set against the conductor
-  // role store. The kernel has no `conductorGroups@1` capability, so this degrades to
+  // group store. The kernel has no `conductorGroups@1` capability, so this degrades to
   // the assembly's own fail-CLOSED default — an empty holder set, meaning nobody
-  // can approve a role gate. That is the safe direction (a gate that cannot be
+  // can approve a group gate. That is the safe direction (a gate that cannot be
   // approved blocks a job; a gate approvable by anyone would not), but it IS a
   // capability regression and the administrator must be told, not left to discover it
   // when a job sits in `waiting` forever. SEAMS.md → S7.
@@ -325,7 +325,7 @@ async function activateInner(
   );
   if (!groupMembers) {
     log(
-      '[dev-platform] no `conductorGroups@1` capability — repos configured with an approver ROLE cannot ' +
+      '[dev-platform] no `conductorGroups@1` capability — repos configured with an approver GROUP cannot ' +
         'have their gates approved (fail-closed). Configure a user approver until the kernel publishes it (SEAMS.md S7).',
     );
   }

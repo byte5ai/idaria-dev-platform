@@ -153,7 +153,7 @@ export interface DevJobWorkerDeps {
   /** Disposes of a non-`allow` diff-policy verdict (gate → park; deny → audit).
    *  Absent ⇒ a policy gate/deny finalizes `failed` like any other apply error. */
   policyGate?: DiffPolicyGateHandler;
-  /** DURABLE "operator approved this job's diff-policy gate" signal (spec §6). Read
+  /** DURABLE "administrator approved this job's diff-policy gate" signal (spec §6). Read
    *  on EVERY apply so a re-apply driven by the periodic sweep or by crash recovery
    *  demotes gate findings too — not only the in-process resume path. Absent ⇒ never
    *  approved (unit tests without a gate store); the explicit resume opt still works. */
