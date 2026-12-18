@@ -20,7 +20,8 @@ The kernel renamed its code names to the product glossary as a hard cut, with
 plugin-api 2.0.0. This release follows; it does not run on a kernel with
 plugin-api 1.x, and 0.5.x does not install on a kernel with 2.x.
 
-- `compat.core` is `>=2.0.0 <3.0` and `@idaria/plugin-api` is pinned at 2.0.0.
+- `compat.core` is `>=2.4.0 <3.0` and `@idaria/plugin-api` is pinned at 2.4.0,
+  the version the next kernel ships.
 - `identity.kind` is `system-function` (was `system-module`, refused by name).
 - The model gateway is read as `adminJobs@1` (was `operatorJobs@1`, refused by
   name); the optional capability for a gate's approver group is declared as

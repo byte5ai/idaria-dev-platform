@@ -87,7 +87,7 @@ void describe('manifest', () => {
   });
 
   void it('compat.core equals the @idaria/plugin-api version the plugin is built against (ADR 0405)', () => {
-    assert.equal(scalar(2, 'core'), '>=2.0.0 <3.0');
+    assert.equal(scalar(2, 'core'), '>=2.4.0 <3.0');
   });
 
   void it('holds no model-provider host and no provider-key setting', () => {

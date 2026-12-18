@@ -96,8 +96,9 @@ compat:
   # admit plugin-api 2.x, refuses `kind: system-module` and `operatorJobs` by
   # name, and its migration 0154 moved `dev_repos.approver_role_key` and the
   # gate principal kind `role` to `group`. A kernel on plugin-api 1.x stays on
-  # 0.5.x.
-  core: ">=2.0.0 <3.0"
+  # 0.5.x. The floor is 2.4.0, the plugin-api of the first kernel release with
+  # those names.
+  core: ">=2.4.0 <3.0"
   node: ">=20"
 
 lifecycle:
@@ -260,7 +261,7 @@ setup:
 
       ### Before you install
 
-      **idaria kernel with plugin-api 2.0.0 or newer.** This is a *system
+      **idaria kernel with plugin-api 2.4.0 or newer.** This is a *system
       function*: its model access goes through the kernel's model gateway
       (`adminJobs@1` + `modelPassthrough@1`), and it holds no model-provider
       key. An older kernel does not load the kind and has no gateway.
@@ -441,7 +442,7 @@ setup:
 
       ### Vor der Installation
 
-      **idaria Kernel mit plugin-api 2.0.0 oder neuer.** Das Plugin ist eine
+      **idaria Kernel mit plugin-api 2.4.0 oder neuer.** Das Plugin ist eine
       *Systemfunktion*: Sein Modellzugang läuft über das Modell-Gateway des Kernels
       (`adminJobs@1` + `modelPassthrough@1`), und es hält keinen Key eines
       Modell-Providers. Ein älterer Kernel lädt die Art nicht und hat kein Gateway.

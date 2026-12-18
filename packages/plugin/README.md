@@ -22,7 +22,7 @@ workers, and **nine database tables it migrates itself**.
 
 ## Before you install
 
-- **idaria kernel with `@idaria/plugin-api` 2.0.0 or newer** — the version the
+- **idaria kernel with `@idaria/plugin-api` 2.4.0 or newer** — the version the
   plugin is built against (ADR 0405); such a kernel loads the `system-function` kind and publishes the model gateway.
 - **The instance's Anthropic model provider, configured.** The Claude CLI in a
   job's runner talks to this plugin's model proxy; the proxy forwards each call

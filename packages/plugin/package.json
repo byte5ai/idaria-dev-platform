@@ -34,7 +34,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@idaria/plugin-api": "2.0.0",
+    "@idaria/plugin-api": "2.4.0",
     "@idaria/dev-platform-plugin-api": "*",
     "@idaria/dev-runner-shim": "*",
     "@types/express": "^5.0.0",
