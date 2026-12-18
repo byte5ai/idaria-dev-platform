@@ -5,9 +5,9 @@
  * the pinned base sha → drive the headless CLI, streaming batched events home,
  * heartbeating every 30 s and honouring a cancel → stage the work tree, upload
  * the diff + numstat, and report the outcome. The shim holds NO write
- * credential and moves NO ref; the middleware applies the diff server-side.
+ * credential and moves NO ref; the kernel applies the diff server-side.
  *
- * Node builtins only — no middleware import.
+ * Node builtins only — no kernel import.
  */
 
 import { mkdir } from 'node:fs/promises';
@@ -113,11 +113,11 @@ export async function runShim(env: ShimEnv = readShimEnv(), deps: ShimDeps = {})
 
     // 4. Drive the agent.
     //
-    // LLM auth passthrough is GATED (see ShimEnv.llmEnvAllowed): in W0 the
-    // `IDARIA_ANTHROPIC_*` pair is the middleware's own long-lived proxy
+    // model auth passthrough is GATED (see ShimEnv.llmEnvAllowed): in W0 the
+    // `IDARIA_ANTHROPIC_*` pair is the kernel's own long-lived proxy
     // secret, so it crosses into the child ONLY when the backend was launched
     // with the jail acknowledgment and plumbed `IDARIA_LLM_ENV_ALLOWED=true`.
-    // W1's per-job, short-lived LLM-proxy tokens replace this passthrough:
+    // W1's per-job, short-lived model-proxy tokens replace this passthrough:
     // `ANTHROPIC_BASE_URL` (policy-supplied, deriveJobPolicy.ts) plus the
     // per-job bearer already on ShimEnv (`jobToken`) ARE that replacement — a
     // short-lived, per-job token is a different threat model from W0's
@@ -130,7 +130,7 @@ export async function runShim(env: ShimEnv = readShimEnv(), deps: ShimDeps = {})
     if (!w1BaseUrl && process.env['IDARIA_ANTHROPIC_AUTH_TOKEN']?.trim() && !env.llmEnvAllowed) {
       log(
         'IDARIA_ANTHROPIC_AUTH_TOKEN is set but IDARIA_LLM_ENV_ALLOWED!=true — ' +
-          'withholding LLM auth from the child (W0 jail acknowledgment missing)',
+          'withholding model auth from the child (W0 jail acknowledgment missing)',
       );
     }
     // The child gets a fresh, job-scoped HOME inside the workspace — never the

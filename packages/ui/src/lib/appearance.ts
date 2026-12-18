@@ -6,7 +6,7 @@
  * started (`implementation.md` §2.3):
  *
  *   - `data-theme` / `data-palette` live on the SHELL's `<html>`. Without
- *     them this SPA renders light inside a shell the operator forced dark — a
+ *     them this SPA renders light inside a shell the administrator forced dark — a
  *     bug that looks like the plugin's fault and is reported as one.
  *   - `next/font` injects its faces into web-ui's document only. The
  *     generated plugin stylesheet re-binds the font variables for exactly this
@@ -19,7 +19,7 @@
  *
  * ## Why this is a module and not an inline <script>
  *
- * Core's proof fixture does this from an inline `<script>` in `index.html`.
+ * The kernel's proof fixture does this from an inline `<script>` in `index.html`.
  * That shape does not survive contact with the real serving path:
  * `pluginUiStatic.ts` sends `Content-Security-Policy: default-src 'none';
  * script-src 'self'; …` on the HTML, and `script-src 'self'` carries neither
@@ -47,7 +47,7 @@ export interface Appearance {
 }
 
 /**
- * Read `?theme=&palette=&locale=` with the same validation core's fixture
+ * Read `?theme=&palette=&locale=` with the same validation the kernel's fixture
  * uses. Every value is checked rather than trusted: these land in DOM
  * attributes, and the query string of a framed document is not a trusted
  * input just because our own host page usually writes it.

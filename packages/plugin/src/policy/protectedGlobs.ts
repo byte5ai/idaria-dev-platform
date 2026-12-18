@@ -2,7 +2,7 @@
  * Epic #470 W3 — protected-path glob defaults + a tiny, zero-dependency glob
  * matcher for the diff policy engine.
  *
- * No glob library exists in the middleware dependency tree (verified: no
+ * No glob library exists in the kernel dependency tree (verified: no
  * minimatch/micromatch/picomatch), and pulling one into a security-critical,
  * prompt-injection-adjacent path is the wrong trade — the same reasoning that
  * kept parseUnifiedDiff zero-dep. The matcher below supports exactly the glob

@@ -71,7 +71,7 @@ describe('screen 1 — hub', () => {
     await waitFor(() => expect(screen.getByText(/idaria/)).toBeTruthy());
   });
 
-  it('deep-links a tab through the fragment query, as ?tab= did in core', async () => {
+  it('deep-links a tab through the fragment query, as ?tab= did in the kernel', async () => {
     open('#/?tab=jobs');
     await waitFor(() => expect(document.body.textContent).toContain('Fix the flaky diagrams'));
   });

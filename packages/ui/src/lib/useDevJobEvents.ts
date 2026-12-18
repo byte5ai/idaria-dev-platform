@@ -12,7 +12,7 @@ import { useEffect, useRef } from 'react';
  * runner provisions (spec §9). Every payload is the full `DevJobEvent` JSON.
  */
 
-/** The wire shape of one stored event (`DevJobEvent` in the middleware types). */
+/** The wire shape of one stored event (`DevJobEvent` in the kernel types). */
 export interface DevJobEventMessage {
   id: number;
   jobId: string;

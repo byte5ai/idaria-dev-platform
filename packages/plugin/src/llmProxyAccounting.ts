@@ -1,8 +1,8 @@
 /**
- * Epic #470 W4 (spec §5) — LLM budget accounting + enforcement for the W2 proxy.
+ * Epic #470 W4 (spec §5) — model budget accounting + enforcement for the W2 proxy.
  *
  * This module implements the {@link LlmProxyBudgetHook} the proxy calls after
- * every billable (2xx) response. It is the ONE place per-job LLM spend is metered
+ * every billable (2xx) response. It is the ONE place per-job model spend is metered
  * and capped. Given a call's provider usage it:
  *
  *   1. computes the USD cost with the shared `@idaria/usage-telemetry`
@@ -207,7 +207,7 @@ export function createLlmProxyAccounting(deps: LlmProxyAccountingDeps): LlmProxy
         await markBudgetExceeded(jobId); // idempotent — no-ops on an already-terminal job
       } catch (err) {
         // The proxy still 402s (both sides converge); the finalize failure is
-        // surfaced for operator follow-up and retried by the next over-budget call.
+        // surfaced for administrator follow-up and retried by the next over-budget call.
         log(`[dev-llm-budget] markBudgetExceeded failed for job ${jobId}: ${errText(err)}`);
       }
       return { exceeded: true };

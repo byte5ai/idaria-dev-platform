@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The idaria Dev Platform, extracted from idaria core as an installable plugin (epic byte5ai/idaria#470).",
+  "description": "The idaria Dev Platform, extracted from the idaria kernel as an installable plugin (epic byte5ai/idaria#470).",
   "license": "MIT",
   "//workspaces": "`sidecars/dev-runner-daemon` is a workspace member even though it is not under `packages/`: it is a deployable container, not a library, and it must never be mistaken for something the plugin ZIP ships. Being a member is still what gives it ONE typescript, ONE @types/node and one lockfile for the whole repo.",
   "workspaces": [
@@ -38,5 +38,5 @@
   "allowScripts": {
     "esbuild@0.25.12": true
   },
-  "//ui": "packages/ui builds INTO packages/plugin/ui, so it must run after the plugin build and before `package`. build-zip.mjs lists `ui` in REQUIRED_DIRS: a ZIP cut without it installs, activates, adds a nav entry, and 404s when the operator clicks it."
+  "//ui": "packages/ui builds INTO packages/plugin/ui, so it must run after the plugin build and before `package`. build-zip.mjs lists `ui` in REQUIRED_DIRS: a ZIP cut without it installs, activates, adds a nav entry, and 404s when the administrator clicks it."
 }

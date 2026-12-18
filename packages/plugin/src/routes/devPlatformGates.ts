@@ -8,20 +8,20 @@ import type { DevJobGate, DevJobGateStore, GateAnswer } from '../pipeline/gateSt
  *
  * Two endpoints, both behind the admin session (this router is mounted behind
  * `requireAuth`, and re-reads the session as defence-in-depth):
- *   GET  /gates?status=waiting     — the operator inbox.
+ *   GET  /gates?status=waiting     — the administrator inbox.
  *   POST /gates/:gateId/resolve    — approve/reject, holder-authorized.
  *
  * The authorization mirrors conductor's `resolveAwait` holder gate exactly,
  * because the failure it prevents is the same: a client-controlled payload
  * carrying only a gate id must NOT let any recipient resolve someone else's gate.
- * The holder set is resolved LIVE at resolve time (a moved role baton re-targets),
+ * The holder set is resolved LIVE at resolve time (a moved group baton re-targets),
  * and a non-holder is 403, not a silent success.
  */
 
 export interface DevPlatformGatesDeps {
   gates: DevJobGateStore;
-  /** Live role→holders resolution (roleStore.resolve). */
-  resolveRoleHolders: (roleKey: string) => Promise<string[]>;
+  /** Live group→members resolution (groupStore.resolve). */
+  resolveGroupMembers: (groupKey: string) => Promise<string[]>;
   /** Enrich a gate for the inbox with its job + plan summary. */
   enrichGate?: (gate: DevJobGate) => Promise<Record<string, unknown>>;
   /** Called after a gate is approved — requeue the job at implement + append answers. */
@@ -71,7 +71,7 @@ export function createDevPlatformGatesRouter(deps: DevPlatformGatesDeps): Router
 
   /** The live holder set for a gate. */
   async function holdersOf(gate: DevJobGate): Promise<string[]> {
-    const raw = gate.principalKind === 'role' ? await deps.resolveRoleHolders(gate.principalRef) : [gate.principalRef];
+    const raw = gate.principalKind === 'group' ? await deps.resolveGroupMembers(gate.principalRef) : [gate.principalRef];
     return [...new Set(raw.map(canonical))];
   }
 

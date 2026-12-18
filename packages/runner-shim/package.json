@@ -2,7 +2,7 @@
   "name": "@idaria/dev-runner-shim",
   "version": "0.3.0",
   "private": true,
-  "description": "The dev-platform runner shim: clones a repo read-only, drives the headless Claude CLI, translates its stream-json to runner events, and uploads a diff. Node builtins only — never imports the host. Ships as the dev-runner image entrypoint, and as the child process the unsafe local backend spawns. Moved out of idaria core in epic byte5ai/idaria#470 P4.",
+  "description": "The dev-platform runner shim: clones a repo read-only, drives the headless Claude CLI, translates its stream-json to runner events, and uploads a diff. Node builtins only — never imports the host. Ships as the dev-runner image entrypoint, and as the child process the unsafe local backend spawns. Moved out of the idaria kernel in epic byte5ai/idaria#470 P4.",
   "type": "module",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",

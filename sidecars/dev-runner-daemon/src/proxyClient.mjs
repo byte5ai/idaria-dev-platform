@@ -109,7 +109,7 @@ export function createProxyClient(deps) {
       const res = await fetchImpl(url, {
         method,
         // A redirect off this origin would send the bearer token — and the job's
-        // allowlist — somewhere the operator never named.
+        // allowlist — somewhere the administrator never named.
         redirect: 'error',
         signal: controller.signal,
         headers: {

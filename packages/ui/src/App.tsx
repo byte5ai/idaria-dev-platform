@@ -15,7 +15,7 @@ import { RepoNewScreen } from '@/screens/RepoNewScreen';
  * There is no navigation chrome here on purpose. This document is embedded in
  * an iframe by web-ui's `/plugin-ui/<pluginId>` page, which already renders
  * the shell's header, sidebar and page title around it. Drawing a second
- * header inside the frame would give the operator two of everything.
+ * header inside the frame would give the administrator two of everything.
  *
  * The four routes are the four screens the epic's acceptance matrix names
  * (`acceptance.md` §2.7): hub, job detail, repo detail, add-repo wizard.
@@ -39,10 +39,10 @@ function Routes(): ReactElement {
 }
 
 function NotFound({ path }: { path: string }): ReactElement {
-  // No i18n key exists for this: core's Next router answered an unknown
+  // No i18n key exists for this: the kernel's Next router answered an unknown
   // dev-platform path with the shell's own 404 page, so the string was never
   // in `adminDevPlatform.*`. Inventing a key here would put a message in the
-  // catalogue that core's translators never see. The path is the useful part.
+  // catalogue that the kernel's translators never see. The path is the useful part.
   return (
     <main className="p-6">
       <p className="text-sm text-fg-muted">

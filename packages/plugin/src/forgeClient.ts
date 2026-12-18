@@ -4,7 +4,7 @@
  * `ForgeClient` is the seam between `diffApplyService` (which validates a diff
  * host-side) and a concrete forge. The W0 implementation is
  * `GithubForgeClient`. The security guarantee of the whole epic lives on the
- * far side of `applyDiff`: the middleware hands over a *parsed, validated*
+ * far side of `applyDiff`: the kernel hands over a *parsed, validated*
  * change set and the forge builds the commit from it, so what a human reviewed
  * and what lands on the branch are the same object by construction. The runner
  * never holds a write token and never pushes.

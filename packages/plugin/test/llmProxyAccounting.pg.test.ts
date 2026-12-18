@@ -9,7 +9,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import express from 'express';
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { DevJobStore } from '../src/devJobStore.js';
@@ -26,11 +26,11 @@ import {
   type LlmProxyUsageRecord,
 } from '../src/llmProxy.js';
 import { createDevRunnerRouter, type DevRunnerRouterDeps } from '../src/routes/devRunnerApi.js';
-import { createDevJobOperatorJobs } from '../src/llmOperatorJobs.js';
+import { createDevJobAdminJobs } from '../src/llmAdminJobs.js';
 import { fakeModelGateway } from './_helpers/fakeModelGateway.js';
 
 /**
- * Epic #470 W4 (spec §5) — LLM budget accounting + enforcement, wired through the
+ * Epic #470 W4 (spec §5) — model budget accounting + enforcement, wired through the
  * REAL W2 proxy and the REAL pg `DevJobStore.accumulateJobUsage`. Each test is
  * FAIL-IF-REVERTED: it exercises a concrete accounting/enforcement behaviour that
  * only exists because of this unit. Skips when no test Postgres is reachable,
@@ -43,8 +43,8 @@ import { fakeModelGateway } from './_helpers/fakeModelGateway.js';
 const MARK = 'pg-llm-accounting';
 const MODEL = 'claude-opus-4-8';
 const OK_BODY = { model: MODEL, messages: [{ role: 'user', content: 'hi' }], stream: false };
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
@@ -68,7 +68,7 @@ function usageResponse(inputTokens: number, outputTokens: number): Response {
   );
 }
 
-/** A minimal runner-router store: the LLM proxy sub-router does its OWN token
+/** A minimal runner-router store: the model proxy sub-router does its OWN token
  *  auth via `resolveJobByToken`, so none of these are exercised here. */
 const runnerStore: DevRunnerRouterDeps['store'] = {
   verifyRunnerToken: async () => false,
@@ -127,7 +127,7 @@ describe('devplatform/llmProxyAccounting (pg)', { skip: !pgAvailable }, () => {
   const proxyRouter = createLlmProxyRouter({
     resolveJobByToken: (token) => store.resolveJobByToken(token),
     resolvePolicy: async () => ({ allowedModels: [MODEL] }),
-    operatorJobs: createDevJobOperatorJobs({ service: gateway.operatorJobs, wallClockMs: 60 * 60_000 }),
+    adminJobs: createDevJobAdminJobs({ service: gateway.adminJobs, wallClockMs: 60 * 60_000 }),
     modelPassthrough: gateway.modelPassthrough,
     addJobUsage: async () => {}, // unused under the budget path
     budget,
@@ -220,7 +220,7 @@ describe('devplatform/llmProxyAccounting (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
     await new Promise<void>((r) => {
       server = app.listen(0, '127.0.0.1', () => {
@@ -434,7 +434,7 @@ describe('llmProxy — max_tokens clamp (budget hook ceiling)', () => {
   const proxyRouter = createLlmProxyRouter({
     resolveJobByToken: async () => ({ id: 'j1', status: 'running', agentKind: 'claude-cli' }),
     resolvePolicy: async () => ({ allowedModels: [MODEL] }),
-    operatorJobs: createDevJobOperatorJobs({ service: gateway.operatorJobs, wallClockMs: 60 * 60_000 }),
+    adminJobs: createDevJobAdminJobs({ service: gateway.adminJobs, wallClockMs: 60 * 60_000 }),
     modelPassthrough: gateway.modelPassthrough,
     addJobUsage: async () => {},
     budget: { maxOutputTokens: CEILING, meter: async () => ({ exceeded: false }) },

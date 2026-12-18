@@ -1,7 +1,7 @@
 /**
  * Epic #470 W0 — server-side diff apply (spec §8). This is the security guarantee
  * of the epic: the runner uploads a diff + `--numstat`, never a write token and
- * never a push. The middleware parses the diff, cross-checks it, and only then
+ * never a push. The kernel parses the diff, cross-checks it, and only then
  * asks the forge to build the commit FROM that validated change set — so what a
  * human reviewed and what lands on the branch are the same object by construction.
  *
@@ -56,7 +56,7 @@ export interface ApplyInput {
   /** The runner's `git diff --numstat` output. */
   numstat: string;
   pr: { title: string; body: string };
-  /** The repo's operator diff-policy overrides (`dev_repos.policy_overrides`).
+  /** The repo's administrator diff-policy overrides (`dev_repos.policy_overrides`).
    *  Absent ⇒ code defaults; can never remove a `deny` rule. */
   policyOverrides?: DiffPolicyOverrides;
   /** Outbound tracker comments to scan for secrets. Empty/absent at apply time
@@ -70,7 +70,7 @@ export interface ApplyInput {
   /** A repo authority approved the diff-policy gate (W3): forwarded to the engine
    *  so `gate`-severity findings are demoted on this re-apply. Deny findings are
    *  unaffected — a deny still aborts the apply. Absent ⇒ normal verdict. */
-  operatorApprovedGate?: boolean;
+  adminApprovedGate?: boolean;
 }
 
 export interface ApplyResult {
@@ -165,7 +165,7 @@ export class DiffApplyService {
 
     // 3. The AUTHORITATIVE diff policy (spec §6). Runs over the full engine input,
     //    reasoning ONLY over the parsed diff, the uploaded numstat, and outbound
-    //    text — never an LLM's say-so. `deny`/`gate` abort BEFORE any forge write;
+    //    text — never a model's say-so. `deny`/`gate` abort BEFORE any forge write;
     //    the verdict rides the error so the caller can persist findings / open a
     //    gate. The numstat + path-escape hard checks above are kept as defense in
     //    depth (the engine's diff-integrity + git-internals rules also cover them).
@@ -176,7 +176,7 @@ export class DiffApplyService {
       trackerComments: input.trackerComments ?? [],
       ...(input.policyOverrides ? { policyOverrides: input.policyOverrides } : {}),
       jobTokens: input.jobTokens ?? [],
-      ...(input.operatorApprovedGate ? { operatorApprovedGate: true } : {}),
+      ...(input.adminApprovedGate ? { adminApprovedGate: true } : {}),
     });
     if (verdict.decision === 'deny') {
       throw new DiffApplyError('policy_deny', policyMessage('denied', verdict), verdict);

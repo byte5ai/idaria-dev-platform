@@ -13,10 +13,10 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-// SEAM: was `@idaria/orchestrator`, a private core workspace package. See
-// `_helpers/coreSchema.ts` — it applies core's base migrations 0001-0021 from a
+// SEAM: was `@idaria/orchestrator`, a private kernel workspace package. See
+// `_helpers/coreSchema.ts` — it applies the kernel's base migrations 0001-0021 from a
 // checkout, because this plugin's tables reference them.
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 // The shim moved into this repo in P4, which is what unparks this suite
 // (SEAMS.md). It reaches ACROSS packages on purpose: the golden fixture's whole
@@ -28,7 +28,7 @@ import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/co
 // This also means the suite exercises the BUILT shim — the same `dist/src` the
 // dev-runner image copies in — rather than a re-transpilation of its sources.
 import { runShim } from '@idaria/dev-runner-shim';
-// SEAM: was core's frozen `auth/publicPaths.ts`. The plugin now DECLARES its
+// SEAM: was the kernel's frozen `auth/publicPaths.ts`. The plugin now DECLARES its
 // unauthenticated prefixes; this helper reads that declaration.
 import { publicPaths } from './_helpers/publicPaths.js';
 import { DevJobStore } from '../src/devJobStore.js';
@@ -51,12 +51,12 @@ import { listenLoopback } from './_helpers/listenLoopback.js';
 
 /**
  * Epic #470 W1 — the golden fixture. The graph sink of the wave: one job, driven
- * end to end through the REAL pieces, with only the container and the LLM faked.
+ * end to end through the REAL pieces, with only the container and the model faked.
  *
  * A real git repository (five files, one deliberately failing test) is cloned by
  * the real shim, which runs a scripted stand-in for the `claude` binary, collects
- * a real `git diff`, uploads it to the real middleware over the real phone-home
- * router, and the middleware applies it through a stub forge.
+ * a real `git diff`, uploads it to the real kernel over the real phone-home
+ * router, and the kernel applies it through a stub forge.
  *
  * Four properties no unit test can establish, because each is a claim about the
  * SEAM between two components rather than about either one:
@@ -66,7 +66,7 @@ import { listenLoopback } from './_helpers/listenLoopback.js';
  *      policy evaluation — must be lossless. A single normalised newline here is
  *      a corrupted commit in production.
  *   2. `git push` is never invoked. The runner holds no write credential; the
- *      middleware moves the ref. Asserted by giving the shim a `git` wrapper that
+ *      kernel moves the ref. Asserted by giving the shim a `git` wrapper that
  *      records every invocation.
  *   3. The runner receives no clone credential in its spec, and no long-lived
  *      secret in its environment.
@@ -347,12 +347,12 @@ describe('dev-platform golden fixture (pg + git)', { skip: !pgAvailable || !gitA
     );
     await chmod(fakeCli, 0o755);
 
-    // --- the real middleware --------------------------------------------------
+    // --- the real kernel --------------------------------------------------
     pool = new Pool({ connectionString: PG_URL });
-    // Third argument: core's migrations no longer sit two directories up — they
+    // Third argument: the kernel's migrations no longer sit two directories up — they
     // live in whatever checkout `IDARIA_CORE_DIR` names (P3). The helper then
     // applies this plugin's own nine from the SHIPPED `.js` artifacts.
-    await runMultiOrchestratorMigrations(pool, undefined, coreMigrationsDir());
+    await applyCoreMigrations(pool, undefined, coreMigrationsDir());
     jobStore = new DevJobStore(pool);
     const repoStore = new DevRepoStore(pool);
     const vault = new InMemorySecretVault();
@@ -472,7 +472,7 @@ describe('dev-platform golden fixture (pg + git)', { skip: !pgAvailable || !gitA
     );
     assert.equal(code, 0, `the shim completed; log:\n${shimLog.join('\n')}`);
 
-    // 4. The middleware applies the diff. This is the worker's `applying` step.
+    // 4. The kernel applies the diff. This is the worker's `applying` step.
     const applied = await wired.applyJob(job.id);
     // The benign one-line fix is ALLOWED by the real diff policy, not gated.
     assert.ok(!('gated' in applied), 'the benign golden diff is applied, not gated');

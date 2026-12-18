@@ -37,7 +37,7 @@ export interface HomeApi {
    * W2 — POST /jobs/:id/phase-result. Reports the phase just run and returns the
    * engine's directive (next / park / done / failed). A 409 (StalePhaseError
    * server-side) surfaces as a `HomeError` with status 409. Mounted only when
-   * the middleware runs the gated pipeline; the collapsed W0 path never calls it.
+   * the kernel runs the gated pipeline; the collapsed W0 path never calls it.
    */
   postPhaseResult(body: PhaseResultBody): Promise<PhaseDirective>;
 }

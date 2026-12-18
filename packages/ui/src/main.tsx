@@ -7,10 +7,10 @@
  * `data-palette` are on `<html>` before React renders anything and therefore
  * before the first paint. Doing it inside a `useEffect` would paint light,
  * then correct — a visible flash of the wrong appearance every time an
- * operator on a dark shell opens this page.
+ * administrator on a dark shell opens this page.
  *
  * It is also why there is no inline `<script>` in `index.html` doing this,
- * which is how core's proof fixture does it: `pluginUiStatic.ts` serves the
+ * which is how the kernel's proof fixture does it: `pluginUiStatic.ts` serves the
  * document under `script-src 'self'` with no `'unsafe-inline'` and no hash, so
  * a browser refuses inline script here. This module is same-origin, so it
  * runs. See `lib/appearance.ts`.

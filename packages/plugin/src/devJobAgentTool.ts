@@ -1,8 +1,8 @@
 /**
- * Epic #470 W3 §3 — built-in orchestrator tools for dev jobs.
+ * Epic #470 W3 §3 — built-in agent tools for dev jobs.
  *
- * The chat-agent surface that lets a conversational orchestrator START and
- * OBSERVE dev jobs. A chat turn is driven by a HUMAN operator session, so the
+ * The chat-agent surface that lets an agent in a chat START and
+ * OBSERVE dev jobs. A chat turn is driven by a HUMAN administrator session, so the
  * authorization gate is the W0 launch check keyed on that session.
  *
  * Three tools ship here:
@@ -19,16 +19,16 @@
  * factory returning `KernelToolRegistration[]` (`{ name, spec, promptDoc,
  * handler }`), which boot registers via
  * `nativeToolRegistry.register(name, { handler, spec, promptDoc })` — the
- * full-form path. Per-agent availability is a grant (operator enables dev jobs
+ * full-form path. Per-agent availability is a grant (administrator enables dev jobs
  * for the Agent + selects allowed repos); dispatch re-checks fail-closed, so
  * the authorization envelope lives in the injected {@link ChatDevJobService},
  * not in the model-facing tool.
  *
  * Fail-closed contract: every handler routes through the service, which resolves
- * / reads ONLY repos the chat session's operator is authorized to launch on.
+ * / reads ONLY repos the chat session's administrator is authorized to launch on.
  * The tool never creates, reveals, or lists a job the service did not authorize,
  * and it never throws — validation and authorization failures come back as
- * `Error: …` strings so the model sees the denial (the orchestrator contract).
+ * `Error: …` strings so the model sees the denial (the agent runtime contract).
  */
 
 import { z } from 'zod';
@@ -78,13 +78,13 @@ const DevJobListInputSchema = z
 
 // ---------------------------------------------------------------------------
 // Injected service seam — the authorization + store surface. The concrete impl
-// (see `chatDevJobService.ts`) is bound per chat session with the operator
+// (see `chatDevJobService.ts`) is bound per chat session with the administrator
 // identity + the agent's granted repos, so the tool itself is caller-agnostic
 // and enforces fail-closed purely by refusing whatever the service withholds.
 // ---------------------------------------------------------------------------
 
 /** The live job card yielded into the chat stream after a `dev_job_start`
- *  (spec §4 `dev_job_card`). Drained by the orchestrator loop — the card + SSE
+ *  (spec §4 `dev_job_card`). Drained by the agent runtime loop — the card + SSE
  *  wiring is a separate W3 unit. */
 export interface DevJobCardPayload {
   readonly jobId: string;
@@ -104,8 +104,8 @@ export interface DevJobStatusResult {
 }
 
 /**
- * The authorized dev-job surface a chat orchestrator may use. Every method is
- * already scoped to the current session's operator identity and the agent's
+ * The authorized dev-job surface a chat agent may use. Every method is
+ * already scoped to the current session's administrator identity and the agent's
  * granted repos — the tool trusts the service to have applied the launch
  * authorization and treats any `null`/empty result as a refusal (no existence
  * oracle: "not found", "not granted", and "not a permitted launcher" are
@@ -117,7 +117,7 @@ export interface ChatDevJobService {
   resolveLaunchableRepo(
     ref: string,
   ): Promise<{ repoId: string; repoName: string } | null>;
-  /** Create a `source:'chat'` job attributed to the operator session. */
+  /** Create a `source:'chat'` job attributed to the administrator session. */
   startJob(input: {
     repoId: string;
     kind: DevJobKind;
@@ -151,7 +151,7 @@ export interface KernelToolRegistration {
 const START_SPEC: NativeToolSpec = {
   name: DEV_JOB_START_TOOL_NAME,
   description:
-    'Start an autonomous dev job (analyze / fix an issue / implement a change) on a registered repository the user has enabled for this agent. Returns immediately with a job id; the job then runs asynchronously and a live status card streams into the conversation. Only usable on repos the operator authorized — a denial comes back as an "Error: …" string.',
+    'Start an autonomous dev job (analyze / fix an issue / implement a change) on a registered repository the user has enabled for this agent. Returns immediately with a job id; the job then runs asynchronously and a live status card streams into the conversation. Only usable on repos the administrator authorized — a denial comes back as an "Error: …" string.',
   input_schema: {
     type: 'object',
     properties: {
@@ -197,7 +197,7 @@ const STATUS_SPEC: NativeToolSpec = {
 const LIST_SPEC: NativeToolSpec = {
   name: DEV_JOB_LIST_TOOL_NAME,
   description:
-    'List dev jobs visible to this session, optionally filtered by repository and/or lifecycle status. Only jobs on repos the operator authorized for this agent are returned.',
+    'List dev jobs visible to this session, optionally filtered by repository and/or lifecycle status. Only jobs on repos the administrator authorized for this agent are returned.',
   input_schema: {
     type: 'object',
     properties: {
@@ -217,10 +217,10 @@ const LIST_SPEC: NativeToolSpec = {
 
 const START_PROMPT_DOC =
   `${DEV_JOB_START_TOOL_NAME}: launch an autonomous dev job on a repository the ` +
-  `operator enabled for this agent. Supply the repo (id or unique name), the ` +
+  `administrator enabled for this agent. Supply the repo (id or unique name), the ` +
   `kind (analyze | fix_issue | implement), a clear brief, and optionally a ` +
   `tracker ticket. The call returns at once with a job id; progress streams as a ` +
-  `live card. You cannot start a job on a repo the operator did not authorize — ` +
+  `live card. You cannot start a job on a repo the administrator did not authorize — ` +
   `such a call returns an "Error: …" string, not a job.`;
 
 const STATUS_PROMPT_DOC =
@@ -262,7 +262,7 @@ function errString(prefix: string, err: unknown): string {
   return `Error: ${prefix}: ${msg}`;
 }
 
-export class DevJobOrchestratorTool {
+export class DevJobAgentTool {
   private readonly service: ChatDevJobService;
   private pendingCards: DevJobCardPayload[] = [];
 
@@ -270,7 +270,7 @@ export class DevJobOrchestratorTool {
     this.service = service;
   }
 
-  /** `dev_job_start` handler — never throws; returns the orchestrator contract
+  /** `dev_job_start` handler — never throws; returns the agent runtime contract
    *  string `{status:'job_started', jobId, repoId, phase:'queued'}` on success. */
   async handleStart(raw: unknown): Promise<string> {
     const parsed = DevJobStartInputSchema.safeParse(raw);
@@ -360,7 +360,7 @@ export class DevJobOrchestratorTool {
   /**
    * Returns and clears the cards queued by `dev_job_start` calls this turn.
    * Mirrors `AskUserChoiceTool.takePending()` but accumulates (a turn may start
-   * more than one job) and does NOT short-circuit the turn — the orchestrator
+   * more than one job) and does NOT short-circuit the turn — the agent runtime
    * loop drains this after the tool batch and yields each as a `dev_job_card`
    * stream event (that wiring is a separate W3 unit).
    */
@@ -377,28 +377,28 @@ export class DevJobOrchestratorTool {
 
 // ---------------------------------------------------------------------------
 // Factory — the boot-facing surface. Returns the shared tool instance (for the
-// orchestrator loop's card drain) + the three registrations to hand to
+// agent runtime loop's card drain) + the three registrations to hand to
 // `nativeToolRegistry.register`.
 // ---------------------------------------------------------------------------
 
-export interface DevJobOrchestratorToolRegistrations {
-  readonly tool: DevJobOrchestratorTool;
+export interface DevJobAgentToolRegistrations {
+  readonly tool: DevJobAgentTool;
   readonly registrations: readonly KernelToolRegistration[];
 }
 
 /**
- * Build the dev-job orchestrator tools bound to an authorized {@link
+ * Build the dev-job agent tools bound to an authorized {@link
  * ChatDevJobService}. Boot registers each via
  * `nativeToolRegistry.register(r.name, { handler: r.handler, spec: r.spec,
  * promptDoc: r.promptDoc })` — only when the dev platform is configured and only
- * for agents the operator granted dev jobs (fail-closed availability, mirroring
+ * for agents the administrator granted dev jobs (fail-closed availability, mirroring
  * `mcpGrantPolicy.ts`). The returned `tool.takePendingCards()` feeds the chat
  * card stream.
  */
-export function createDevJobOrchestratorTools(
+export function createDevJobAgentTools(
   service: ChatDevJobService,
-): DevJobOrchestratorToolRegistrations {
-  const tool = new DevJobOrchestratorTool(service);
+): DevJobAgentToolRegistrations {
+  const tool = new DevJobAgentTool(service);
   const registrations: KernelToolRegistration[] = [
     {
       name: DEV_JOB_START_TOOL_NAME,

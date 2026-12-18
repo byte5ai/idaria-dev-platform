@@ -11,10 +11,10 @@ import { PrettyArtifact } from '@/components/PrettyArtifact';
  * Epic #470 — a completed phase's own recorded output (plan/questions/
  * bootstrap_report/review_verdict), shown once the live SSE log has nothing
  * left for it. The job detail page (`jobs/[id]/page.tsx`) fell back to a
- * permanently-empty `JobLogPane` for any phase the operator navigated back
+ * permanently-empty `JobLogPane` for any phase the administrator navigated back
  * to after it finished, because that pane is filtered from live-only state —
  * there was never a second source once the phase's own log scrolled away or
- * the operator reloaded the page. `GET /jobs/:id/artifacts` +
+ * the administrator reloaded the page. `GET /jobs/:id/artifacts` +
  * `GET /artifacts/:id` already existed and already served the gate's own
  * plan text (`GateInbox.tsx`'s `getArtifactText`); this reuses both for every
  * other phase instead of just the currently-open gate.

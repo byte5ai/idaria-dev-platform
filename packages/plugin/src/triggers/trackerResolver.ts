@@ -15,7 +15,7 @@
  *     identity IS the key the caller picks;
  *   - `services.replace()` is an exposed MITM primitive against it;
  *   - its ABI is `DevRepo`-shaped, a ~40-field internal type that lives in this
- *     repository now, paired with a return type from a core route file that C10
+ *     repository now, paired with a return type from a kernel route file that C10
  *     deletes. Neither side of that signature survives where a third party can
  *     reach it.
  *
@@ -111,7 +111,7 @@ export function createTrackerResolver(
         });
       }
       // An explicitly-bound kind with no installed provider is NOT silently
-      // downgraded to GitHub: the operator asked for Jira, and quietly polling
+      // downgraded to GitHub: the administrator asked for Jira, and quietly polling
       // GitHub Issues instead would create jobs from the wrong tickets.
       log(
         `[dev-platform] repo ${repo.owner}/${repo.name} declares tracker_kind='${kind}' but no ` +

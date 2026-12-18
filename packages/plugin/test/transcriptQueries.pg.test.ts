@@ -6,7 +6,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { Pool } from 'pg';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 import { DevJobStore } from '../src/devJobStore.js';
@@ -27,8 +27,8 @@ import type { DevJob, DevRepo } from '../src/types.js';
  * mirroring the other `*.pg.test.ts`.
  */
 const MARK = 'pg-devplatform-transcript-test';
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
@@ -61,7 +61,7 @@ describe('devplatform/transcriptQueries (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
     repo = await repoStore.createRepo({
       owner: MARK,

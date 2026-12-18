@@ -10,9 +10,9 @@
  *   run the phase (a FRESH `claude -p` session, or the bootstrap COMMAND) →
  *   POST /phase-result → follow the engine's directive.
  *
- * The MIDDLEWARE decides every transition; the runner only reports what it did.
- * NOTHING is ever pushed; the middleware applies the diff server-side. Node
- * builtins only — no middleware import. The per-phase execution lives in
+ * The KERNEL decides every transition; the runner only reports what it did.
+ * NOTHING is ever pushed; the kernel applies the diff server-side. Node
+ * builtins only — no kernel import. The per-phase execution lives in
  * `phaseRunner.ts`; this file owns the lifecycle (spec/protocol gate, event
  * stream, heartbeat/cancel, wall clock, the loop).
  */
@@ -131,7 +131,7 @@ export async function runPhasedShim(
 
   try {
     // 4. One clone per provision, at the pinned base sha (provision B re-clones
-    //    the SAME base_sha the plan was approved against; the middleware pins it).
+    //    the SAME base_sha the plan was approved against; the kernel pins it).
     const repoDir = await cloneAtBaseSha(gitOpts, spec.repo);
 
     // 5. Seed the accumulator. Provision B's cross-provision inputs (approved
@@ -144,7 +144,7 @@ export async function runPhasedShim(
       priorFindings: ctx?.priorFindings ?? [],
     };
 
-    // 6. The loop. Start at the phase the middleware put us at (A ⇒ 'analyze').
+    // 6. The loop. Start at the phase the kernel put us at (A ⇒ 'analyze').
     let phase: DevJobPhase = ctx?.phase ?? 'analyze';
     let prevPhase: DevJobPhase | null = null;
     let sessionCount = 0;

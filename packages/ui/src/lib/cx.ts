@@ -12,7 +12,7 @@
  * ## Write class names out in full
  *
  * Never build a class from a template literal. `` `bg-${tone}` `` defeats every
- * static check — core's ingest scanner and this repo's alike — and the failure
+ * static check — the kernel's ingest scanner and this repo's alike — and the failure
  * it hides is silent: the class simply does not exist in the served sheet and
  * the element renders unstyled. Write the branches out instead:
  *
@@ -28,7 +28,7 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
  * A 1px border-t border-r border-b border-l on all four sides.
  *
  * `border-t border-r border-b border-l` — the obvious spelling — is NOT in the served stylesheet, and this
- * is a defect in core's vocabulary generation rather than a rule about what
+ * is a defect in the kernel's vocabulary generation rather than a rule about what
  * plugins may use. `web-ui/scripts/plugin-ui.source.css:341` declares it as
  *
  *     @source inline("border,border-{0,2,4}");
@@ -47,7 +47,7 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
  * the artifact that enforces it. `plugin-ui-vocabulary.md` lists all three
  * groups as available, so the document and the generated sheet disagree.
  *
- * Until core fixes those three lines, the four directional utilities — which
+ * Until the kernel fixes those three lines, the four directional utilities — which
  * ARE emitted, each setting 1px on its side — produce the identical box. When
  * the fix lands, this constant collapses to `'border-t border-r border-b border-l'` and nothing else in
  * this package changes.

@@ -4,9 +4,9 @@
  * The `claude` CLI, run with `--output-format stream-json
  * --include-partial-messages --verbose`, emits NDJSON. This translator maps the
  * empirically stable shapes to the documented runner event table and drops the
- * rest as noise. It mirrors the middleware's own `StreamJsonParser`
- * (harness-orchestrator) but emits runner events, not chat events, and lives
- * here because the shim may not import middleware code.
+ * rest as noise. It mirrors the kernel's own `StreamJsonParser`
+ * (harness-agent-runtime) but emits runner events, not chat events, and lives
+ * here because the shim may not import kernel code.
  *
  * | CLI line                                   | runner event                              |
  * |--------------------------------------------|-------------------------------------------|

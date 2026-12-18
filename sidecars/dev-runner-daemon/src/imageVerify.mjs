@@ -16,11 +16,11 @@
  *     (throws → the entrypoint exits non-zero).
  *   - `on` but NO identity/issuer configured → SKIP with a warning. You cannot
  *     verify a keyless signature without a pinned identity to check it against,
- *     so there is nothing to enforce; the operator is told so plainly.
+ *     so there is nothing to enforce; the administrator is told so plainly.
  *
  * "At boot and on image change": the runner image is DIGEST-PINNED in the
  * daemon's own config (`DEV_RUNNER_IMAGES` / `DEV_RUNNER_DEFAULT_IMAGE`). The
- * only way that digest changes is an operator editing config and restarting the
+ * only way that digest changes is an administrator editing config and restarting the
  * daemon — which re-runs this boot check on the new digest. So "on image change"
  * is, by construction, "on the next boot after the config change".
  *
@@ -55,15 +55,15 @@ const ON_VALUES = new Set(['on', 'true', '1', 'yes']);
 // The certificate identity — NARROWED (epic #470 P4, decision D5; 0.3.4).
 //
 // Keyless cosign binds a certificate identity to REPO + WORKFLOW + REF. The
-// runner image used to be published from idaria core, so 0.3.2 shipped a
-// TRANSITION pattern that accepted core's `publish-images.yml` alongside this
+// runner image used to be published from the idaria kernel, so 0.3.2 shipped a
+// TRANSITION pattern that accepted the kernel's `publish-images.yml` alongside this
 // repository's `release-runner-image.yml` — otherwise the first image published
 // here would have been refused by every daemon that had pinned the old signer,
 // at boot, with no config change to point at.
 //
 // 0.3.2 was that first publish. Per the schedule written down in
-// docs/SUPPLY_CHAIN.md — narrow one release after — the core alternative and the
-// automatic widening of a core pin are GONE as of 0.3.4. What remains accepts
+// docs/SUPPLY_CHAIN.md — narrow one release after — the kernel alternative and the
+// automatic widening of a kernel pin are GONE as of 0.3.4. What remains accepts
 // exactly one repo+workflow, from exactly the refs this repository actually
 // publishes from:
 //
@@ -77,7 +77,7 @@ const ON_VALUES = new Set(['on', 'true', '1', 'yes']);
 // signed off a branch anyone can push is not a pinned provenance path, it is a
 // pattern that happens to contain one.
 //
-// An operator still pinned to core's exact identity falls through to the
+// An administrator still pinned to the kernel's exact identity falls through to the
 // `operator-exact` path below and fails verification against a newly published
 // image — correctly, loudly, and with a message naming the image. The fix on
 // their side is one environment variable; see docs/SUPPLY_CHAIN.md.
@@ -131,14 +131,14 @@ function nonBlank(raw) {
  *
  * Precedence, highest first:
  *
- *  1. `identityRegexp` (`DEV_IMAGE_COSIGN_IDENTITY_REGEXP`) — the operator said
+ *  1. `identityRegexp` (`DEV_IMAGE_COSIGN_IDENTITY_REGEXP`) — the administrator said
  *     exactly what they will accept. Validated here rather than deferred to
  *     cosign, so a bad pattern fails at boot naming the variable instead of at
  *     the first verify naming Go's regexp syntax.
  *  2. Any `identity` → passed through EXACTLY. Nothing is widened any more: the
  *     transition window closed in 0.3.4 (see the header). Someone who signs
  *     their own fork gets what they asked for, and someone still pinned to
- *     core's old identity gets a refusal naming the image rather than a silent
+ *     the kernel's old identity gets a refusal naming the image rather than a silent
  *     grant of authority they never gave.
  *  3. Neither configured → `null`. The caller SKIPS with a warning. Making
  *     `DEFAULT_IDENTITY_REGEXP` the default here would turn a documented skip
@@ -196,7 +196,7 @@ export class ImageVerificationError extends Error {
 }
 
 /**
- * Resolve `DEV_IMAGE_VERIFY` to a mode. Default `on` — the operator opts OUT
+ * Resolve `DEV_IMAGE_VERIFY` to a mode. Default `on` — the administrator opts OUT
  * explicitly with a falsey value. An unrecognised value is treated as `on`
  * (fail-safe: an unclear setting must never silently disable verification).
  *

@@ -27,11 +27,11 @@
  *
  * ## A contradiction the maintainer should settle
  *
- * `devJobTypes.ts`'s own header states these types should stay CORE-LOCAL and
+ * `devJobTypes.ts`'s own header states these types should stay KERNEL-LOCAL and
  * travel with the dev-platform tree — "deliberately NOT a new published
  * package". The #470 phase table (`implementation.md`, row P0–P1) says the
  * opposite: publish `@idaria/dev-platform-plugin-api`. This package exists
- * because P0 asked for it; if the core-local reading wins, delete this package
+ * because P0 asked for it; if the kernel-local reading wins, delete this package
  * and fold the types into `packages/plugin/src/` before anything publishes.
  * See README.md → "Open questions".
  *

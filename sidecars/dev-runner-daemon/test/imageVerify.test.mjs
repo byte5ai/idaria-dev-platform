@@ -27,7 +27,7 @@ const IMAGE = 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:' + '1'.repeat(
 /**
  * A pinned identity DELIBERATELY unrelated to this project's own signer.
  *
- * This fixture used to be core's own signer
+ * This fixture used to be the kernel's own signer
  * (`byte5ai/idaria/.github/workflows/publish-images.yml@refs/tags/v1.2.3`). When
  * `resolveCertificateIdentity` learned (0.3.2) to WIDEN a pin on either
  * transition signer into `--certificate-identity-regexp`, that fixture stopped
@@ -35,7 +35,7 @@ const IMAGE = 'ghcr.io/byte5ai/idaria-dev-platform-runner@sha256:' + '1'.repeat(
  * below would have been silently re-pointed at the regexp branch, and this suite
  * would have become a second, weaker copy of `certificateIdentity.test.mjs`.
  *
- * The widening is gone as of 0.3.4, so a core pin would work here again. It
+ * The widening is gone as of 0.3.4, so a kernel pin would work here again. It
  * stays a third-party fork anyway: the value of this fixture is that it belongs
  * to NO byte5ai signer set, present or retired, which is what keeps this file
  * about the decision core rather than about identity policy. Identity policy

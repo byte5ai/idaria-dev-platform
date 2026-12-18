@@ -36,7 +36,7 @@ function toArtifact(r: Row): DevJobArtifact {
  * Does this artifact belong to this job?
  *
  * The runner names its own diff artifact in `POST /result`. Without this check
- * the middleware would carry another job's diff into this job's apply and pull
+ * the kernel would carry another job's diff into this job's apply and pull
  * request — and the epic's guarantee is that what was reviewed and what was
  * committed are the same object. Artifact ids are opaque, so this is defence in
  * depth rather than the only control; it exists so that some layer owns the

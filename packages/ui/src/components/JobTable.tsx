@@ -155,7 +155,7 @@ function kindKey(kind: DevJobView['kind']): 'analyze' | 'fixIssue' | 'implement'
  * Cost cell (spec §5) — the spend, and when a budget applies, `spent / budget`
  * with a text-only state: warning at ≥80%, error at ≥100% (or a
  * `budget_exceeded` job). Estimated cost carries a `~` and an "est." tag so the
- * operator never mistakes a subscription-CLI estimate for a metered charge.
+ * administrator never mistakes a subscription-CLI estimate for a metered charge.
  * State is text color only — Lume forbids filled chips (§4/§13).
  */
 function CostCell({

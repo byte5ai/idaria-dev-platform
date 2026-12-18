@@ -26,7 +26,7 @@
  *     docker run -d --name idaria-pg-test -p 55438:5432 \
  *       -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test pgvector/pgvector:pg16
  *     export DEV_PLATFORM_PG_TEST_URL=postgres://test:test@127.0.0.1:55438/test
- *     export IDARIA_CORE_DIR=../odoo-bot     # core's base migrations 0001-0021
+ *     export IDARIA_CORE_DIR=../odoo-bot     # the kernel's base migrations 0001-0021
  */
 
 import { spawnSync } from 'node:child_process';
@@ -153,7 +153,7 @@ const builtFiles = [];
  * report a defect that exists in neither ("lease lost", "the job was
  * claimable"). Every one of them passes alone.
  *
- * The same shape is on record in core as a long-standing full-suite flake. It
+ * The same shape is on record in the kernel as a long-standing full-suite flake. It
  * is inherited with the tree, not introduced by the port — and this repo owns
  * its runner, so it gets fixed here instead of carried. Concurrency stays on
  * for the pure run, where it costs nothing and there is nothing to race.

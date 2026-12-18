@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "The Dev Platform operator SPA. Built with Vite into `packages/plugin/ui/`, shipped inside the plugin ZIP and served by core at `/p/<pluginId>/ui/` (epic byte5ai/idaria#470, P2 / C8).",
+  "description": "The Dev Platform administrator SPA. Built with Vite into `packages/plugin/ui/`, shipped inside the plugin ZIP and served by the kernel at `/p/<pluginId>/ui/` (epic byte5ai/idaria#470, P2 / C8).",
   "license": "MIT",
   "scripts": {
     "build": "vite build && node scripts/check-ui-vocabulary.mjs",

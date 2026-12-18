@@ -57,7 +57,7 @@ async function harness(seed: DevJobGate[], roles: Record<string, string[]> = {},
         return next;
       },
     } as unknown as DevPlatformGatesDeps['gates'],
-    resolveRoleHolders: async (key: string) => state.roles.get(key) ?? [],
+    resolveGroupMembers: async (key: string) => state.roles.get(key) ?? [],
     onApproved: async (g, answers, by) => void state.approved.push({ gate: g, answers, by }),
     onRejected: async (g, note, by) => void state.rejected.push({ gate: g, note, by }),
     isJobStuckAtGate: async () => stuck,
@@ -87,7 +87,7 @@ function as(sub: string): Record<string, string> {
 
 describe('devPlatformGates — GET /gates', () => {
   it('lists waiting gates with their live holder set', async () => {
-    const h = await harness([gate({ id: 'g1', principalKind: 'role', principalRef: 'approvers' })], {
+    const h = await harness([gate({ id: 'g1', principalKind: 'group', principalRef: 'approvers' })], {
       approvers: ['Alice', 'BOB'],
     });
     after(() => h.close());
@@ -95,7 +95,7 @@ describe('devPlatformGates — GET /gates', () => {
     assert.equal(res.status, 200);
     const body = (await res.json()) as { gates: Array<{ id: string; resolvedHolders: string[] }> };
     assert.equal(body.gates.length, 1);
-    assert.deepEqual(body.gates[0]!.resolvedHolders.sort(), ['alice', 'bob'], 'roles resolved + canonicalized');
+    assert.deepEqual(body.gates[0]!.resolvedHolders.sort(), ['alice', 'bob'], 'groups resolved + canonicalized');
   });
 
   it('401s without a session', async () => {
@@ -135,7 +135,7 @@ describe('devPlatformGates — POST /gates/:id/resolve', () => {
   });
 
   it('resolves live against a moved role baton', async () => {
-    const h = await harness([gate({ principalKind: 'role', principalRef: 'approvers' })], { approvers: ['carol'] });
+    const h = await harness([gate({ principalKind: 'group', principalRef: 'approvers' })], { approvers: ['carol'] });
     after(() => h.close());
     // carol currently holds the role → allowed.
     const ok = await fetch(`${h.base}/gates/gate-1/resolve`, {

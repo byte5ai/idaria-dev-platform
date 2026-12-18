@@ -80,7 +80,7 @@ export class DevGithubAppStore {
   /**
    * Persist a converted App: the row first, then the secrets. If the Vault write
    * fails, the row is rolled back so we never keep a metadata row we cannot
-   * authenticate — the operator is told to delete the orphan App on GitHub and
+   * authenticate — the administrator is told to delete the orphan App on GitHub and
    * re-run, rather than being left with a half-registered App.
    */
   async saveApp(conv: AppConversion, apiBaseUrl: string, createdBy: string): Promise<DevGithubApp> {

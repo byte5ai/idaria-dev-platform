@@ -1,27 +1,27 @@
 /**
- * Epic #470 W3 — boot wiring for the chat orchestrator dev-job tools.
+ * Epic #470 W3 — boot wiring for the chat agent dev-job tools.
  *
  * The `nativeToolRegistry` is a GLOBAL singleton with UNIQUE tool names, and a
  * `NativeToolHandler` is `(input) => Promise<string>` with NO caller argument.
  * So the three dev-job tools (`dev_job_start` / `dev_job_status` /
  * `dev_job_list`) are registered ONCE at boot (mirroring
- * `requestSelfExtensionTool`), and the operator identity is resolved PER CALL —
+ * `requestSelfExtensionTool`), and the administrator identity is resolved PER CALL —
  * not injected once at registration.
  *
  * The seam is `getCallerUserId()`, which boot binds to
  * `turnContext.current()?.userId` — the idaria user id of the human driving the
- * active turn (set by the orchestrator at turn start; undefined for
+ * active turn (set by the agent runtime at turn start; undefined for
  * system/ad-hoc turns). Every handler builds a fresh {@link ChatDevJobService}
  * bound to THAT caller and delegates. When there is no `userId` (no human turn),
  * the service refuses — no caller ⇒ no launch, no read, no list (fail closed).
  *
- * Launch envelope: the operator's OWN launchable repos. `allowedRepoIds` is set
+ * Launch envelope: the administrator's OWN launchable repos. `allowedRepoIds` is set
  * to every repo id, so the sole authority is `isPermittedLauncher` (repo creator
  * OR holder of an `allowed_launchers` role) — exactly the admin `POST /jobs`
  * gate. This is the fail-closed reading: chat can never launch a job the
- * operator could not launch through the admin surface.
+ * administrator could not launch through the admin surface.
  *
- * NOTE (documented limitation): `turnContext` carries only the operator's
+ * NOTE (documented limitation): `turnContext` carries only the administrator's
  * `userId` (their `sub`), not their session `role`. So the per-call caller is
  * `{ sub: userId, email: '', role: '' }`, which makes the `allowed_launchers`
  * role branch inert — chat launch resolves to CREATOR-launch only. Threading the
@@ -36,10 +36,10 @@ import type {
 } from './chatDevJobService.js';
 import { createChatDevJobService } from './chatDevJobService.js';
 import {
-  createDevJobOrchestratorTools,
+  createDevJobAgentTools,
   type ChatDevJobService,
-  type DevJobOrchestratorToolRegistrations,
-} from './devJobOrchestratorTool.js';
+  type DevJobAgentToolRegistrations,
+} from './devJobAgentTool.js';
 import type { DevJobAuthMode, DevRepo, RunnerBackendKind } from './types.js';
 
 export interface ChatDevJobToolWiringDeps {
@@ -68,7 +68,7 @@ export interface ChatDevJobToolWiringDeps {
 
 /**
  * Build the per-call {@link ChatDevJobService} bound to the CURRENT turn's
- * operator, or `null` when there is no operator (no `userId`). A fresh service
+ * administrator, or `null` when there is no administrator (no `userId`). A fresh service
  * per call keeps the authorization strictly turn-scoped despite the single
  * global tool instance.
  */
@@ -78,7 +78,7 @@ async function buildServiceForTurn(
   const userId = deps.getCallerUserId();
   if (!userId) return null;
 
-  // Envelope = the operator's launchable repos: allow every repo id, so
+  // Envelope = the administrator's launchable repos: allow every repo id, so
   // `isPermittedLauncher` is the sole gate (matches admin POST /jobs).
   const repos = await deps.repoStore.listRepos();
   const caller: ChatDevJobCaller = { sub: userId, email: '', role: '' };
@@ -111,16 +111,16 @@ function createTurnScopedChatDevJobService(
   return {
     async resolveLaunchableRepo(ref) {
       const svc = await buildServiceForTurn(deps);
-      if (!svc) return null; // no operator ⇒ no oracle
+      if (!svc) return null; // no administrator ⇒ no oracle
       return svc.resolveLaunchableRepo(ref);
     },
     async startJob(input) {
       const svc = await buildServiceForTurn(deps);
       if (!svc) {
         // No human turn ⇒ no caller ⇒ no launch. The tool handler turns this
-        // into an `Error: …` string the model sees (the orchestrator contract).
+        // into an `Error: …` string the model sees (the agent runtime contract).
         throw new Error(
-          'dev jobs can only be launched from a human chat turn (no operator identity on this turn)',
+          'dev jobs can only be launched from a human chat turn (no administrator identity on this turn)',
         );
       }
       return svc.startJob(input);
@@ -139,13 +139,13 @@ function createTurnScopedChatDevJobService(
 }
 
 /**
- * Boot entry point: build the three chat orchestrator dev-job tool
+ * Boot entry point: build the three chat agent dev-job tool
  * registrations, bound to a turn-scoped, fail-closed authorization surface.
  * The caller registers each via
  * `nativeToolRegistry.register(r.name, { handler, spec, promptDoc })`.
  */
-export function createChatDevJobOrchestratorTools(
+export function createChatDevJobAgentTools(
   deps: ChatDevJobToolWiringDeps,
-): DevJobOrchestratorToolRegistrations {
-  return createDevJobOrchestratorTools(createTurnScopedChatDevJobService(deps));
+): DevJobAgentToolRegistrations {
+  return createDevJobAgentTools(createTurnScopedChatDevJobService(deps));
 }

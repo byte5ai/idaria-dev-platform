@@ -7,7 +7,7 @@
  * thin arg-parse + format shell over these functions.
  *
  * Everything here is read-only. Retention/purge is the write side and lives in
- * `retention.ts`; transcripts are stored full (operator audit toggle on) or as
+ * `retention.ts`; transcripts are stored full (administrator audit toggle on) or as
  * hashes (toggle off) by the W2 audit path — this module only reports and emits
  * whatever is on the row.
  */

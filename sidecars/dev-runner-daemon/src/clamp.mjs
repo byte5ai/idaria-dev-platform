@@ -23,7 +23,7 @@
  * with a `spec_rejected`-shaped error rather than silently granting or dropping it.
  *
  * ONE exception to "does not re-derive policy": whether a floating tag is allowed
- * at all. That is the operator's `DEV_RUNNER_REQUIRE_DIGEST` posture, and the clamp
+ * at all. That is the administrator's `DEV_RUNNER_REQUIRE_DIGEST` posture, and the clamp
  * used to hardcode it ON — so `DEV_RUNNER_REQUIRE_DIGEST=0`, the documented local
  * escape hatch, was a NO-OP and every locally-built (`docker load`ed, registry-less,
  * therefore un-pinnable) image was refused here after the policy client had already
@@ -219,7 +219,7 @@ export function jobVolumeName(jobId) {
  * @param {string} args.volumeName Per-job workspace volume; the ONLY bind.
  * @param {string} args.createdBy Principal recorded in the `createdBy` label.
  * @param {ClampLimits} args.limits Resolved resource bounds.
- * @param {boolean} [args.requireDigest] The operator's `DEV_RUNNER_REQUIRE_DIGEST`
+ * @param {boolean} [args.requireDigest] The administrator's `DEV_RUNNER_REQUIRE_DIGEST`
  *   posture — must the image be digest-pinned? Defaults to TRUE (prod posture), so
  *   omitting it fails closed. Only an explicit `false` admits a floating tag, and
  *   only for the local-dev shape the knob exists for: an image `docker load`ed into
@@ -242,7 +242,7 @@ export function buildContainerCreateOptions(args) {
   // (d) Canonicalise, THEN classify. A floating tag is refused with a
   // spec_rejected error under the prod posture, never launched. A digest that IS
   // present must be a real content address whatever the posture — a malformed one
-  // is garbage input, not a relaxation the operator asked for.
+  // is garbage input, not a relaxation the administrator asked for.
   const { digest } = parseImageReference(policy.image);
   if (digest === undefined) {
     if (requireDigest) {

@@ -4,33 +4,33 @@
  * Three units reach for it: `llmProxy.ts` (`recordUsage`),
  * `llmProxyAccounting.ts` (`computeCostUsd`, `recordUsage`, `UsageTokens`) and
  * the assembly (`priceForModel`, for the unpriced-model boot warning). It is a
- * PRIVATE core workspace package on no registry, so a plugin cannot depend on it.
+ * PRIVATE kernel workspace package on no registry, so a plugin cannot depend on it.
  *
  * It splits cleanly into two halves, and the halves get different treatment.
  *
  * ## The pricing half — copied verbatim
  *
- * `pricing.ts` is a pure price table plus arithmetic. No pool, no config, no core
+ * `pricing.ts` is a pure price table plus arithmetic. No pool, no config, no kernel
  * state. It is reproduced below UNCHANGED from
  * `middleware/packages/harness-usage-telemetry/src/pricing.ts` so the per-job
- * budget enforcement computes the same dollars it did in core;
+ * budget enforcement computes the same dollars it did in the kernel;
  * `test/pricingParity.test.ts` diffs this copy against the original whenever a
- * core checkout is reachable, so drift is a test failure rather than a surprise
+ * kernel checkout is reachable, so drift is a test failure rather than a surprise
  * in a bill.
  *
  * ## The ledger half — degraded, deliberately, and it costs nothing that enforces
  *
- * `recordUsage` appends to core's `usage_events` table — core's ledger, feeding
- * core's cost dashboard. A plugin has no business writing there, and there is no
+ * `recordUsage` appends to the kernel's `usage_events` table — the kernel's ledger, feeding
+ * the kernel's cost dashboard. A plugin has no business writing there, and there is no
  * `usageTelemetry` capability to reach it through.
  *
  * What matters is that the ledger is NOT the enforcement path. The per-job budget
  * is metered from `dev_jobs.cost_usd` / `dev_job_usage` — the plugin's OWN
  * tables, migrated by the plugin — through `llmProxyAccounting`. Dropping the
- * ledger write loses one row in an operator dashboard; it does not loosen a
+ * ledger write loses one row in an administrator dashboard; it does not loosen a
  * single budget, cap or refusal. Both call sites already took the recorder as an
  * INJECTED seam with a default, so this file supplies the default:
- * `installUsageRecorder()` when core ever publishes the capability, and a
+ * `installUsageRecorder()` when the kernel ever publishes the capability, and a
  * counting no-op until then.
  *
  * See SEAMS.md → S6.
@@ -69,7 +69,7 @@ const EXACT_PRICES: Readonly<Record<string, ModelPrice>> = {
   // Opus 5.5 prices BELOW the opus family ($5/$25) and reads cache at 0.05x,
   // not the 0.1x multiplier — hence the absolute cached rate. Cache writes need
   // no field: CACHE_WRITE_MULTIPLIER x $4 is the published $5/MTok write rate.
-  // Same values as core's harness-usage-telemetry pricing.ts.
+  // Same values as the kernel's harness-usage-telemetry pricing.ts.
   'claude-opus-5-5': OPUS_5_5,
   'claude-opus-5': { inputPerMTok: 5, outputPerMTok: 25 },
   'claude-opus-4-8': { inputPerMTok: 5, outputPerMTok: 25 },
@@ -201,9 +201,9 @@ export function normalizeUsage(usage: unknown): UsageTokens {
 // The ledger half — see the header. Injected, defaulted, and inert by default.
 // ---------------------------------------------------------------------------
 
-/** One metered LLM call. Structural copy of core's `UsageRecord`. */
+/** One metered model call. Structural copy of the kernel's `UsageRecord`. */
 export interface UsageRecord extends UsageTokens {
-  /** Logical origin: 'orchestrator', 'sub-agent', 'verifier', 'extras', … */
+  /** Logical origin: 'agent-runtime', 'helper <name>', 'fact-check', 'extras', … */
   readonly source: string;
   /** The model id the request was sent to (e.g. 'claude-opus-4-7'). */
   readonly model: string;
@@ -247,8 +247,8 @@ export function droppedUsageRows(): number {
  * Record one metered call. Forwards to the host capability when installed;
  * otherwise counts the row and warns ONCE.
  *
- * Warning once rather than per call is deliberate: the proxy meters every LLM
- * request a job makes, and a per-call warning would bury the operator's log
+ * Warning once rather than per call is deliberate: the proxy meters every model
+ * request a job makes, and a per-call warning would bury the administrator's log
  * under a message about a dashboard row.
  */
 export function recordUsage(record: UsageRecord): void {
@@ -260,7 +260,7 @@ export function recordUsage(record: UsageRecord): void {
   if (!warnedDropping) {
     warnedDropping = true;
     console.warn(
-      '[dev-platform] no host usage-telemetry capability — LLM usage rows are not reaching the operator ' +
+      '[dev-platform] no host usage-telemetry capability — model usage rows are not reaching the administrator ' +
         'cost dashboard. Per-job budgets are UNAFFECTED (they meter this plugin\'s own dev_jobs tables).',
     );
   }

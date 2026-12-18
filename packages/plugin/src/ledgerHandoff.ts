@@ -1,30 +1,30 @@
 /**
- * Adopting core's migration ledger — the nine witnesses. Epic #470, C11.
+ * Adopting the kernel's migration ledger — the nine witnesses. Epic #470, C11.
  *
  * WHY THIS FILE EXISTS
  * --------------------
  * Slots `0022`–`0030` are already applied on every installation that ran the
- * Dev Platform inside core, recorded in CORE's ledger. This plugin's ledger
+ * Dev Platform inside the kernel, recorded in the KERNEL's ledger. This plugin's ledger
  * (`plg_idaria_dev_platform_migrations`) starts empty, so `runMigrations()`
  * would re-apply all nine. They are idempotent, so on a healthy database that
  * is merely slow — but idempotence is a property of the files, and betting an
  * upgrade on it nine times over is not a plan.
  *
  * `ctx.sql.seedLedger()` records them as applied instead. It will NOT take
- * core's word for it: each file must be backed by a WITNESS, a query against
+ * the kernel's word for it: each file must be backed by a WITNESS, a query against
  * the live catalog that is true only when the schema object that file creates
- * is actually there. Core's row corroborates; the witness decides.
+ * is actually there. The kernel's row corroborates; the witness decides.
  *
  * The case that makes this necessary is **rows present, tables absent** — a
  * database restored from a snapshot taken before the objects existed, a
- * version-skewed rollback, an operator who dropped a table during an incident.
- * A seed that trusted core's rows would activate this plugin green and make
+ * version-skewed rollback, an administrator who dropped a table during an incident.
+ * A seed that trusted the kernel's rows would activate this plugin green and make
  * every request 500. With witnesses, the seed declines and `runMigrations()`
  * applies the files, which is the repair.
  *
  * WHICH OBJECT EACH WITNESS PROVES
  * --------------------------------
- * The LAST one the file creates. Each core migration ran inside a single
+ * The LAST one the file creates. Each kernel migration ran inside a single
  * transaction, so the last object exists exactly when the whole file was
  * applied — an earlier one could in principle be there from a half-applied
  * predecessor of the same batch. One rule, checkable by a reviewer against the
@@ -43,9 +43,9 @@
  *     column, a real boolean.
  */
 
-/** One file's claim on core's ledger, and the proof behind it. */
+/** One file's claim on the kernel's ledger, and the proof behind it. */
 export interface LedgerHandoffEntry {
-  /** This plugin's own filename, as shipped in `migrations/`. Core matches it
+  /** This plugin's own filename, as shipped in `migrations/`. The kernel matches it
    *  to its `.sql` row by STEM — `0022_dev_platform.js` adopts
    *  `0022_dev_platform.sql`. */
   readonly filename: string;

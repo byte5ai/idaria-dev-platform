@@ -52,7 +52,7 @@ function shortHash(id: string): string {
 /**
  * The job id arrives as a PROP, not from a params hook.
  *
- * In core this was `app/admin/dev-platform/jobs/[id]/page.tsx` and the id came
+ * In the kernel this was `app/admin/dev-platform/jobs/[id]/page.tsx` and the id came
  * from Next's dynamic segment via `useParams()`. Here `App.tsx` has already
  * matched the fragment (`#/jobs/<id>`) and destructured it, so re-deriving the
  * same value from a hook would give the router two sources of truth for one
@@ -131,7 +131,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }): React.ReactElemen
   }, [conn, lastEventAt]);
 
   // Fetch the waiting gate for this job whenever it parks at the human gate —
-  // shown inline on the GATE stop instead of sending the operator to a
+  // shown inline on the GATE stop instead of sending the administrator to a
   // separate tab to approve/reject (mirrors DevJobChatCard.tsx's pattern).
   // `gate` is derived from the fetch + the job's live status rather than
   // reset via a synchronous setState in the effect's early return: once the

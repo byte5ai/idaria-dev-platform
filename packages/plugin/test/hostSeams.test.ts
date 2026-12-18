@@ -1,5 +1,5 @@
 /**
- * The reimplemented core seams. Each is a copy of something that stayed in core,
+ * The reimplemented kernel seams. Each is a copy of something that stayed in the kernel,
  * and a copy is only safe while it BEHAVES the same — so each gets the
  * behaviour pinned rather than the shape.
  *
@@ -92,7 +92,7 @@ void describe('S1 — the vault adapter', () => {
   });
 
   void it('THROWS on a foreign namespace rather than silently writing into its own', async () => {
-    // Under core the namespace argument selected a subsystem. Here it cannot,
+    // Under the kernel the namespace argument selected a subsystem. Here it cannot,
     // and an adapter that ignored a non-dev-platform namespace would hide a real
     // mistake behind a write that looked successful.
     const vault = secretVaultFromContext({
@@ -118,7 +118,7 @@ void describe('S1 — the vault adapter', () => {
 });
 
 void describe('S6 — usage telemetry', () => {
-  void it('prices and costs a call the same way core does', () => {
+  void it('prices and costs a call the same way the kernel does', () => {
     const price = priceForModel('claude-opus-4-8');
     assert.ok(price.inputPerMTok > 0, 'a model with no price silently gets a $0 budget that never fires');
     const cost = computeCostUsd('claude-opus-4-8', {
@@ -165,9 +165,9 @@ void describe('S6 — usage telemetry', () => {
 });
 
 void describe('S5 — the device-flow store', () => {
-  void it('keeps core’s 0.8 slack on the poll interval', () => {
+  void it('keeps the kernel’s 0.8 slack on the poll interval', () => {
     // An exact comparison rejects a well-behaved client whose timer fires a
-    // millisecond early, which reads to the operator as a broken flow.
+    // millisecond early, which reads to the administrator as a broken flow.
     let now = 1_000_000;
     const store = new DeviceFlowStore({ now: () => now });
     store.start('sub', 'dc', 10, 900);
@@ -192,8 +192,8 @@ void describe('S5 — the device-flow store', () => {
 void describe('C7 — the pool the kernel lends is BORROWED', () => {
   void it('nothing in the ported tree ends the pool or escapes to the real one', () => {
     // Since C7 `ctx.services.get('graphPool')` hands back a `borrowedPool`
-    // wrapper: no `.end()`, and `connect()` does not expose `.pool`. Core could
-    // do both because core OWNED the pool; a plugin that ended it would take the
+    // wrapper: no `.end()`, and `connect()` does not expose `.pool`. The kernel could
+    // do both because the kernel OWNED the pool; a plugin that ended it would take the
     // whole host's database down on deactivate.
     //
     // Asserted over the emitted JS rather than by grepping source, so a call

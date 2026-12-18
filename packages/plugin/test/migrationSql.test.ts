@@ -1,11 +1,11 @@
 /**
- * The migrations shipped as `.js` must carry the SAME SQL core shipped as
+ * The migrations shipped as `.js` must carry the SAME SQL the kernel shipped as
  * `.sql` — byte for byte.
  *
  * ## Why this is the load-bearing test of the whole port
  *
  * Slots `0022`–`0030` are ALREADY APPLIED on every existing installation, from
- * core's ledger. C11 seeds this plugin's ledger from those donor rows BY
+ * the kernel's ledger. C11 seeds this plugin's ledger from those donor rows BY
  * FILENAME with a per-file schema witness; the plugin then reports them
  * `skipped` and never runs them again.
  *
@@ -25,8 +25,8 @@
  * cannot hide behind a symmetrical un-escape in the test, because the test does
  * not un-escape anything.
  *
- * `migrations/checksums.json` holds the SHA-256 of each ORIGINAL core `.sql`,
- * committed at codegen time, so this needs no core checkout and is a real
+ * `migrations/checksums.json` holds the SHA-256 of each ORIGINAL kernel `.sql`,
+ * committed at codegen time, so this needs no kernel checkout and is a real
  * oracle in CI rather than a skip.
  */
 
@@ -43,7 +43,7 @@ const checksums = JSON.parse(readFileSync(join(migrationsDir, 'checksums.json'),
   string
 >;
 
-/** The nine dev-platform slots, in core's contiguous range. */
+/** The nine dev-platform slots, in the kernel's contiguous range. */
 const EXPECTED_SQL_FILES = [
   '0022_dev_platform.sql',
   '0023_dev_platform_pipeline.sql',
@@ -55,6 +55,10 @@ const EXPECTED_SQL_FILES = [
   '0029_dev_platform_retention.sql',
   '0030_dev_job_events_truncated_marker.sql',
 ];
+
+/** Migrations this plugin wrote itself: no kernel original, no checksum, not
+ *  generated. They run after the nine, in filename order. */
+const OWN_MIGRATIONS = ['0031_dev_platform_group_principals.js'];
 
 // rebrand-keep:start — sentinels are bytes of the applied migration files (see scripts/codegen-migrations.mjs).
 const BEGIN = '/*__OMADIA_SQL_BEGIN__*/';
@@ -88,14 +92,14 @@ function payloadOf(statement: string): string {
 }
 
 void describe("codegen'd migrations", () => {
-  void it('ships exactly the nine dev-platform slots, filenames preserved', () => {
+  void it('ships exactly the nine dev-platform slots, filenames preserved, and the migrations of its own', () => {
     const shipped = readdirSync(migrationsDir)
       .filter((f) => f.endsWith('.js'))
       .sort();
     assert.deepEqual(
       shipped,
-      EXPECTED_SQL_FILES.map((f) => f.replace(/\.sql$/, '.js')),
-      'no renumbering: the ledger is keyed by filename and C11 seeds it from core’s donor rows by that key',
+      [...EXPECTED_SQL_FILES.map((f) => f.replace(/\.sql$/, '.js')), ...OWN_MIGRATIONS].sort(),
+      'no renumbering: the ledger is keyed by filename and C11 seeds it from the kernel’s donor rows by that key',
     );
     assert.deepEqual(Object.keys(checksums).sort(), [...EXPECTED_SQL_FILES].sort());
   });
@@ -117,10 +121,18 @@ void describe("codegen'd migrations", () => {
         checksums[sqlName],
         `SQL drift in ${jsName}. The plugin would create a different schema than the one already applied from ` +
           `core's ledger, and C11's filename seeding would hide it. Re-run \`npm run codegen:migrations\` ` +
-          `against a core checkout rather than editing the generated file.`,
+          `against a kernel checkout rather than editing the generated file.`,
       );
     });
   }
+
+  void it('a migration of its own sends one statement and can run twice', async () => {
+    for (const jsName of OWN_MIGRATIONS) {
+      const issued = await runRecording(jsName);
+      assert.equal(issued.length, 1, `${jsName} must reach the client in ONE query`);
+      assert.match(issued[0] ?? '', /IF (NOT )?EXISTS|IS NOT NULL/, `${jsName} must guard what it changes`);
+    }
+  });
 
   void it('the payload is never empty (a codegen that silently emitted nothing)', async () => {
     for (const sqlName of EXPECTED_SQL_FILES) {

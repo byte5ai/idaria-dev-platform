@@ -1,5 +1,5 @@
 /**
- * Epic #470 W1 — the middleware LLM proxy (spec §6b), the security keystone.
+ * Epic #470 W1 — the kernel model proxy (spec §6b), the security keystone.
  *
  * An Anthropic-Messages-compatible reverse proxy mounted on the phone-home
  * router at `/llm` (so the full prefix is `/api/v1/dev-runner/llm/*`). It is the
@@ -9,10 +9,10 @@
  * applies the job's policy and forwards. No provider key ever exists in a job
  * container's env or filesystem.
  *
- * Spec 2042 §5.10 — the dev platform is a system module and holds NO provider
+ * Spec 2042 §5.10 — the dev platform is a system function and holds NO provider
  * key either. The forward goes through the kernel's model gateway: each dev
- * job's calls run inside one kernel operator job (`operatorJobs@1`, see
- * `llmOperatorJobs.ts`), and `modelPassthrough@1` adds the instance's
+ * job's calls run inside one kernel admin job (`adminJobs@1`, see
+ * `llmAdminJobs.ts`), and `modelPassthrough@1` adds the instance's
  * Anthropic credentials and admits the call. There is no direct provider call
  * in this plugin; without the two services the proxy answers 503.
  *
@@ -42,10 +42,10 @@ import type { Request, Response } from 'express';
 import {
   classifyGatewayError,
   type ModelPassthroughService,
-  type OperatorJob,
+  type AdminJob,
 } from './host/modelGateway.js';
 import { recordUsage as defaultRecordUsage } from './host/usageTelemetry.js';
-import { DevJobOperatorJobEndedError, terminalOutcome, type DevJobOperatorJobs } from './llmOperatorJobs.js';
+import { DevJobAdminJobEndedError, terminalOutcome, type DevJobAdminJobs } from './llmAdminJobs.js';
 import { StreamRedactor, redactCredentials } from './llmProxyRedaction.js';
 import { applyJsonBody, drainSse, newUsage, settleUsage, type UsageAccumulator } from './llmProxyUsage.js';
 import { isTerminalDevJobStatus, type DevJobStatus } from './types.js';
@@ -62,13 +62,13 @@ export interface LlmProxyJob {
   readonly status: DevJobStatus;
   /** `dev_jobs.agent_kind` — drives the model-allowlist lookup. */
   readonly agentKind: string;
-  /** `dev_jobs.created_by` — recorded as who started the kernel operator job. */
+  /** `dev_jobs.created_by` — recorded as who started the kernel admin job. */
   readonly createdBy?: string | undefined;
-  /** `dev_jobs.started_at` — bounds the operator job by the remaining wall clock. */
+  /** `dev_jobs.started_at` — bounds the admin job by the remaining wall clock. */
   readonly startedAt?: string | null | undefined;
 }
 
-/** Effective LLM policy for a job's agent kind (the `ctx.llm` gate's allowlist
+/** Effective model policy for a job's agent kind (the `ctx.llm` gate's allowlist
  *  semantics, not a second one). */
 export interface LlmModelPolicy {
   /** Exact model ids this agent kind may call. A model outside the list → 403. */
@@ -126,9 +126,9 @@ export interface LlmProxyDeps {
   resolveJobByToken(token: string): Promise<LlmProxyJob | null>;
   /** Resolve the model allowlist for an agent kind. */
   resolvePolicy(agentKind: string): Promise<LlmModelPolicy | null>;
-  /** The dev jobs' kernel operator jobs (`operatorJobs@1`). Absent (a kernel
+  /** The dev jobs' kernel admin jobs (`adminJobs@1`). Absent (a kernel
    *  without the model gateway) ⇒ every call answers 503. */
-  operatorJobs?: DevJobOperatorJobs | undefined;
+  adminJobs?: DevJobAdminJobs | undefined;
   /** The kernel's Anthropic Messages passthrough (`modelPassthrough@1`) — the
    *  ONLY way this proxy reaches a model. Absent ⇒ every call answers 503. */
   modelPassthrough?: ModelPassthroughService | undefined;
@@ -158,7 +158,7 @@ export interface LlmProxyDeps {
 const DEFAULT_MAX_BODY_BYTES = 25 * 1024 * 1024;
 /** Hard ceiling on the response the ENFORCED (buffered) path holds in memory before
  *  committing it — the OOM backstop that does not depend on the optional max_tokens
- *  clamp being wired (Forge W4 audit #2). A real LLM response is far under this. */
+ *  clamp being wired (Forge W4 audit #2). A real model response is far under this. */
 const MAX_ENFORCED_BUFFER_BYTES = 32 * 1024 * 1024;
 const USAGE_SOURCE = 'dev-job';
 const DEFAULT_ANTHROPIC_VERSION = '2023-06-01';
@@ -233,7 +233,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
   const {
     resolveJobByToken,
     resolvePolicy,
-    operatorJobs,
+    adminJobs,
     modelPassthrough,
     addJobUsage,
     budget,
@@ -276,15 +276,15 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     //    it converges by exiting; every OTHER terminal answers 410. The store's
     //    `resolveJobByToken` deliberately surfaces `budget_exceeded` (and only it)
     //    among terminals for exactly this signal — see its note.
-    //    A terminal job also ends its kernel operator job (the finalize revoker
+    //    A terminal job also ends its kernel admin job (the finalize revoker
     //    normally did already; this covers a finalize on another replica).
     if (job.status === 'budget_exceeded') {
-      endOperatorJob(job);
-      fail(res, 402, 'dev.budget_exceeded', 'job LLM budget exhausted');
+      endAdminJob(job);
+      fail(res, 402, 'dev.budget_exceeded', 'job model budget exhausted');
       return;
     }
     if (isTerminalDevJobStatus(job.status)) {
-      endOperatorJob(job);
+      endAdminJob(job);
       fail(res, 410, 'devplatform.job_terminal', 'job has reached a terminal state');
       return;
     }
@@ -321,7 +321,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     // 4. Resolve provider + model allowlist (the ctx.llm gate semantics).
     const policy = await resolvePolicy(job.agentKind);
     if (!policy) {
-      fail(res, 500, 'devplatform.no_provider', 'no LLM policy configured for this agent kind');
+      fail(res, 500, 'devplatform.no_provider', 'no model policy configured for this agent kind');
       return;
     }
     if (!policy.allowedModels.includes(model)) {
@@ -351,21 +351,21 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
 
     // 5. The kernel's model gateway is the only way to a model. A kernel
     //    without it (older than plugin-api 1.78.0, or this plugin not running
-    //    as a system module) gets a named 503 — never a direct provider call.
-    if (!operatorJobs || !modelPassthrough) {
+    //    as a system function) gets a named 503 — never a direct provider call.
+    if (!adminJobs || !modelPassthrough) {
       fail(
         res,
         503,
         'devplatform.model_gateway_unavailable',
-        "the kernel's model gateway (operatorJobs@1 + modelPassthrough@1) is not available to the dev platform",
+        "the kernel's model gateway (adminJobs@1 + modelPassthrough@1) is not available to the dev platform",
       );
       return;
     }
 
-    // 6. The dev job's operator job: opened on its first call, then reused.
-    let operatorJob: OperatorJob;
+    // 6. The dev job's admin job: opened on its first call, then reused.
+    let adminJob: AdminJob;
     try {
-      operatorJob = await operatorJobs.acquire(job);
+      adminJob = await adminJobs.acquire(job);
     } catch (err) {
       failGateway(res, job, err);
       return;
@@ -391,13 +391,13 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
       maxTokens,
       forward: () =>
         modelPassthrough.forwardAnthropicMessages({
-          job: operatorJob,
+          job: adminJob,
           query,
           headers: buildForwardHeaders(req),
           body: forwardBody,
           signal: clientGone.signal,
         }),
-      operatorJob,
+      adminJob,
     });
   }
 
@@ -435,15 +435,15 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     });
   }
 
-  /** End a terminal dev job's operator job, without holding up the answer. */
-  function endOperatorJob(job: LlmProxyJob): void {
-    if (!operatorJobs) return;
-    void operatorJobs.end(job.id, terminalOutcome(job.status));
+  /** End a terminal dev job's admin job, without holding up the answer. */
+  function endAdminJob(job: LlmProxyJob): void {
+    if (!adminJobs) return;
+    void adminJobs.end(job.id, terminalOutcome(job.status));
   }
 
   /** Answer a gateway refusal as a named JSON error; anything else as a 503. */
   function failGateway(res: Response, job: LlmProxyJob, err: unknown): void {
-    if (err instanceof DevJobOperatorJobEndedError) {
+    if (err instanceof DevJobAdminJobEndedError) {
       fail(res, 410, 'devplatform.job_terminal', 'job has reached a terminal state');
       return;
     }
@@ -453,7 +453,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
       fail(res, refusal.status, refusal.code, refusal.message);
       return;
     }
-    fail(res, 503, 'devplatform.model_gateway_error', 'the model gateway could not open an operator job for this dev job');
+    fail(res, 503, 'devplatform.model_gateway_error', 'the model gateway could not open an admin job for this dev job');
   }
 
   async function proxyUpstream(args: {
@@ -462,9 +462,9 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     model: string;
     maxTokens: number | undefined;
     forward: () => Promise<globalThis.Response>;
-    operatorJob: OperatorJob;
+    adminJob: AdminJob;
   }): Promise<void> {
-    const { res, job, model, maxTokens, forward, operatorJob } = args;
+    const { res, job, model, maxTokens, forward, adminJob } = args;
 
     // Retry loop: a 5xx or a connect error may be retried ONCE — but only here,
     // BEFORE any byte reaches the client. Once streaming starts, this loop is
@@ -479,9 +479,9 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
           failGateway(res, job, err);
           return;
         }
-        if (operatorJob.signal.aborted) {
-          // The operator cancelled the job (or its deadline passed) mid-call.
-          fail(res, 410, 'dev.model_call_refused.cancelled', 'the operator job of this dev job was cancelled or reached its deadline');
+        if (adminJob.signal.aborted) {
+          // The administrator cancelled the job (or its deadline passed) mid-call.
+          fail(res, 410, 'dev.model_call_refused.cancelled', 'the admin job of this dev job was cancelled or reached its deadline');
           return;
         }
         if (res.destroyed) {
@@ -686,7 +686,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
         const buf = Buffer.from(chunk);
         // Hard independent byte ceiling (Forge W4 audit #2): the enforced path
         // BUFFERS the whole response to meter it before committing, so a hostile job
-        // that sets a huge `max_tokens` could OOM the middleware. The `max_tokens`
+        // that sets a huge `max_tokens` could OOM the kernel. The `max_tokens`
         // clamp normally bounds this, but it is an OPTIONAL wire dep — this ceiling
         // is the defense-in-depth backstop that does NOT depend on wire discipline.
         bytesRead += buf.length;
@@ -739,7 +739,7 @@ export function createLlmProxyRouter(deps: LlmProxyDeps): Router {
     }
 
     if (decision.exceeded) {
-      fail(res, 402, 'dev.budget_exceeded', 'job LLM budget exhausted');
+      fail(res, 402, 'dev.budget_exceeded', 'job model budget exhausted');
       return;
     }
 

@@ -354,7 +354,7 @@ describe('this repository', () => {
   });
 
   it('takes @idaria/plugin-api from the registry, with nothing outside the repo', () => {
-    // ADR 0405: a `../` key would be a core checkout creeping back into the lockfile.
+    // ADR 0405: a `../` key would be a kernel checkout creeping back into the lockfile.
     const lock = JSON.parse(readFileSync(join(repoRoot, 'package-lock.json'), 'utf8')) as {
       packages: Record<string, { resolved?: string }>;
     };

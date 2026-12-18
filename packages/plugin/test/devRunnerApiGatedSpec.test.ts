@@ -10,7 +10,7 @@ import type { DevJobSpec } from '../src/types.js';
  * pipelineMode / phaseContext / bootstrap), so the shim silently ran the
  * single-shot path and the entire gate/plan flow was dark in production. The
  * green tests missed it because they drove the shim's gated path directly and
- * never asserted the MIDDLEWARE EMITS the gated wire. This is that assertion.
+ * never asserted the KERNEL EMITS the gated wire. This is that assertion.
  */
 describe('devRunnerApi — GET /spec emits the gated wire (Forge W2 blocker)', () => {
   async function specFor(job: ReturnType<typeof makeJob>, bootstrap: string | null = null) {

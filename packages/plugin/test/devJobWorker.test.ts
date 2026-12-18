@@ -527,7 +527,7 @@ describe('devplatform/devJobWorker — apply', () => {
     await assert.rejects(() => h.worker.applyJob('j'), (e) => e instanceof DevJobWorkerError && /apply_not_allowed/.test(e.code));
   });
 
-  it('an apply DERIVES operatorApprovedGate from a resolved diff-policy gate (durable, sweep-safe)', async () => {
+  it('an apply DERIVES adminApprovedGate from a resolved diff-policy gate (durable, sweep-safe)', async () => {
     const store = new FakeStore();
     seedApplyable(store);
     // The durable approval signal — as if a resolved diff_policy gate exists.
@@ -537,15 +537,15 @@ describe('devplatform/devJobWorker — apply', () => {
     // COUNTER-PROOF (Forge #1): if applyJobInner didn't derive the flag from durable
     // gate state, a sweep-driven re-apply would run WITHOUT it and re-gate the
     // approved job. The flag must reach the engine input.
-    assert.equal(h.apply.calls[0]?.operatorApprovedGate, true, 'sweep apply carries the approval');
+    assert.equal(h.apply.calls[0]?.adminApprovedGate, true, 'sweep apply carries the approval');
   });
 
-  it('an apply of a job WITHOUT an approved gate does not set operatorApprovedGate', async () => {
+  it('an apply of a job WITHOUT an approved gate does not set adminApprovedGate', async () => {
     const store = new FakeStore();
     seedApplyable(store);
     const h = makeWorker({ store, hasApprovedApplyGate: async () => false });
     await h.worker.applyReady();
-    assert.ok(!h.apply.calls[0]?.operatorApprovedGate, 'no approval → no demotion');
+    assert.ok(!h.apply.calls[0]?.adminApprovedGate, 'no approval → no demotion');
   });
 
   it('resumeGatedApply holds the in-flight guard across the waiting→applying flip (sweep cannot race it)', async () => {
@@ -563,7 +563,7 @@ describe('devplatform/devJobWorker — apply', () => {
     // sweep would grab the now-`applying` job and apply it a second time (and
     // without the flag). Exactly one apply, carrying the approval.
     assert.equal(h.apply.calls.length, 1, 'applied exactly once');
-    assert.equal(h.apply.calls[0]?.operatorApprovedGate, true, 'and with the approval');
+    assert.equal(h.apply.calls[0]?.adminApprovedGate, true, 'and with the approval');
     assert.equal((await store.getJob('j'))?.status, 'done');
   });
 });
@@ -598,7 +598,7 @@ describe('devplatform/devJobWorker — auth-mode admission (spec §6b)', () => {
         { runsTests: false },
         { subscriptionModeEnabled: true },
       ),
-      (e) => e instanceof DevJobWorkerError && e.code === 'devplatform.subscription_operator_only',
+      (e) => e instanceof DevJobWorkerError && e.code === 'devplatform.subscription_admin_only',
     );
   });
 

@@ -1,7 +1,7 @@
 /**
  * Epic #470 W1 — standalone egress-entry classifier (review round-4 high finding).
  *
- * The daemon takes the job's egress allowlist from the middleware's policy
+ * The daemon takes the job's egress allowlist from the kernel's policy
  * response — the very party the daemon-side clamp is defending against. So the
  * allowlist is treated as UNTRUSTED input and validated here with the SAME rigour
  * as the image and env: every entry must be a bare hostname (no scheme, no port,
@@ -9,19 +9,19 @@
  * be an IP literal (a private/metadata literal such as `169.254.169.254` or
  * `10.0.0.1` must never become effective egress policy for a sandboxed job).
  *
- * This is a faithful PORT of the middleware's own classifier
+ * This is a faithful PORT of the kernel's own classifier
  * (`src/devplatform/deriveJobPolicy.ts` → `classifyEgressEntry`, and the
  * `src/services/ssrfGuard.ts` IP predicates it leans on). It is COPIED, not
  * imported: the daemon is a standalone sidecar (dockerode + zod + node only) and
- * must not pull the middleware's TypeScript into its runtime. The two
+ * must not pull the kernel's TypeScript into its runtime. The two
  * implementations are kept in lockstep by `test/netClassify.test.mjs`, whose
- * table mirrors the middleware's classification — a parity test, so a change on
+ * table mirrors the kernel's classification — a parity test, so a change on
  * either side that lets the two drift fails loudly.
  *
- * NOTE on internal *names*: like the middleware, an operator-chosen internal NAME
+ * NOTE on internal *names*: like the kernel, an administrator-chosen internal NAME
  * (e.g. `artifactory.internal`) is KEPT — that is a deliberate allowlist choice,
  * unlike a raw metadata-range IP literal, which is refused. Keeping this parity
- * is the whole point: the middleware is the authority for what a name means, and
+ * is the whole point: the kernel is the authority for what a name means, and
  * the daemon must classify identically so the two can never disagree.
  */
 
@@ -48,7 +48,7 @@ export function toDottedQuad(host) {
 /**
  * Classify an IP LITERAL against internal/loopback/metadata ranges. Ported
  * verbatim from ssrfGuard.ts `isInternalIp` so the daemon rejects exactly the
- * internal targets the middleware does.
+ * internal targets the kernel does.
  *
  * @param {string} ip
  * @returns {boolean}

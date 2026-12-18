@@ -88,8 +88,8 @@ void describe('the packaging payload gate', () => {
 
   void it('FAILS when ui/ is absent — the 0.3.1 artifact', () => {
     // The one the issue names. A ZIP without `ui/` installs cleanly, activates
-    // cleanly, adds a nav entry to the operator's sidebar and answers 404 when
-    // they click it. Nothing downstream notices; the hub checks no payload.
+    // cleanly, adds a nav entry to the administrator's sidebar and answers 404 when
+    // they click it. Nothing downstream notices; the idaria Hub checks no payload.
     const stage = goodStage();
     rmSync(join(stage, 'ui'), { recursive: true, force: true });
 
@@ -107,7 +107,7 @@ void describe('the packaging payload gate', () => {
 
   void it('FAILS when ui/index.html exists but the hashed bundle does not', () => {
     // A vite run that emitted the shell and no chunk. The entry point resolves,
-    // the iframe loads, and the operator sees nothing at all — which reads as a
+    // the iframe loads, and the administrator sees nothing at all — which reads as a
     // plugin bug rather than a packaging one.
     const stage = goodStage();
     rmSync(join(stage, 'ui', 'assets'), { recursive: true, force: true });
@@ -115,7 +115,7 @@ void describe('the packaging payload gate', () => {
   });
 
   void it('FAILS when a .map sneaks in', () => {
-    // The other case the issue names. `.map` IS in core's ZIP extension
+    // The other case the issue names. `.map` IS in the kernel's ZIP extension
     // allowlist, so ingest accepts it silently — and a `.js.map` carries the
     // full original TypeScript, republishing the plugin's source into every
     // installation that unzips it. `build-zip.mjs` prunes them from the stage;
@@ -183,7 +183,7 @@ void describe('the packaging payload gate', () => {
   });
 
   void it('FAILS when README.md is absent', () => {
-    // The only documentation that travels with the artifact: the hub renders a
+    // The only documentation that travels with the artifact: the idaria Hub renders a
     // storefront page from the manifest and links no repository.
     const stage = goodStage();
     rmSync(join(stage, 'README.md'), { force: true });

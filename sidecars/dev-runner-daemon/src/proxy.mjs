@@ -157,7 +157,7 @@ async function defaultResolve(host) {
  * @property {JobRegistry} registry
  * @property {readonly string[]} tokens Control-plane daemon bearer tokens.
  * @property {ReturnType<typeof createEventClient>} eventClient
- * @property {string} [internalHost] Canonical middleware host (internal destination rule).
+ * @property {string} [internalHost] Canonical kernel host (internal destination rule).
  * @property {number} [internalPort]
  * @property {ReadonlySet<number>} [allowedPorts]
  * @property {(host: string) => Promise<Array<{ address: string, family?: number }>>} [resolve] DNS seam.
@@ -558,7 +558,7 @@ export function createProxy(deps) {
         const { expiresAt } = deps.registry.register(jobId, { allowlist, proxyToken, ttlSec });
         sendJson(res, 200, { jobId, registered: true, expiresAt: new Date(expiresAt).toISOString() });
       } catch (err) {
-        // The middleware already validated the allowlist; a bad entry here is a
+        // The kernel already validated the allowlist; a bad entry here is a
         // confused/hostile push — reject loudly, name only the reason.
         sendJson(res, 400, { code: 'proxy.bad_registration', message: err instanceof Error ? err.message : 'invalid registration' });
       }
@@ -690,9 +690,9 @@ export async function main(env = process.env) {
   }
 
   const registry = new JobRegistry();
-  // Events go to the middleware's phone-home surface. NOTE (spec §6): the exact
+  // Events go to the kernel's phone-home surface. NOTE (spec §6): the exact
   // route below is NOT built in this unit — the client is defined and wired per
-  // instruction; the middleware egress-events surface is a separate deliverable.
+  // instruction; the kernel egress-events surface is a separate deliverable.
   const eventsUrl = internalUrl ? `${internalUrl.replace(/\/+$/, '')}/api/v1/dev/internal/egress-events` : undefined;
   const eventClient = createEventClient({ url: eventsUrl, token: tokens[0] });
 

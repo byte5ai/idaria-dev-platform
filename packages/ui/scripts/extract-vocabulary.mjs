@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * extract-vocabulary.mjs — regenerate `vocabulary/classes.txt` from core's
+ * extract-vocabulary.mjs — regenerate `vocabulary/classes.txt` from the kernel's
  * generated plugin stylesheet.
  *
  *     node scripts/extract-vocabulary.mjs \

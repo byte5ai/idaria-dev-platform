@@ -74,7 +74,7 @@ export interface DevPlatformGithubAppDeps {
   ) => Promise<void>;
   /** Resolve a repo's owner/name for the installation-coverage probe. */
   getRepo: (repoId: string) => Promise<{ owner: string; name: string } | null>;
-  /** Operator-facing origin (the OAuth broker's origin). Drives the manifest + redirects. */
+  /** Administrator-facing origin (the OAuth broker's origin). Drives the manifest + redirects. */
   publicBaseUrl: string;
   /** GitHub web origin (form-POST target + install page). Default `https://github.com`. */
   githubBaseUrl?: string;
@@ -276,7 +276,7 @@ export function createDevPlatformGithubAppRouter(deps: DevPlatformGithubAppDeps)
         await deps.appStore.saveApp(conv, flow.apiBaseUrl, flow.createdBySub);
       } catch (err) {
         // Row + Vault write is atomic in the store; if it failed the App exists on
-        // GitHub but we hold no credentials — tell the operator to delete the orphan.
+        // GitHub but we hold no credentials — tell the administrator to delete the orphan.
         log(`[dev-platform] App save failed after conversion`);
         void err;
         errorPage(
@@ -287,7 +287,7 @@ export function createDevPlatformGithubAppRouter(deps: DevPlatformGithubAppDeps)
         return;
       }
 
-      // Same-session install: send the operator straight to the install page.
+      // Same-session install: send the administrator straight to the install page.
       res.redirect(302, `${flow.githubBaseUrl}/apps/${encodeURIComponent(conv.slug)}/installations/new`);
     })().catch((err) => {
       log(`[dev-platform] callback failed: ${err instanceof Error ? err.message : String(err)}`);

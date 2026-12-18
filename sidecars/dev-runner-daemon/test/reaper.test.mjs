@@ -2,7 +2,7 @@
  * Epic #470 W1 — lease reaper, orphan sweep, boot-time state rebuild (spec §7).
  *
  * These pin the gap every prior audit noted: `leaseExpiresAt` was recorded and
- * renewed but never ENFORCED, so a wedged or compromised middleware could pin
+ * renewed but never ENFORCED, so a wedged or compromised kernel could pin
  * containers forever. The reaper makes the daemon self-authoritative for
  * containers. What is proven here:
  *
@@ -281,7 +281,7 @@ describe('reaper — boot-time state rebuild', () => {
     assert.equal(engine.calls.destroyed.length, 0, 'nothing was torn down');
     assert.equal(logger.reaped('boot_stale').length, 0);
 
-    // The middleware never re-asserts the lease, so the ordinary sweep reaps it
+    // The kernel never re-asserts the lease, so the ordinary sweep reaps it
     // one grace window later — through the same path, as lease_expired.
     clock.t += 30_001;
     await reaper.sweep();
@@ -513,7 +513,7 @@ describe('reaper — the daemon owns the container lifetime, not the middleware'
     const reaper = createReaper({ jobManager: jm, engine, clock, logger, intervalMs: 1_000 });
     await jm.create(JOB_A, 30);
 
-    // The middleware behaves exactly as a compromised one would: renew forever.
+    // The kernel behaves exactly as a compromised one would: renew forever.
     for (let t = 0; t < 60_000; t += 10_000) {
       clock.t = t;
       jm.renew(JOB_A, 30);
@@ -609,7 +609,7 @@ describe('reaper — restarting the daemon does not reset a container lifetime',
   it('measures the hard deadline from the container birth, not from adoption', async () => {
     // The container was born at t=0 and the lifetime is 60s. The daemon restarts
     // at t=90_000 — long past the deadline. Adoption must NOT hand it a fresh
-    // lifetime: otherwise a middleware that can restart the daemon owns an
+    // lifetime: otherwise a kernel that can restart the daemon owns an
     // immortal container and `lifetime_exceeded` means nothing.
     const clock = mutableClock(90_000);
     const engine = fakeEngine({

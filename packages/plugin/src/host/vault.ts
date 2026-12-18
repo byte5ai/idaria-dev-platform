@@ -2,7 +2,7 @@
  * SEAM — was `middleware/src/secrets/vault.ts` → `SecretVault`.
  *
  * Three units (`githubApp/appStore.ts`, `devRepoCredentials.ts`, the assembly)
- * take a `SecretVault` and address it as `vault.<op>(agentId, key, ...)`. Core's
+ * take a `SecretVault` and address it as `vault.<op>(agentId, key, ...)`. The kernel's
  * concrete vault is not a capability a plugin can reach; `ctx.secrets` is, and it
  * is ALREADY scoped to the calling plugin — there is no `agentId` argument
  * because there is no way to name another plugin's namespace.
@@ -13,7 +13,7 @@
  *   2. `secretVaultFromContext(ctx.secrets)`, the adapter `activate()` installs.
  *
  * The adapter DROPS the `agentId` argument rather than forwarding it. That is
- * the point: under core the dev platform wrote everything to the fixed namespace
+ * the point: under the kernel the dev platform wrote everything to the fixed namespace
  * `core:dev-platform`, and any caller that passed a different id would have
  * reached another subsystem's secrets. Under `ctx.secrets` that is structurally
  * impossible, so the argument is inert — and an adapter that silently ignored a
@@ -22,12 +22,12 @@
  * See SEAMS.md → S1.
  */
 
-/** The namespace the dev platform used inside core's vault. Retained as the ONLY
+/** The namespace the dev platform used inside the kernel's vault. Retained as the ONLY
  *  accepted `agentId` so a stray namespace is a loud failure, not a silent write
  *  into the plugin's own store under a name that means nothing there. */
 export const DEV_PLATFORM_VAULT_NAMESPACE = 'core:dev-platform';
 
-/** Structural copy of core's `SecretVault`. */
+/** Structural copy of the kernel's `SecretVault`. */
 export interface SecretVault {
   set(agentId: string, key: string, value: string): Promise<void>;
   setMany(agentId: string, entries: Record<string, string>): Promise<void>;
@@ -107,7 +107,7 @@ export function secretVaultFromContext(secrets: PluginSecretsAccessor): SecretVa
   };
 }
 
-/** In-memory `SecretVault`, for tests. Mirrors core's `InMemorySecretVault`. */
+/** In-memory `SecretVault`, for tests. Mirrors the kernel's `InMemorySecretVault`. */
 export class InMemorySecretVault implements SecretVault {
   private readonly store = new Map<string, Map<string, string>>();
 
@@ -134,7 +134,7 @@ export class InMemorySecretVault implements SecretVault {
   }
 
   async listKeys(agentId: string): Promise<string[]> {
-    // SORTED, like core's. Insertion order is not a contract, and three ported
+    // SORTED, like the kernel's. Insertion order is not a contract, and three ported
     // suites assert an exact key list.
     return [...this.ns(agentId).keys()].sort();
   }

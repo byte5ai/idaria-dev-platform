@@ -4,15 +4,15 @@
  * Ported from `web-ui/app/admin/dev-platform/_lib/api.ts` (epic #470 P2).
  * Two things changed and nothing else:
  *
- *  - `ApiError` now comes from this package instead of core's 4,827-line
+ *  - `ApiError` now comes from this package instead of the kernel's 4,827-line
  *    `app/_lib/api.ts`. It was the only name imported from there, so porting
  *    the class rather than the module is the whole of that dependency.
  *  - the `'use client'` directive is gone; there is no server component here
  *    for it to distinguish this from.
  *
  * `BASE` is UNCHANGED, deliberately. The bundle is served at `/p/<pluginId>/ui/`
- * on the same origin that proxies `/bot-api` to the middleware, so the
- * relative path the core page used resolves identically from inside the
+ * on the same origin that proxies `/bot-api` to the kernel, so the
+ * relative path the kernel page used resolves identically from inside the
  * iframe. The one way that is currently NOT true — the host page's sandbox
  * attribute — is written up in `docs/iframe-credentials.md`.
  */
@@ -328,7 +328,7 @@ export function listJobArtifacts(id: string): Promise<{ artifacts: DevJobArtifac
 
 /** Same-origin URL for an artifact's text content (the plan is a text artifact).
  *  `GET /artifacts/:id` returns `text/plain`; opening it in a new tab shows the
- *  plan the operator is being asked to approve. */
+ *  plan the administrator is being asked to approve. */
 export const DEV_ARTIFACT_PATH = (artifactId: string): string =>
   `${BASE}/artifacts/${encodeURIComponent(artifactId)}`;
 
@@ -378,7 +378,7 @@ export function listGithubApps(): Promise<{ apps: DevGithubAppSummary[] }> {
 }
 
 /** Bind an existing repo to a `github_app` credential via a known installation.
- *  The middleware proves the installation covers the repo before persisting;
+ *  The kernel proves the installation covers the repo before persisting;
  *  `warnings` carries any branch-protection recheck notes. */
 export function bindGithubAppCredential(
   repoId: string,
@@ -390,7 +390,7 @@ export function bindGithubAppCredential(
   });
 }
 
-// ── Human gates — the operator approval inbox (W2, spec §5) ───────────────────
+// ── Human gates — the administrator approval inbox (W2, spec §5) ───────────────────
 
 export interface DevGateQuestion {
   id: string;

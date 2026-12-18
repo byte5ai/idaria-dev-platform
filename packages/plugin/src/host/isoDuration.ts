@@ -2,11 +2,11 @@
  * SEAM — was `middleware/src/conductor/runExecutor.ts` → `parseIsoDurationMs`.
  *
  * `pipeline/gateStore.ts` reached into the Conductor's run executor for exactly
- * one pure function: parsing the ISO-8601 duration an operator writes into
+ * one pure function: parsing the ISO-8601 duration an administrator writes into
  * `dev_repos.gate_deadline_iso`. Nothing else in that 900-line module was ever
  * wanted, and the Conductor is not a capability a plugin can ask for.
  *
- * Reimplemented here, byte-identical in behaviour to the core original — the
+ * Reimplemented here, byte-identical in behaviour to the kernel original — the
  * regex, the clamp, and the `null`-for-non-positive rule are all preserved, and
  * `test/isoDuration.test.ts` pins them. See SEAMS.md → S4.
  */

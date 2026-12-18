@@ -103,7 +103,7 @@ export function DevJobPhaseRail({
   stops: PhaseStop[];
   /** The pipeline's current phase — gets `aria-current="step"`. */
   current: DevJobUiPhase;
-  /** The phase the operator is viewing — gets `aria-selected`. */
+  /** The phase the administrator is viewing — gets `aria-selected`. */
   selected: DevJobUiPhase | null;
   onSelect: (phase: DevJobUiPhase) => void;
   /** While the runner is live the current stop carries a trailing ellipsis. */

@@ -2,7 +2,7 @@
  * The unauthenticated-prefix allowlist, for tests that stand up their own
  * `requireAuth` double.
  *
- * Under core these suites called `publicPaths()` — the frozen literal in
+ * Under the kernel these suites called `publicPaths()` — the frozen literal in
  * `middleware/src/auth/publicPaths.ts` — so that a path dropped from
  * production's allowlist failed a test instead of only failing in production.
  *

@@ -16,7 +16,7 @@ import { parseIsoDurationMs } from '../host/isoDuration.js';
  *   - the resolver identity recorded in the audit trail.
  *
  * Holder authorization is NOT here — it lives at the route, resolved LIVE against
- * roleStore at resolve time (a moved baton must re-target). This store only knows
+ * groupStore at resolve time (a moved baton must re-target). This store only knows
  * the principal the gate was opened for.
  */
 
@@ -30,7 +30,7 @@ export interface GateAnswer {
   text: string;
 }
 
-export type GatePrincipalKind = 'user' | 'role';
+export type GatePrincipalKind = 'user' | 'group';
 export type GateStatus = 'waiting' | 'resolved' | 'rejected' | 'expired' | 'cancelled';
 /**
  * What kind of gate this is — it decides how an APPROVAL resumes the job (W3):
@@ -174,10 +174,10 @@ export class DevJobGateStore {
   }
 
   /**
-   * True iff the job has a RESOLVED (operator-approved) diff-policy gate — the
+   * True iff the job has a RESOLVED (administrator-approved) diff-policy gate — the
    * DURABLE signal that a re-apply must demote gate-severity findings. The worker
    * reads this so a re-apply driven by the periodic apply sweep or by crash
-   * recovery carries the operator's approval too, not just the in-process resume
+   * recovery carries the administrator's approval too, not just the in-process resume
    * path — otherwise a resumed job the sweep re-applies would re-gate and void the
    * approval (Forge W3 gate-resume audit #1). Deny findings are unaffected either
    * way; the flag only demotes gate-severity findings.

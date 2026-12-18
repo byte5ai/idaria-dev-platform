@@ -17,11 +17,11 @@ import {
   DEV_JOB_LIST_TOOL_NAME,
   DEV_JOB_START_TOOL_NAME,
   DEV_JOB_STATUS_TOOL_NAME,
-  DevJobOrchestratorTool,
-  createDevJobOrchestratorTools,
+  DevJobAgentTool,
+  createDevJobAgentTools,
   type ChatDevJobService,
   type DevJobStatusResult,
-} from '../src/devJobOrchestratorTool.js';
+} from '../src/devJobAgentTool.js';
 import { isPermittedLauncher } from '../src/routes/devPlatformShared.js';
 import type {
   DevJob,
@@ -88,9 +88,9 @@ class FakeService implements ChatDevJobService {
   }
 }
 
-describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
+describe('DevJobAgentTool (built-in orchestrator tools, W3 §3)', () => {
   it('registers exactly start/status/list and NO gate-resolve tool', () => {
-    const { registrations } = createDevJobOrchestratorTools(new FakeService());
+    const { registrations } = createDevJobAgentTools(new FakeService());
     const names = registrations.map((r) => r.name).sort();
     assert.deepEqual(names, [
       DEV_JOB_LIST_TOOL_NAME,
@@ -113,7 +113,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
     const svc = new FakeService({
       repos: { 'repo-1': { repoId: 'repo-1', repoName: 'backend' } },
     });
-    const { tool } = createDevJobOrchestratorTools(svc);
+    const { tool } = createDevJobAgentTools(svc);
     const out = await tool.handleStart({
       repo: 'repo-1',
       kind: 'implement',
@@ -144,7 +144,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
     const svc = new FakeService({
       repos: { 'repo-1': { repoId: 'repo-1', repoName: 'backend' } },
     });
-    const { tool } = createDevJobOrchestratorTools(svc);
+    const { tool } = createDevJobAgentTools(svc);
     assert.ok(!tool.hasPendingCards());
     await tool.handleStart({ repo: 'repo-1', brief: 'do the needful please' });
     assert.ok(tool.hasPendingCards());
@@ -159,7 +159,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
 
   it('dev_job_start refuses an unauthorized repo (no existence oracle, no card)', async () => {
     const svc = new FakeService({ repos: {} }); // nothing resolves
-    const { tool } = createDevJobOrchestratorTools(svc);
+    const { tool } = createDevJobAgentTools(svc);
     const out = await tool.handleStart({ repo: 'secret-repo', brief: 'sneaky task here' });
     assert.ok(out.startsWith('Error:'));
     assert.match(out, /not available to this agent/);
@@ -171,7 +171,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
     const svc = new FakeService({
       repos: { 'repo-1': { repoId: 'repo-1', repoName: 'backend' } },
     });
-    const tool = new DevJobOrchestratorTool(svc);
+    const tool = new DevJobAgentTool(svc);
     const short = await tool.handleStart({ repo: 'repo-1', brief: 'hi' });
     assert.ok(short.startsWith('Error: invalid dev_job_start input'));
     const extra = await tool.handleStart({
@@ -188,7 +188,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
     const svc = new FakeService({
       repos: { 'repo-1': { repoId: 'repo-1', repoName: 'backend' } },
     });
-    const tool = new DevJobOrchestratorTool(svc);
+    const tool = new DevJobAgentTool(svc);
     await tool.handleStart({ repo: 'repo-1', brief: 'a valid enough brief' });
     assert.equal(svc.startedWith[0]!.kind, 'fix_issue');
   });
@@ -203,7 +203,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
     const svc = new FakeService({
       job: { descriptor: descriptor({ status: 'running', phase: 'implement' }), recentEvents: events },
     });
-    const tool = new DevJobOrchestratorTool(svc);
+    const tool = new DevJobAgentTool(svc);
     const out = await tool.handleStatus({ jobId: 'job-1' });
     const parsed = JSON.parse(out) as {
       jobId: string;
@@ -219,14 +219,14 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
   });
 
   it('dev_job_status refuses an unknown/inaccessible job', async () => {
-    const tool = new DevJobOrchestratorTool(new FakeService({ job: null }));
+    const tool = new DevJobAgentTool(new FakeService({ job: null }));
     const out = await tool.handleStatus({ jobId: 'nope' });
     assert.ok(out.startsWith('Error:'));
     assert.match(out, /not found or is not accessible/);
   });
 
   it('dev_job_status rejects invalid input', async () => {
-    const tool = new DevJobOrchestratorTool(new FakeService());
+    const tool = new DevJobAgentTool(new FakeService());
     const out = await tool.handleStatus({});
     assert.ok(out.startsWith('Error: invalid dev_job_status input'));
   });
@@ -235,7 +235,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
     const svc = new FakeService({
       list: [descriptor({ id: 'j1' }), descriptor({ id: 'j2', status: 'done' })],
     });
-    const tool = new DevJobOrchestratorTool(svc);
+    const tool = new DevJobAgentTool(svc);
     const out = await tool.handleList({ status: 'queued' });
     const parsed = JSON.parse(out) as { jobs: Array<{ jobId: string }> };
     assert.equal(parsed.jobs.length, 2);
@@ -243,7 +243,7 @@ describe('DevJobOrchestratorTool (built-in orchestrator tools, W3 §3)', () => {
   });
 
   it('dev_job_list rejects an invalid status filter', async () => {
-    const tool = new DevJobOrchestratorTool(new FakeService());
+    const tool = new DevJobAgentTool(new FakeService());
     const out = await tool.handleList({ status: 'not-a-status' });
     assert.ok(out.startsWith('Error: invalid dev_job_list input'));
   });
@@ -271,7 +271,7 @@ function repo(over: Partial<DevRepo> & { id: string; name: string }): DevRepo {
     runsTests: false,
     branchProtectionOk: null,
     branchProtectionCheckedAt: null,
-    approverRoleKey: null,
+    approverGroupKey: null,
     gateDeadlineIso: '',
     bootstrapCommand: null,
     testCommand: null,
@@ -331,7 +331,7 @@ class FakeJobStore implements ChatDevJobJobStore {
 const CALLER: ChatDevJobCaller = { sub: 'op-42', email: 'op@acme.test', role: 'dev' };
 
 describe('createChatDevJobService (authorization, fake stores)', () => {
-  it('starts a source=chat job attributed to the operator on a granted, launchable repo', async () => {
+  it('starts a source=chat job attributed to the administrator on a granted, launchable repo', async () => {
     const r = repo({ id: 'r1', name: 'backend', createdBy: 'op-42' }); // caller is creator ⇒ launcher
     const repoStore = new FakeRepoStore([r]);
     const jobStore = new FakeJobStore();
@@ -356,7 +356,7 @@ describe('createChatDevJobService (authorization, fake stores)', () => {
     assert.equal(jobStore.created[0]!.authMode, 'api_key');
   });
 
-  it('refuses a repo the operator is not a permitted launcher of (no oracle)', async () => {
+  it('refuses a repo the administrator is not a permitted launcher of (no oracle)', async () => {
     // Repo exists and is granted, but the caller neither created it nor holds a
     // launcher role ⇒ isPermittedLauncher is false ⇒ resolve is null.
     const r = repo({ id: 'r1', name: 'backend', createdBy: 'someone-else', allowedLaunchers: ['admins'] });

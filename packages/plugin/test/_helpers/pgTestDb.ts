@@ -37,7 +37,7 @@ export interface PgProbeResult {
  * Resolve + probe the test Postgres and report whether the suite may run.
  *
  * Every skip path logs a specific reason so a skipped suite never reads as a
- * silently-broken one (the core complaint in issue #572). Never probes a
+ * silently-broken one (the kernel complaint in issue #572). Never probes a
  * default port: with no env var set it returns `{ reachable: false }` without
  * opening a connection, so a stray container cannot be picked up.
  *

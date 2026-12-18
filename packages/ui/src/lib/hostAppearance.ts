@@ -11,14 +11,14 @@ import {
 /**
  * Live appearance updates from the host page (byte5ai/idaria#1480).
  *
- * The query string is read once, at load. Core's host page used to re-key the
+ * The query string is read once, at load. The kernel's host page used to re-key the
  * iframe on every theme, palette or language switch, so this document started
- * over on the hub screen and the operator lost the open job, a half-filled
- * wizard and the scroll position. Core now keeps the frame mounted for a
+ * over on the hub screen and the administrator lost the open job, a half-filled
+ * wizard and the scroll position. The kernel now keeps the frame mounted for a
  * bundle that announces `{ type: 'idaria:plugin-ui:ready' }` and sends each
  * change as `{ type: 'idaria:plugin-ui:appearance', theme, palette, locale }`
- * (contract: `specs/470-dev-platform-plugin/plugin-ui-vocabulary.md` in core).
- * A core without the channel ignores `ready` and keeps reloading, so this is
+ * (contract: `specs/470-dev-platform-plugin/plugin-ui-vocabulary.md` in the kernel).
+ * A kernel without the channel ignores `ready` and keeps reloading, so this is
  * safe against an older host.
  */
 

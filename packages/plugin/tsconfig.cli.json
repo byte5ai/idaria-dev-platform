@@ -1,5 +1,5 @@
 {
-  // Typecheck-only project for the operator CLI.
+  // Typecheck-only project for the administrator CLI.
   //
   // `tsconfig.json` has `rootDir: "src"` and excludes everything else, so
   // `scripts/dev-transcript.ts` was invisible to `npm run typecheck` — it

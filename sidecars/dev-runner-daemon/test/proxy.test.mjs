@@ -326,7 +326,7 @@ describe('egress proxy — end-to-end tunnel through the vetted IP', () => {
     const upstream = await startTcpEcho();
     // Reach it via the single internal destination (its loopback address is
     // legitimately internal, so allowInternal skips the rebind check — the same
-    // path the middleware LLM proxy is reached on). Resolver pins to loopback.
+    // path the kernel model proxy is reached on). Resolver pins to loopback.
     const p = await startProxy({
       internalHost: 'mw.internal',
       internalPort: upstream.port,
@@ -795,7 +795,7 @@ describe('egress chain — daemon registers, container connects, nothing else do
   it('an allowlisted host is reachable using ONLY the injected proxy URL', async () => {
     // The rebind guard refuses a public name that resolves to a private address, so
     // the reachable destination here is the single deliberate internal one (the same
-    // path the middleware LLM proxy is reached on). The allowlist is still exercised
+    // path the kernel model proxy is reached on). The allowlist is still exercised
     // by the denied case below, which never gets as far as a connection.
     const upstream = await startTcpEcho();
     const p = await startProxy({

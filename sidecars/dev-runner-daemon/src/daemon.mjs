@@ -2,14 +2,14 @@
  * Epic #470 W1 — runner daemon control-plane HTTP server (spec §4).
  *
  * The ONLY process in the stack that talks to the docker engine (a host docker
- * socket next to the middleware and its Vault would be RCE — the daemon exists
- * to keep that socket out of the middleware). It exposes a small bearer-gated
- * HTTP API the middleware calls over the `dev-control` network:
+ * socket next to the kernel and its Vault would be RCE — the daemon exists
+ * to keep that socket out of the kernel). It exposes a small bearer-gated
+ * HTTP API the kernel calls over the `dev-control` network:
  *
  *   POST   /v1/jobs            create/re-attach a job (idempotent on jobId)
  *   DELETE /v1/jobs/:id        kill + clean a job (idempotent)
  *   POST   /v1/jobs/:id/lease  renew a job's lease
- *   GET    /v1/jobs            list live jobs (middleware reap() join source)
+ *   GET    /v1/jobs            list live jobs (kernel reap() join source)
  *   GET    /v1/jobs/:id/logs   raw container stdout/stderr (?follow=1)
  *   GET    /v1/health          dind reachability, version, warmth, live count
  *   POST   /v1/warm            pull + record warmed image digests
@@ -222,10 +222,10 @@ function sendMappedError(res, err, logger) {
       return;
     }
     if (err.status === 0) {
-      sendError(res, 503, 'daemon.policy_unreachable', 'the middleware policy endpoint is unreachable');
+      sendError(res, 503, 'daemon.policy_unreachable', 'the kernel policy endpoint is unreachable');
       return;
     }
-    sendError(res, 502, 'daemon.policy_lookup_failed', 'the middleware could not supply the job policy');
+    sendError(res, 502, 'daemon.policy_lookup_failed', 'the kernel could not supply the job policy');
     return;
   }
   if (err instanceof EngineNotImplementedError) {
@@ -575,7 +575,7 @@ export async function main(env = process.env) {
     throw new Error('IDARIA_INTERNAL_API_URL is not set — the daemon cannot fetch job policy');
   }
   // Refuse a wildcard bind; default to loopback (never 0.0.0.0). In compose the
-  // operator sets DEV_DAEMON_BIND to the dev-control interface address.
+  // administrator sets DEV_DAEMON_BIND to the dev-control interface address.
   const bind = assertControlPlaneBind(env.DEV_DAEMON_BIND ?? '127.0.0.1');
   const port = env.DEV_DAEMON_PORT ? Number(env.DEV_DAEMON_PORT) : DEFAULT_DAEMON_PORT;
 
@@ -592,7 +592,7 @@ export async function main(env = process.env) {
     allowedImages,
     requireDigest,
     // Daemon-owned runner env (never policy-supplied): the runner phones home to
-    // the daemon's OWN middleware URL (a hostile policy can no longer redirect
+    // the daemon's OWN kernel URL (a hostile policy can no longer redirect
     // it), clones into the container's fixed workspace, and spawns the daemon's
     // configured CLI — not a binary the policy names.
     jobBaseUrl: env.DEV_RUNNER_JOB_BASE_URL ?? middlewareUrl,
@@ -634,12 +634,12 @@ export async function main(env = process.env) {
   // skips with a loud warning. See imageVerify.mjs for the Fly-path caveat (Fly
   // pulls the image itself, so the guarantee there is digest-pinning + the
   // CI-verified signature on that digest, not a pull-time verify).
-  // DEV_IMAGE_COSIGN_IDENTITY_REGEXP is how an operator states the accepted
+  // DEV_IMAGE_COSIGN_IDENTITY_REGEXP is how an administrator states the accepted
   // signer as a pattern (epic #470 P4, D5). The publisher moved from
   // byte5ai/idaria to byte5ai/idaria-dev-platform; 0.3.2-0.3.3 widened a pin on
   // either signer automatically, and 0.3.4 NARROWED that away again on schedule
   // (docs/SUPPLY_CHAIN.md). Nothing is widened now: a stale DEV_IMAGE_COSIGN_IDENTITY
-  // pinned to core is passed through exactly and will refuse a newly published
+  // pinned to the kernel is passed through exactly and will refuse a newly published
   // image — which is the intended end state, not a regression.
   await verifyConfiguredImages({
     images: warmImageRefs,
@@ -660,7 +660,7 @@ export async function main(env = process.env) {
   // The lease reaper is the daemon's self-authority for containers (spec §7): it
   // rebuilds the registry from engine labels at boot (so a restart does not
   // orphan live jobs), then enforces lease expiry and sweeps orphans on a timer —
-  // a wedged or compromised middleware can no longer pin containers forever.
+  // a wedged or compromised kernel can no longer pin containers forever.
   const reaper = createReaper({ jobManager, engine, intervalMs: resolveSweepIntervalMs(env) });
   // Rebuild + first sweep BEFORE accepting traffic, so a create for an already
   // running (re-adopted) job is idempotent from the first request.

@@ -1,6 +1,6 @@
 /**
  * Epic #470 W1 — job-policy client clamp + transport-safety tests (round-3
- * findings). These prove the daemon treats the middleware's policy response as
+ * findings). These prove the daemon treats the kernel's policy response as
  * UNTRUSTED input:
  *   - image repository must be allowlisted; a floating tag is refused when a
  *     digest is required; an env key that is not on the allowlist is refused — and
@@ -31,7 +31,7 @@ const REPO = 'ghcr.io/byte5ai/idaria-dev-platform-runner';
 const DIGEST = `sha256:${'a'.repeat(64)}`;
 const JOB_ID = '11111111-1111-4111-8111-111111111111';
 
-/** A policy body as the middleware endpoint returns it. */
+/** A policy body as the kernel endpoint returns it. */
 function policyBody(overrides = {}) {
   return {
     jobId: JOB_ID,
@@ -156,7 +156,7 @@ describe('policyClient — image clamp on the untrusted policy', () => {
 
 describe('policyClient — env clamp on the untrusted policy (allowlist)', () => {
   // The command-execution class the allowlist exists to refuse: a compromised
-  // middleware ships one of these and gets arbitrary exec on the next git/shell/
+  // kernel ships one of these and gets arbitrary exec on the next git/shell/
   // loader invocation. A denylist cannot enumerate this moving target; the
   // allowlist refuses every one because none is on it. Plus the old denylist
   // members, to prove the allowlist is a strict superset of the prior guard.
@@ -270,7 +270,7 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
     'npm_config_noproxy',
   ];
 
-  // A policy that carries any of these is a compromised/spoofed middleware trying
+  // A policy that carries any of these is a compromised/spoofed kernel trying
   // to steer the CLI binary, redirect phone-home, or route egress through an
   // attacker proxy; it is refused LOUDLY (its own code), never silently overwritten.
   for (const key of DAEMON_OWNED) {
@@ -337,7 +337,7 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
     // Unlike curl/git, Node's global fetch (undici) does NOT read HTTP_PROXY by
     // default; the shim's homeClient.ts uses fetch with no dependency, so
     // without this flag every phone-home call silently bypasses the proxy and
-    // tries the middleware direct — unreachable from the job's own network.
+    // tries the kernel direct — unreachable from the job's own network.
     const client = clientWith(policyBody(), {
       clientOpts: { egressProxyUrl: 'http://egress-proxy:3128' },
     });
@@ -349,7 +349,7 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
     // The proxy is default-deny and authenticates as Basic base64(jobId:proxyToken).
     // Standard http clients derive that header from the URL userinfo, so the
     // credential has to travel there — in the INJECTED value, never in the
-    // operator-supplied DEV_RUNNER_EGRESS_PROXY_URL (which still refuses userinfo).
+    // administrator-supplied DEV_RUNNER_EGRESS_PROXY_URL (which still refuses userinfo).
     const token = 'a'.repeat(64);
     const client = clientWith(policyBody(), {
       clientOpts: { egressProxyUrl: 'http://egress-proxy:3128' },
@@ -361,7 +361,7 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
     }
   });
 
-  it('still refuses an operator proxy URL that carries userinfo', async () => {
+  it('still refuses an administrator proxy URL that carries userinfo', async () => {
     assert.throws(
       () => clientWith(policyBody(), { clientOpts: { egressProxyUrl: 'http://u:p@egress-proxy:3128' } }),
       /must not carry userinfo/,
@@ -390,7 +390,7 @@ describe('policyClient — daemon-owned env keys are injected, never accepted', 
 
 describe('policyClient — response jobId is pinned to the request (review low finding)', () => {
   it('REJECTS a response whose jobId does not equal the requested one', async () => {
-    // A policy for a DIFFERENT job is a confused or hostile middleware; refuse it
+    // A policy for a DIFFERENT job is a confused or hostile kernel; refuse it
     // outright rather than trust it anywhere (the daemon-pinned IDARIA_JOB_ID is
     // defence-in-depth, not a licence to accept a mismatched policy).
     const client = clientWith(policyBody({ jobId: '99999999-9999-4999-8999-999999999999' }));

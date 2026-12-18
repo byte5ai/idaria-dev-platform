@@ -3,7 +3,7 @@
  *
  * `data-theme` and `data-palette` live on the SHELL's `<html>` and do not
  * cross into a framed document. If this stops working the SPA renders light
- * inside a shell the operator forced dark — a bug that looks like the
+ * inside a shell the administrator forced dark — a bug that looks like the
  * plugin's fault and gets reported as one.
  */
 import { beforeEach, describe, expect, it } from 'vitest';

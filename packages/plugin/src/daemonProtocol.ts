@@ -1,23 +1,23 @@
 /**
- * Epic #470 W1 — daemon <-> middleware CONTROL-PLANE wire protocol (spec §4).
+ * Epic #470 W1 — daemon <-> kernel CONTROL-PLANE wire protocol (spec §4).
  *
- * This is the MIDDLEWARE copy of the schema. The daemon keeps a byte-parallel
+ * This is the KERNEL copy of the schema. The daemon keeps a byte-parallel
  * copy at `middleware/sidecars/dev-runner-daemon/src/protocol.ts`. The two are
  * DUPLICATED on purpose: the daemon package is standalone (dockerode + zod +
- * node builtins only) and must never inherit the middleware's dependency
+ * node builtins only) and must never inherit the kernel's dependency
  * surface, so it cannot import this module. A contract test
  * (`test/devplatform/daemonProtocol.test.ts`) snapshots both copies to JSON
  * Schema and diffs them, so any drift between the two fails CI.
  *
  * DISTINCT from the phone-home protocol: `RUNNER_PROTOCOL_VERSION` in
- * `./types.ts` versions the runner<->middleware phone-home channel
+ * `./types.ts` versions the runner<->kernel phone-home channel
  * (`/api/v1/dev-runner`). The constant below versions a different channel — the
- * middleware<->daemon control plane (`POST/DELETE /v1/jobs`, lease, list,
+ * kernel<->daemon control plane (`POST/DELETE /v1/jobs`, lease, list,
  * health) on daemon port 7411. The two evolve independently.
  *
  * The `POST /v1/jobs` body is EXACTLY `{ protocol, jobId, leaseTtlSec }` and
  * nothing else. The daemon derives the effective policy (env, image, egress
- * allowlist, limits) server-side from the middleware's job-policy lookup; the
+ * allowlist, limits) server-side from the kernel's job-policy lookup; the
  * caller names a job, never a policy (review finding S3 — "a clamp that trusts
  * caller-supplied policy is not a clamp"). `strictObject` enforces this at the
  * schema boundary: a body smuggling `env`/`image`/`egressAllowlist`/`limits` is
@@ -94,7 +94,7 @@ export const LeaseResponseSchema = z.object({
 });
 export type LeaseResponse = z.infer<typeof LeaseResponseSchema>;
 
-/** One live job in the `GET /v1/jobs` list — the middleware `reap()` join source. */
+/** One live job in the `GET /v1/jobs` list — the kernel `reap()` join source. */
 export const JobSummarySchema = z.object({
   jobId: z.string().min(1),
   containerId: z.string().min(1),

@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { DevJobStore } from '../src/devJobStore.js';
 import { DevRepoStore } from '../src/devRepoStore.js';
@@ -38,8 +38,8 @@ const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
 });
 
 const MARK = 'pg-tracker-poller';
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 function mkTicket(number: number, updatedAt: string, extra: Partial<Ticket> = {}): Ticket {
@@ -135,7 +135,7 @@ describe('devplatform/trackerPoller (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await pool.query('DELETE FROM dev_repos WHERE created_by = $1', [MARK]);
   });
 

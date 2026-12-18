@@ -1,32 +1,32 @@
 /**
  * Build the dev platform's `DevPlatformConfig` from the two sources a plugin
- * actually has: the operator's answers to `setup.fields`, and the deployment's
+ * actually has: the administrator's answers to `setup.fields`, and the deployment's
  * environment.
  *
  * ## Config is not 41 setup.fields (plan.md §6)
  *
- * Core read 43 `DEV_*` env keys. They are four different things and only one of
+ * The kernel read 43 `DEV_*` env keys. They are four different things and only one of
  * them is a question worth putting in an install dialog:
  *
  *   1. **Platform-injected env** — `FLY_APP_NAME` is a probe, not a question.
- *      Asking an operator to type it in would let them get it wrong, and its
+ *      Asking an administrator to type it in would let them get it wrong, and its
  *      PRESENCE is what selects the on-/off-Fly endpoints.
  *   2. **Deployment facts** — the daemon URL and token, the runner image, the
  *      dedicated Fly app. These belong to the compose overlay that G5 already
- *      leaves to the operator; they are set where the sidecars are set, and a
+ *      leaves to the administrator; they are set where the sidecars are set, and a
  *      second copy in a web form is a second thing to keep in sync.
  *   3. **Cross-field safety interlocks** — `SUBSCRIPTION_MODE` without `_ACK`,
  *      `UNSAFE_LOCAL` without `LOCAL_UID`. A flat field list CANNOT express
  *      these, and shipping them as two independent optional booleans would
  *      SILENTLY DELETE a boot-time safety refusal. They are declared as fields
- *      (the operator must be able to turn them on) and enforced in `activate()`.
- *   4. **Operator-policy knobs** — budget, retention, concurrency, allowed
+ *      (the administrator must be able to turn them on) and enforced in `activate()`.
+ *   4. **Administrator-policy knobs** — budget, retention, concurrency, allowed
  *      models, wall clock, commit identity. Fifteen of them. THESE are the
  *      `setup.fields`.
  *
  * ## Why the refusals moved rather than vanished
  *
- * In core these were `loadConfig()` throws: one misconfigured dev-platform key
+ * In the kernel these were `loadConfig()` throws: one misconfigured dev-platform key
  * took the whole host offline. As activation refusals they are strictly better —
  * the same configuration is still refused, but the blast radius is one plugin.
  */
@@ -75,8 +75,8 @@ export const SETUP_FIELD_KEYS = [
 
 export type SetupFieldKey = (typeof SETUP_FIELD_KEYS)[number];
 
-/** Defaults, mirroring core's zod schema so an operator who answers nothing gets
- *  the behaviour core shipped. */
+/** Defaults, mirroring the kernel's zod schema so an administrator who answers nothing gets
+ *  the behaviour the kernel shipped. */
 const DEFAULTS = {
   cliBin: 'claude',
   commitAuthor: 'idaria dev platform <dev-platform@idaria.ai>',
@@ -96,7 +96,7 @@ const DEFAULTS = {
 } as const;
 
 /**
- * The cross-field interlocks, unchanged in meaning from core's
+ * The cross-field interlocks, unchanged in meaning from the kernel's
  * `devPlatformBootRefusals()`. Pure + exported so `activate()` and its test
  * drive the same function.
  */
@@ -110,7 +110,7 @@ export function devPlatformActivationRefusals(cfg: {
   if (cfg.subscriptionMode && !cfg.subscriptionAck) {
     refusals.push(
       'subscription_mode is on but subscription_ack is empty ' +
-        '(the operator must acknowledge that subscription jobs run the CLI credential inside the runner)',
+        '(the administrator must acknowledge that subscription jobs run the CLI credential inside the runner)',
     );
   }
   if (cfg.unsafeLocal && cfg.localUid === undefined) {
@@ -182,7 +182,7 @@ export function buildDevPlatformConfig(
     // `enabled` is now the INSTALL itself: a plugin that is not installed
     // contributes nothing, which is what the flag used to buy. Kept `true` so the
     // ported assembly's own reads behave, and NOT offered as a setup field —
-    // "install it, then switch it off" is a worse operator story than uninstall.
+    // "install it, then switch it off" is a worse administrator story than uninstall.
     enabled: true,
     baseUrl: str(config.get('runner_base_url')) ?? publicBaseUrl ?? env['PUBLIC_BASE_URL'] ?? 'http://127.0.0.1:8080',
     cliBin: env['DEV_PLATFORM_CLI_BIN'] ?? DEFAULTS.cliBin,
@@ -221,7 +221,7 @@ export function buildDevPlatformConfig(
   };
 }
 
-/** Tracker polling stays OFF unless the operator turns it on AND the six
+/** Tracker polling stays OFF unless the administrator turns it on AND the six
  *  hardening fixes have landed. See SEAMS.md → D3. */
 export function isTrackerPollingEnabled(config: PluginConfigReader): boolean {
   return bool(config.get('tracker_polling_enabled'), false);

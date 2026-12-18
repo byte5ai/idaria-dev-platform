@@ -10,7 +10,7 @@ import { Pool } from 'pg';
 
 import { probePgTest } from './_helpers/pgTestDb.js';
 
-import { coreMigrationsDir, runMultiOrchestratorMigrations } from './_helpers/coreSchema.js';
+import { coreMigrationsDir, applyCoreMigrations } from './_helpers/coreSchema.js';
 
 import { DevJobStore } from '../src/devJobStore.js';
 import { DevRepoStore } from '../src/devRepoStore.js';
@@ -39,8 +39,8 @@ const { url: PG_URL, reachable: pgAvailable } = await probePgTest({
 
 const MARK = 'pg-webhook-concurrency';
 const SECRET = 'whsec_concurrency_test_secret';
-// #470 P3: core's migrations no longer sit two directories up — they live in
-// whatever core checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
+// #470 P3: the kernel's migrations no longer sit two directories up — they live in
+// whatever kernel checkout `IDARIA_CORE_DIR` names. The helper owns that lookup.
 const migrationsDir = coreMigrationsDir();
 
 function sign(body: string): string {
@@ -150,7 +150,7 @@ describe('devplatform/webhook concurrency (pg)', { skip: !pgAvailable }, () => {
   }
 
   before(async () => {
-    await runMultiOrchestratorMigrations(pool, undefined, migrationsDir);
+    await applyCoreMigrations(pool, undefined, migrationsDir);
     await cleanup();
   });
 
